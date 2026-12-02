@@ -1,0 +1,57 @@
+-- Melbourne Street Trainer: database setup for Supabase.
+-- Paste this whole file into Supabase > SQL Editor > New query, then press Run.
+-- It is safe to run more than once.
+
+-- One row per answer. cid is made by the app, so a retried upload never doubles up.
+create table if not exists public.attempts (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  cid     text not null check (char_length(cid) between 1 and 64),
+  t       bigint not null,                                  -- time answered (ms since 1970)
+  lvl     smallint not null check (lvl between 1 and 9),
+  kind    text not null check (kind in ('s','l','n')),       -- street, landmark, street number
+  key     text not null check (char_length(key) <= 200),
+  res     text not null check (res in ('c','p','i')),        -- correct, needs practice, incorrect
+  typed   text not null default '' check (char_length(typed) <= 200),
+  primary key (user_id, cid)
+);
+
+-- One row per play session (the score shown in History > Sessions).
+create table if not exists public.sessions (
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id      text not null check (char_length(id) between 1 and 64),
+  lvl     smallint not null check (lvl between 1 and 9),
+  mode    text not null check (mode in ('free','practice','numbers')),
+  start_t bigint not null,
+  end_t   bigint not null,
+  c int not null default 0 check (c >= 0),
+  p int not null default 0 check (p >= 0),
+  i int not null default 0 check (i >= 0),
+  primary key (user_id, id)
+);
+
+create index if not exists attempts_user_t on public.attempts (user_id, t, cid);
+
+-- Each person can only ever see and change their own rows.
+alter table public.attempts enable row level security;
+alter table public.sessions enable row level security;
+
+drop policy if exists "own attempts read"   on public.attempts;
+drop policy if exists "own attempts add"    on public.attempts;
+drop policy if exists "own attempts delete" on public.attempts;
+create policy "own attempts read"   on public.attempts for select to authenticated using (user_id = (select auth.uid()));
+create policy "own attempts add"    on public.attempts for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "own attempts delete" on public.attempts for delete to authenticated using (user_id = (select auth.uid()));
+
+drop policy if exists "own sessions read"   on public.sessions;
+drop policy if exists "own sessions add"    on public.sessions;
+drop policy if exists "own sessions update" on public.sessions;
+drop policy if exists "own sessions delete" on public.sessions;
+create policy "own sessions read"   on public.sessions for select to authenticated using (user_id = (select auth.uid()));
+create policy "own sessions add"    on public.sessions for insert to authenticated with check (user_id = (select auth.uid()));
+create policy "own sessions update" on public.sessions for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy "own sessions delete" on public.sessions for delete to authenticated using (user_id = (select auth.uid()));
+
+-- Signed-in users get exactly what the policies above allow; signed-out visitors get nothing.
+revoke all on public.attempts, public.sessions from anon;
+grant select, insert, delete on public.attempts to authenticated;
+grant select, insert, update, delete on public.sessions to authenticated;

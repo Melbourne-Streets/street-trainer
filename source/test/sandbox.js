@@ -1,0 +1,22 @@
+const { chromium } = require('playwright'); const fs=require('fs');
+(async()=>{
+  const app=process.argv[2]; const wrap=process.argv[3]+'/wrap.html';
+  fs.writeFileSync(wrap, `<iframe id="f" sandbox="allow-scripts" style="width:1200px;height:780px" src="file://${app}"></iframe>`);
+  const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1250,height:820}});
+  const errs=[]; p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if(m.type()==='error') errs.push(m.text()); });
+  await p.goto('file://'+wrap); await p.waitForTimeout(1500);
+  console.log('early errors',errs.slice(0,5), p.frames().length);
+  const f=p.frameLocator('#f');
+  await f.locator('#newProfileName').fill('Sand'); await f.locator('#createProfileBtn').click();
+  await f.locator('[data-play="1"][data-mode="free"]').click(); await p.waitForTimeout(1000);
+  const frame=p.frames()[1];
+  const pt=await frame.evaluate(()=>{ const s=G.L.byName['Collins Street'][0]; const l=s.lines[0]; const i=Math.floor(l.length/2); const ll=[(l[i-1][0]+l[i][0])/2,(l[i-1][1]+l[i][1])/2]; map.setView(ll,16,{animate:false}); const c=map.latLngToContainerPoint(ll); return c; });
+  const fb=await p.locator('#f').boundingBox(); const mb=await frame.evaluate(()=>{const r=map.getContainer().getBoundingClientRect();return {x:r.left,y:r.top}});
+  await p.mouse.click(fb.x+mb.x+pt.x, fb.y+mb.y+pt.y); await p.waitForTimeout(400);
+  await f.locator('#ansIn').fill('collins st'); 
+  const btn=f.locator('#checkBtn, #ansForm button[type=submit]').first(); await btn.click(); await p.waitForTimeout(400);
+  console.log('after Check click: correct shown =', await f.locator('.result.ok').count()>0);
+  if(await f.locator('#nextBtn').count()) await f.locator('#nextBtn').click();
+  console.log('errors', errs.slice(0,5));
+  await b.close();
+})();

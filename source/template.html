@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Melbourne Street Trainer</title>
+<style>/* Leaflet 1.9.4 | BSD-2-Clause | (c) Volodymyr Agafonkin, (c) CloudMade */
+/*LEAFLET_CSS*/</style>
+<style>
+:root{
+  --bg:#f4f6f9; --card:#ffffff; --ink:#1d2433; --muted:#5d6779; --line:#dde2ea;
+  --accent:#1a73e8; --accent-ink:#ffffff;
+  --ok:#1e8e3e; --ok-bg:#e6f4ea; --warn:#b06000; --warn-line:#f29900; --warn-bg:#fef3e0; --bad:#d93025; --bad-bg:#fce8e6;
+  --shadow:0 6px 24px rgba(20,30,50,.16);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font:inherit;cursor:pointer}
+input{font:inherit}
+.hidden{display:none !important}
+.screen{min-height:100dvh}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px}
+h2{font-size:19px;margin:22px 0 10px}
+.sub{color:var(--muted);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;min-height:44px}
+.btn:hover{border-color:#b9c2d0}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.danger{color:var(--bad)}
+.btn.small{min-height:36px;padding:6px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.profile{display:flex;align-items:center;gap:10px}
+.profile .name{font-weight:600;font-size:17px}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.textin{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;background:#fff;color:var(--ink)}
+.textin:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.lvl h3{margin:0 0 2px;font-size:18px}
+.lvl p{margin:0 0 10px;color:var(--muted);font-size:14px}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#e8ecf2;margin:8px 0 6px}
+.bar span{display:block;height:100%}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.c-ok{background:var(--ok)} .c-warn{background:var(--warn-line)} .c-bad{background:var(--bad)} .c-none{background:#c5ccd8}
+.note{font-size:13px;color:var(--muted)}
+.tabs{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:36px}
+.tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.none{background:#eef1f5;color:var(--muted)}
+.stats3{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:22px}
+.stat span{font-size:12px;color:var(--muted)}
+/* map screen */
+#mapScreen{position:fixed;inset:0;display:flex;flex-direction:column;height:100dvh}
+.topbar{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line);z-index:1000;flex:none}
+.topbar .title{font-weight:600;font-size:15px;line-height:1.2;min-width:0}
+.topbar .title small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.score{display:flex;gap:6px;font-size:14px;font-weight:600}
+.score span{padding:3px 8px;border-radius:8px}
+#map{flex:1;min-height:0;background:#f1efe9}
+.leaflet-container{font:inherit}
+.panel{position:absolute;left:12px;bottom:12px;width:380px;max-width:calc(100% - 24px);background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px;z-index:1000;max-height:calc(100% - 24px);overflow:auto}
+.panel .q{font-weight:600;margin:0 0 8px}
+.panel .hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+.answers{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}
+.ans{text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;min-height:44px;color:var(--ink)}
+.ans:hover{border-color:var(--accent)}
+.ans .k{display:inline-block;width:20px;color:var(--muted);font-size:13px}
+.ans.right{background:var(--ok-bg);border-color:var(--ok);color:var(--ok);font-weight:600}
+.ans.wrong{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.ans:disabled{cursor:default}
+.result{border-radius:10px;padding:10px 12px;margin:4px 0 10px;font-weight:600}
+.result.ok{background:var(--ok-bg);color:var(--ok)} .result.warn{background:var(--warn-bg);color:var(--warn)} .result.bad{background:var(--bad-bg);color:var(--bad)}
+.result small{display:block;font-weight:400;color:var(--ink);margin-top:2px}
+.toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;z-index:1200;font-size:14px;box-shadow:var(--shadow);pointer-events:none;max-width:90%;text-align:center}
+.lm-label{background:#fff;border:1px solid #9aa5b5;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:600;color:#33415a;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.15);transform:translate(-50%,-50%);display:inline-block}
+.lm-btn{width:28px;height:28px;border-radius:50%;background:#6b4fbb;border:3px solid #fff;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.lm-btn.ok{background:var(--ok)} .lm-btn.warn{background:var(--warn-line)} .lm-btn.bad{background:var(--bad)} .lm-btn.sel{background:var(--accent);outline:3px solid rgba(26,115,232,.35)}
+.lm-label .ic{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+.cat-police{background:#1f4fa3} .cat-court{background:#6b4fbb} .cat-health{background:#ad1457} .cat-transport{background:#455a64} .cat-civic{background:#00897b}
+.catlegend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:8px}
+.catlegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.num-label{background:#1d2433;color:#fff;border-radius:6px;padding:1px 5px;font-size:11px;font-weight:700;white-space:nowrap;transform:translate(-50%,-50%);display:inline-block;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.num-pin{border-radius:8px;padding:3px 7px;font-size:12px;font-weight:700;white-space:nowrap;transform:translate(-50%,-130%);display:inline-block;box-shadow:0 2px 6px rgba(0,0,0,.35);color:#fff;border:2px solid #fff}
+.num-pin.target{background:var(--ok)} .num-pin.guess{background:#5d6779}
+.authtabs{display:flex;gap:6px;margin:0 0 14px}
+.authtabs .tab{flex:1}
+.field{display:block;margin:0 0 10px}
+.field span{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
+.err{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:1em}
+.okmsg{color:var(--ok);font-size:14px;margin:8px 0 0}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:18px 0 12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.banner{border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:14px;background:var(--warn-bg);color:var(--warn)}
+.banner .btn{margin-top:8px}
+.sync{font-size:13px;color:var(--muted);margin:10px 0 0;display:flex;align-items:center;gap:6px}
+.sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c5ccd8;flex:none}
+.sync.ok i{background:var(--ok)} .sync.wait i{background:var(--warn-line)} .sync.off i{background:var(--bad)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,20,30,.45);z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--card);border-radius:16px;max-width:440px;width:100%;padding:18px;box-shadow:var(--shadow);max-height:90dvh;overflow:auto}
+.modal h3{margin:0 0 8px}
+.misslist{margin:6px 0 0;padding-left:18px;font-size:14px}
+@media (max-width:640px){
+  .panel{left:0;right:0;bottom:0;width:100%;max-width:100%;border-radius:16px 16px 0 0;max-height:60%;padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+  .topbar .title small{display:none}
+  .stats3{grid-template-columns:repeat(2,1fr)}
+  .hide-sm{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- PROFILES -->
+<section id="authScreen" class="screen hidden">
+  <div class="wrap" style="max-width:460px">
+    <h1>Melbourne Street Trainer</h1>
+    <p class="sub">Learn the streets, laneways and landmarks of Melbourne's CBD.</p>
+    <div id="authBanner" class="banner hidden"></div>
+    <div class="card" id="authCard">
+      <div class="authtabs" role="tablist">
+        <button class="tab on" id="tabLogin" role="tab" aria-selected="true">Log in</button>
+        <button class="tab" id="tabSignup" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <label class="field hidden" id="nameField"><span>Your name</span><input id="authName" class="textin" maxlength="30" autocomplete="name" placeholder="Shown on your home screen"></label>
+      <label class="field"><span>Email</span><input id="authEmail" class="textin" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
+      <label class="field"><span>Password</span><input id="authPass" class="textin" type="password" maxlength="72" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <button id="authGo" class="btn primary" style="width:100%">Log in</button>
+      <p id="authErr" class="err" role="alert"></p>
+      <p class="note" id="authHelp" style="margin:4px 0 0">Your progress and history are saved to your account, so they follow you to any computer or phone.</p>
+    </div>
+    <p class="note hidden" id="noCloudNote">Online accounts aren't switched on for this copy of the game. You can still play: progress is saved in this browser.</p>
+    <div class="or">or</div>
+    <button id="guestBtn" class="btn" style="width:100%">Play as a guest</button>
+    <p class="note" style="margin-top:8px">Guest progress is saved in this browser only. You can export it and import it into an account later.</p>
+  </div>
+</section>
+
+<!-- HOME -->
+<section id="homeScreen" class="screen hidden">
+  <div class="wrap">
+    <div class="row">
+      <div class="profile grow"><div class="avatar" id="homeAvatar"></div><div style="min-width:0"><div class="name" id="homeName"></div><div class="note" id="homeWho"></div></div></div>
+      <button id="logoutBtn" class="btn small">Log out</button>
+    </div>
+    <div id="homeBanner" class="banner hidden"></div>
+    <div id="syncNote" class="sync" aria-live="polite"></div>
+    <div id="levelCards" style="margin-top:16px"></div>
+    <div class="card">
+      <b>How it works</b>
+      <p class="note" style="margin:6px 0 0"><b>Free play:</b> tap any street (or landmark button) and type its name. If you get it wrong you'll get 4 options.<br>
+      <b>Practice:</b> the game picks for you, starting with streets you got wrong, then ones you haven't tried.<br>
+      <b>Street numbers</b> (Level 1): you're given an address like 450 Collins Street. Tap roughly where it is. Same block = correct, one block off = needs practice.<br>
+      Results: <span class="chip ok">Correct</span> typed right, <span class="chip warn">Needs practice</span> right on multiple choice, <span class="chip bad">Incorrect</span> wrong both times.</p>
+    </div>
+    <div class="row">
+      <button id="statsBtn" class="btn">History &amp; stats</button>
+      <button id="exportBtn" class="btn">Export my history</button>
+      <button id="importBtn" class="btn">Import a history file</button>
+      <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+    </div>
+  </div>
+</section>
+
+<!-- STATS -->
+<section id="statsScreen" class="screen hidden">
+  <div class="wrap">
+    <div class="row"><button id="statsBack" class="btn small">&larr; Back</button><h1 class="grow" style="margin:0 0 0 6px">History &amp; stats</h1></div>
+    <div class="tabs" id="statsTabs"></div>
+    <div id="statsBody"></div>
+    <div class="row" style="margin-top:18px"><button id="resetBtn" class="btn small danger">Reset my history</button></div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="mapScreen" class="hidden">
+  <div class="topbar">
+    <button id="endBtn" class="btn small">End</button>
+    <div class="title grow"><span id="mapTitle"></span><small id="mapSub"></small></div>
+    <div class="score">
+      <span id="scC" style="background:var(--ok-bg);color:var(--ok)" title="Correct">0</span>
+      <span id="scP" style="background:var(--warn-bg);color:var(--warn)" title="Needs practice">0</span>
+      <span id="scI" style="background:var(--bad-bg);color:var(--bad)" title="Incorrect">0</span>
+    </div>
+  </div>
+  <div style="position:relative;flex:1;min-height:0;display:flex">
+    <div id="map"></div>
+    <div id="panel" class="panel hidden"></div>
+    <div id="toast" class="toast hidden"></div>
+  </div>
+</section>
+
+<div id="modal" class="modal-bg hidden"><div class="modal" id="modalBox"></div></div>
+
+<script>/* Leaflet 1.9.4 | BSD-2-Clause | (c) Volodymyr Agafonkin, (c) CloudMade */
+/*LEAFLET_JS*/</script>
+<script src="config.js"></script>
+<script>
+"use strict";
+const STREETS = /*STREETS*/;
+const LANDMARKS = /*LANDMARKS*/;
+const GRID = /*GRID*/;
+const AREA3 = /*AREA3*/;
+const BASE = /*BASE*/;
+const NUMBERS = /*NUMBERS*/;
+const CATS = {police:"Police", court:"Courts & custody", health:"Hospitals & emergency", transport:"Train stations", civic:"Key sites"};
+const EW_STREETS = ["Flinders Street","Flinders Lane","Collins Street","Little Collins Street","Bourke Street","Little Bourke Street","Lonsdale Street","Little Lonsdale Street","La Trobe Street"];
+
+const LEVELS = {
+  1:{title:"Level 1 · Main grid", desc:"The 18 main streets of the Hoddle Grid.", minZoom:14},
+  2:{title:"Level 2 · Grid + laneways", desc:"Every named street and laneway inside the grid. Landmarks are blank buttons you have to name.", minZoom:14},
+  3:{title:"Level 3 · 1 km out", desc:"Everything in Level 2 plus every named street within 1 km of the grid, and more landmarks.", minZoom:13}
+};
+const COL = {c:"#1e8e3e", p:"#f29900", i:"#d93025", base:"#7d8799", sel:"#1a73e8", hover:"#5e97f6"};
+const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
+const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
+
+/* ---------------- storage ---------------- */
+// Browser storage is only a cache (and the whole save for guests). Accounts live online (Supabase).
+const mem = {};
+const store = {
+  get(k){ try{ const v = localStorage.getItem(k); return v==null ? (k in mem ? mem[k] : null) : JSON.parse(v);}catch(e){ return k in mem ? mem[k] : null; } },
+  set(k,v){ mem[k]=v; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ storageWarn(); } },
+  del(k){ delete mem[k]; try{ localStorage.removeItem(k);}catch(e){} }
+};
+let warned=false;
+function storageWarn(){ if(warned) return; warned=true; toast(CUR&&!CUR.guest ? "This browser isn't letting the page save locally. Answers still upload to your account while you're online." : "Your browser isn't letting this page save. Progress will be lost when you close it.", 5000); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,10); }
+function hashStr(s){ let h1=0x811c9dc5, h2=0x01000193^s.length; for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); h1=Math.imul(h1^c,16777619)>>>0; h2=Math.imul(h2+c,2246822519)>>>0; } return h1.toString(36)+h2.toString(36); }
+
+const CFG = window.STREET_TRAINER_CONFIG || {};
+const API = String(CFG.supabaseUrl||"").trim().replace(/\/+$/,"");
+const ANON = String(CFG.supabaseAnonKey||"").trim();
+const CLOUD = /^https?:\/\//.test(API) && ANON.length>20;
+const AUTHKEY="mst.auth", GUESTKEY="mst.guest";
+const ckey = id => "mst.c."+id;   // cached history {attempts, sessions}
+const okey = id => "mst.o."+id;   // answers not uploaded yet {a:[attempt], s:{id:session}}
+
+let AUTH=null;   // {access_token, refresh_token, expires_at, user:{id,email,name}}
+let CUR=null;    // {id, name, email, guest}
+let PD={attempts:[], sessions:[]};
+let OUT={a:[], s:{}};
+let SIGNED_OUT=false;   // the account's sign-in ran out while this person was playing
+const SYNC={state:"idle", msg:""};
+
+function validAttempt(a){ return Array.isArray(a) && typeof a[0]==="number" && isFinite(a[0]) && [1,2,3].includes(a[1]) && ["s","l","n"].includes(a[2]) && typeof a[3]==="string" && a[3].length>0 && a[3].length<=200 && ["c","p","i"].includes(a[4]); }
+function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","numbers"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
+function cidOf(a){ return typeof a[6]==="string" && a[6] ? a[6] : "h"+hashStr(a.slice(0,6).join("|")); }
+function normAttempt(a){ return [a[0], a[1], a[2], a[3], a[4], String(a[5]==null?"":a[5]).slice(0,200), cidOf(a)]; }
+function loadLocal(id){
+  const c=store.get(ckey(id)); const o=store.get(okey(id));
+  PD={attempts:(c&&Array.isArray(c.attempts)?c.attempts:[]).filter(validAttempt).map(normAttempt), sessions:(c&&Array.isArray(c.sessions)?c.sessions:[]).filter(validSession)};
+  OUT={a:(o&&Array.isArray(o.a)?o.a:[]).filter(validAttempt).map(normAttempt), s:{}};
+  if(o&&o.s&&typeof o.s==="object") for(const k in o.s) if(validSession(o.s[k])) OUT.s[k]=o.s[k];
+}
+function saveLocal(){ if(!CUR) return; store.set(ckey(CUR.id), PD); if(!CUR.guest) store.set(okey(CUR.id), OUT); }
+function pending(){ return OUT.a.length + Object.keys(OUT.s).length; }
+// how waiting changes are described to people: count answers (a session score alone is "your latest score")
+function waitingText(){ const n=OUT.a.length; return n ? `${n} answer${n===1?"":"s"}` : "Your latest score"; }
+function waitingVerb(s, p){ return OUT.a.length===1 || !OUT.a.length ? s : p; }
+
+/* ---- talking to Supabase (plain fetch, no library) ---- */
+class NetErr extends Error{ constructor(m){ super(m); this.net=true; } }
+class ApiErr extends Error{ constructor(status, body){ super(errText(body)||("Server error "+status)); this.status=status; this.body=body||{}; } }
+function authErr(e){ const x=new ApiErr(e&&e.status||401, e&&e.body||{msg:"Not signed in"}); x.auth=true; x.net=!!(e&&e.net); if(x.net) x.message="Can't reach the server."; return x; }
+function errText(j){ if(!j) return ""; return j.msg || j.error_description || j.message || (typeof j.error==="string"?j.error:"") || ""; }
+async function call(path, opts){
+  opts=opts||{}; const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(), opts.timeout||20000);
+  // new-style "sb_publishable_" keys go in apikey only; a bearer token must be a JWT
+  const bearer = opts.token || (ANON.startsWith("eyJ") ? ANON : "");
+  const headers=Object.assign({apikey:ANON}, bearer?{Authorization:"Bearer "+bearer}:{}, opts.body!==undefined?{"Content-Type":"application/json"}:{}, opts.headers||{});
+  let r;
+  try{ r=await fetch(API+path,{method:opts.method||"GET", headers, body:opts.body!==undefined?JSON.stringify(opts.body):undefined, signal:ctl.signal, keepalive:!!opts.keepalive, cache:"no-store"}); }
+  catch(e){ throw new NetErr("Can't reach the server."); }
+  finally{ clearTimeout(tm); }
+  const txt=await r.text().catch(()=>""); let j=null; try{ j=txt?JSON.parse(txt):null; }catch(e){}
+  if(!r.ok) throw new ApiErr(r.status, j);
+  return j;
+}
+function setAuth(s){
+  // s is a GoTrue session response
+  const m=(s.user&&s.user.user_metadata)||{};
+  const email=(s.user&&s.user.email)||"";
+  AUTH={access_token:s.access_token, refresh_token:s.refresh_token, expires_at: s.expires_at || (Math.floor(Date.now()/1000)+(s.expires_in||3600)),
+        user:{id:s.user.id, email, name:String(m.name||email.split("@")[0]||"Player").slice(0,30)}};
+  store.set(AUTHKEY, AUTH);
+}
+let refreshing=null;
+function refreshAuth(){
+  if(refreshing) return refreshing;
+  refreshing=(async()=>{
+    // another tab may have refreshed already: refresh tokens are single-use, so always start from the newest one
+    const st=store.get(AUTHKEY);
+    if(st && AUTH && st.user && st.user.id===AUTH.user.id && st.refresh_token!==AUTH.refresh_token){ AUTH=st; if(AUTH.expires_at-60>Date.now()/1000) return AUTH; }
+    if(!AUTH) throw authErr();
+    try{ const s=await call("/auth/v1/token?grant_type=refresh_token",{method:"POST", body:{refresh_token:AUTH.refresh_token}}); setAuth(s); return AUTH; }
+    catch(e){
+      if(!e.net && e.status>=400 && e.status<500 && e.status!==408 && e.status!==429){
+        const st2=store.get(AUTHKEY);   // lost a race with another tab? use its token
+        if(st2 && AUTH && st2.refresh_token!==AUTH.refresh_token && st2.user && st2.user.id===AUTH.user.id){ AUTH=st2; return AUTH; }
+        signedOut(); }
+      throw authErr(e);
+    }
+  })().finally(()=>{ refreshing=null; });
+  return refreshing;
+}
+async function rest(path, opts){
+  if(!AUTH) throw authErr();
+  if(AUTH.expires_at-60 < Date.now()/1000) await refreshAuth();
+  try{ return await call("/rest/v1/"+path, Object.assign({}, opts, {token:AUTH.access_token})); }
+  catch(e){
+    if(e.status===401 || (e.body && e.body.code==="PGRST301")){ await refreshAuth(); return call("/rest/v1/"+path, Object.assign({}, opts, {token:AUTH.access_token})); }
+    throw e;
+  }
+}
+function signedOut(){
+  // sign-in ran out (password changed, session revoked...). Keep unsent answers on this device.
+  AUTH=null; store.del(AUTHKEY); SIGNED_OUT=true; setSync();
+  if(!$("homeScreen").classList.contains("hidden")) renderHome();
+}
+
+/* ---- keeping the account and this device in step ---- */
+let chain=Promise.resolve();   // uploads and downloads take turns, so neither sees half of the other
+function serial(fn){ const p=chain.then(fn,fn); chain=p.catch(()=>{}); return p; }
+const toRowA = a => ({cid:a[6], t:Math.round(a[0]), lvl:a[1], kind:a[2], key:a[3], res:a[4], typed:a[5]});
+const toRowS = s => ({id:s.id, lvl:s.lvl, mode:s.mode, start_t:Math.round(s.start), end_t:Math.round(s.end), c:s.c, p:s.p, i:s.i});
+let flushT=null, flushDue=0, fails=0;
+function scheduleFlush(ms){
+  const due=Date.now()+ms; if(flushT && flushDue<=due) return;   // an earlier upload is already booked
+  clearTimeout(flushT); flushDue=due; flushT=setTimeout(()=>{ flushT=null; flush(); }, ms);
+}
+// only a record the database itself rejects as invalid (Postgres error class 22 or 23) is ever dropped;
+// sign-in problems, missing tables, permissions and outages are always retried later
+function isBadRow(e){ return !e.net && !e.auth && [400,409,422].includes(e.status) && /^2[23]/.test(String(e.body&&e.body.code||"")); }
+async function postRows(table, rows, prefer){
+  const q = table==="attempts" ? "attempts?on_conflict=user_id,cid" : "sessions?on_conflict=user_id,id";
+  try{ await rest(q,{method:"POST", body:rows, headers:{Prefer:prefer+",return=minimal"}}); return rows; }
+  catch(e){
+    if(!isBadRow(e) || rows.length===1) { if(isBadRow(e)){ console.warn("Dropped a record the server refused", rows[0], e.message); return rows; } throw e; }
+    // one bad record shouldn't block the rest: send one by one, drop only the refused ones
+    const done=[]; for(const r of rows){ try{ await postRows(table,[r],prefer); done.push(r); }catch(e2){ if(isBadRow(e2)) done.push(r); else throw e2; } }
+    return done;
+  }
+}
+function flush(){
+  return serial(async()=>{
+    if(!CLOUD || !CUR || CUR.guest || !AUTH || AUTH.user.id!==CUR.id) { setSync(); return; }
+    const out=OUT, who=CUR.id;
+    if(!pending()){ fails=0; setSync(); return; }
+    SYNC.state="busy"; setSync();
+    try{
+      while(out.a.length){
+        const batch=out.a.slice(0,500);
+        await postRows("attempts", batch.map(toRowA), "resolution=ignore-duplicates");
+        const sent=new Set(batch.map(a=>a[6])); out.a=out.a.filter(a=>!sent.has(a[6]));
+        store.set(okey(who), out);
+      }
+      const ss=Object.values(out.s);
+      if(ss.length){
+        await postRows("sessions", ss.map(toRowS), "resolution=merge-duplicates");
+        for(const s of ss) if(out.s[s.id]===s) delete out.s[s.id];   // keep it if it changed during the upload
+        store.set(okey(who), out);
+      }
+      fails=0; SYNC.state="ok";
+    }catch(e){
+      fails++; SYNC.state = e.net ? "offline" : "error"; SYNC.msg=e.message;
+      if(AUTH) scheduleFlush(Math.min(120000, 4000*Math.pow(2,fails-1)));
+    }
+    setSync();
+    if(pending() && SYNC.state==="ok") scheduleFlush(300);
+  });
+}
+async function fetchAll(table, select, order){
+  const out=[]; const PAGE=1000;
+  for(let off=0;;off+=PAGE){
+    const rows=await rest(`${table}?select=${select}&order=${order}&limit=${PAGE}&offset=${off}`);
+    if(!Array.isArray(rows)) throw new ApiErr(500,{msg:"Unexpected reply from server"});
+    out.push(...rows); if(rows.length<PAGE) break;
+  }
+  return out;
+}
+function syncDown(){
+  return serial(async()=>{
+    if(!CLOUD || !CUR || CUR.guest || !AUTH) return false;
+    const who=CUR.id; SYNC.state="busy"; setSync();
+    try{
+      const [ra, rs]=await Promise.all([
+        fetchAll("attempts","cid,t,lvl,kind,key,res,typed","t.asc,cid.asc"),
+        fetchAll("sessions","id,lvl,mode,start_t,end_t,c,p,i","start_t.asc,id.asc")]);
+      if(!CUR || CUR.id!==who) return false;
+      // the account is the master copy; add anything from this device that hasn't uploaded yet
+      const A=new Map(); for(const r of ra) A.set(r.cid,[Number(r.t), r.lvl, r.kind, r.key, r.res, r.typed||"", r.cid]);
+      for(const a of OUT.a) A.set(a[6], a);
+      const S=new Map(); for(const r of rs) S.set(r.id,{id:r.id, lvl:r.lvl, mode:r.mode, start:Number(r.start_t), end:Number(r.end_t), c:r.c, p:r.p, i:r.i});
+      for(const k in OUT.s) S.set(k, OUT.s[k]);
+      // answers recorded while this download was running are in OUT already, so nothing is lost
+      PD={attempts:[...A.values()].filter(validAttempt).sort((x,y)=>x[0]-y[0]), sessions:[...S.values()].filter(validSession).sort((x,y)=>x.start-y.start)};
+      saveLocal(); SYNC.state="ok"; fails=0;
+      if(G) G.st=itemStatus(PD.attempts);
+      return true;
+    }catch(e){ SYNC.state = e.net ? "offline" : "error"; SYNC.msg=e.message; return false; }
+    finally{ setSync(); }
+  });
+}
+function setSync(){
+  const el=$("syncNote"); if(!el) return;
+  let cls="", txt="";
+  if(!CUR) { el.innerHTML=""; return; }
+  const n=pending();
+  const w=waitingText();
+  if(CUR.guest){ cls=""; txt="Guest: progress is saved in this browser only."; }
+  else if(!AUTH){ cls="off"; txt = n ? `${w} ${waitingVerb("is","are")} waiting on this device. Log in again to upload.` : "Signed out."; }
+  else if(SYNC.state==="busy"){ cls="wait"; txt="Syncing with your account…"; }
+  else if(SYNC.state==="offline"){ cls="off"; txt = n ? `Can't reach the server. ${w} ${waitingVerb("is","are")} saved on this device and will upload automatically.` : "Can't reach the server right now. Showing the history saved on this device."; }
+  else if(SYNC.state==="error"){ cls="off"; txt = `Couldn't sync (${SYNC.msg}). ${n?`${w} ${waitingVerb("is","are")} saved on this device and will retry.`:""}`; }
+  else if(n){ cls="wait"; txt=`${w} waiting to upload…`; }
+  else { cls="ok"; txt="All progress saved to your account."; }
+  el.className="sync "+cls; el.innerHTML=`<i></i><span>${esc(txt)}</span>`;
+}
+
+/* ---- recording answers ---- */
+function recordAnswer(a, sessRec){
+  a=normAttempt(a.concat([uid()]));
+  PD.attempts.push(a);
+  const k=PD.sessions.findIndex(s=>s.id===sessRec.id); if(k>=0) PD.sessions[k]=sessRec; else PD.sessions.push(sessRec);
+  if(!CUR.guest){ OUT.a.push(a); OUT.s[sessRec.id]=sessRec; }
+  saveLocal();
+  if(!CUR.guest) scheduleFlush(fails ? Math.min(120000, 4000*Math.pow(2,fails-1)) : 0);
+}
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function show(id){ for(const s of ["authScreen","homeScreen","statsScreen","mapScreen"]) $(s).classList.toggle("hidden", s!==id); window.scrollTo(0,0); }
+let toastT=null;
+function toast(msg, ms){ const t=$("toast"); t.textContent=msg; t.classList.remove("hidden"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add("hidden"), ms||1800); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function fmtDate(t){ const d=new Date(t); return d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})+" "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}); }
+function fmtDur(ms){ const m=Math.round(ms/60000); return m<1?"<1 min":m+" min"; }
+function modal(html){ $("modalBox").innerHTML=html; $("modal").classList.remove("hidden"); }
+function closeModal(){ $("modal").classList.add("hidden"); $("modalBox").innerHTML=""; }
+
+/* ---------------- answer checking ---------------- */
+const SUF = {street:"st",st:"st",str:"st",lane:"ln",ln:"ln",place:"pl",pl:"pl",road:"rd",rd:"rd",avenue:"ave",ave:"ave",av:"ave",
+  parade:"pde",pde:"pde",alley:"aly",aly:"aly",way:"way",wy:"way",walk:"walk",wlk:"walk",drive:"dr",dr:"dr",drv:"dr",court:"ct",ct:"ct",
+  terrace:"tce",tce:"tce",terr:"tce",boulevard:"blvd",blvd:"blvd",bvd:"blvd",bld:"blvd",square:"sq",sq:"sq",crescent:"cres",cres:"cres",cr:"cres",
+  close:"cl",cl:"cl",highway:"hwy",hwy:"hwy",freeway:"fwy",fwy:"fwy",bridge:"br",br:"br",mews:"mews",promenade:"prom",prom:"prom",
+  arcade:"arc",arc:"arc",circuit:"cct",cct:"cct",esplanade:"esp",esp:"esp",passage:"psge",quay:"qy",qy:"qy",wharf:"whf",whf:"whf",plaza:"plz",plz:"plz",
+  mall:"mall",row:"row",grove:"gr",gr:"gr",gardens:"gdns",gdns:"gdns",link:"link",track:"trk",causeway:"cswy"};
+const DIR = {north:"n",n:"n",south:"s",s:"s",east:"e",e:"e",west:"w",w:"w"};
+function tokens(s){
+  return String(s).toLowerCase().replace(/\([^)]*\)/g," ").replace(/&/g," and ").replace(/['’`‘]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
+}
+function parseName(s){
+  const t=tokens(s);
+  if(t.length>1 && (t[0]==="st"||t[0]==="saint")) t[0]="saint";
+  if(t.length>1 && t[0]==="the") t.shift();
+  let dir="", suf="";
+  if(t.length>1 && DIR[t[t.length-1]] && SUF[t[t.length-2]]) dir=DIR[t.pop()];
+  if(t.length>1 && SUF[t[t.length-1]]) suf=SUF[t.pop()];
+  return {base:t.join(" "), suf, dir, plain:tokens(s).join(" ")};
+}
+function canon(p){ return [p.base,p.suf,p.dir].filter(Boolean).join(" "); }
+function lev(a,b){
+  if(a===b) return 0; const m=a.length,n=b.length; if(!m) return n; if(!n) return m;
+  let prev=new Array(n+1), cur=new Array(n+1), pp=new Array(n+1);
+  for(let j=0;j<=n;j++) prev[j]=j;
+  for(let i=1;i<=m;i++){
+    cur[0]=i;
+    for(let j=1;j<=n;j++){
+      const c=a[i-1]===b[j-1]?0:1;
+      let v=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+c);
+      if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]) v=Math.min(v, pp[j-2]+1);
+      cur[j]=v;
+    }
+    [pp,prev,cur]=[prev,cur,pp];
+  }
+  return prev[n];
+}
+function tol(len){ return len<=4?0 : len<=7?1 : len<=13?2 : 3; }
+/* Build answer variants for a list of names (one "answer set" per level). */
+function buildVariants(items){
+  // items: [{key, names:[official, ...aliases], kind}]
+  const baseCount={};
+  for(const it of items){ if(it.kind!=="s") continue; const b=parseName(it.key).base; baseCount[b]=(baseCount[b]||0)+1; }
+  return items.map(it=>{
+    const v=new Set();
+    for(const n of it.names){
+      const p=parseName(n);
+      v.add(canon(p)); v.add(p.plain); v.add(p.plain.replace(/ /g,""));
+      if(it.kind==="s" && p.base && (p.suf==="st" || baseCount[p.base]===1)) v.add(p.base);
+      if(it.kind==="l") v.add(p.base);
+    }
+    v.delete("");
+    return {key:it.key, kind:it.kind, vars:[...v], sufs:[...new Set(it.names.map(n=>parseName(n).suf))]};
+  });
+}
+/* Returns true if the typed answer should be accepted for targetKey. */
+function checkAnswer(typed, targetKey, variantList){
+  const p=parseName(typed); if(!p.plain) return false;
+  const target=variantList.find(v=>v.key===targetKey); if(!target) return false;
+  // a typed street type (Lane, Place, Road...) must match the real one
+  if(target.kind==="s" && p.suf && !target.sufs.includes(p.suf)) return false;
+  const forms=[...new Set([canon(p), p.plain, p.plain.replace(/ /g,"")])].filter(Boolean);
+  let best=null;
+  for(const t of forms) for(const v of target.vars){
+    const d=lev(t,v), rel=d-tol(v.length);
+    if(!best || rel<best.rel || (rel===best.rel && d<best.d)) best={d,rel};
+  }
+  if(best.rel>0) return false;
+  // must be strictly closer to the target than to any other answer of the same kind
+  for(const v of variantList){
+    if(v.key===targetKey || v.kind!==target.kind) continue;
+    if(target.kind==="s" && p.suf && !v.sufs.includes(p.suf)) continue;
+    for(const t of forms) for(const x of v.vars){ if(Math.abs(x.length-t.length)>best.d) continue; if(lev(t,x)<=best.d) return false; }
+  }
+  return true;
+}
+
+/* ---------------- level data ---------------- */
+const LV = {};
+function proj(lat,lon){ return [(lon-144.9631)*88180, (lat+37.8136)*110574]; }
+function prepLevel(n){
+  if(LV[n]) return LV[n];
+  const streets = STREETS[n].map((s,i)=>{
+    let sx=0,sy=0,c=0, minLat=90,maxLat=-90,minLon=180,maxLon=-180;
+    for(const line of s.l) for(const [la,lo] of line){ const p=proj(la,lo); sx+=p[0]; sy+=p[1]; c++; minLat=Math.min(minLat,la);maxLat=Math.max(maxLat,la);minLon=Math.min(minLon,lo);maxLon=Math.max(maxLon,lo); }
+    return {i, name:s.n, lines:s.l, cx:sx/c, cy:sy/c, bounds:[[minLat,minLon],[maxLat,maxLon]]};
+  });
+  const names=[...new Set(streets.map(s=>s.name))];
+  const lms = LANDMARKS.filter(l=>l.levels.includes(n));
+  const quizLms = n>=2 ? lms : [];
+  const items = names.map(nm=>({key:nm, kind:"s", names:[nm].concat(nm==="Bourke Street"?["Bourke Street Mall","Bourke St Mall"]:[])}))
+    .concat(quizLms.map(l=>({key:l.name, kind:"l", names:[l.name].concat(l.alias)})));
+  const variants = buildVariants(items);
+  const byName={}; for(const s of streets) (byName[s.name]=byName[s.name]||[]).push(s);
+  let minLat=90,maxLat=-90,minLon=180,maxLon=-180;
+  for(const s of streets){ minLat=Math.min(minLat,s.bounds[0][0]); minLon=Math.min(minLon,s.bounds[0][1]); maxLat=Math.max(maxLat,s.bounds[1][0]); maxLon=Math.max(maxLon,s.bounds[1][1]); }
+  for(const l of lms){ minLat=Math.min(minLat,l.lat); maxLat=Math.max(maxLat,l.lat); minLon=Math.min(minLon,l.lon); maxLon=Math.max(maxLon,l.lon); }
+  LV[n] = {n, streets, names, lms, quizLms, variants, byName, bounds:[[minLat,minLon],[maxLat,maxLon]]};
+  return LV[n];
+}
+function itemKey(kind,key){ return kind+":"+key; }
+
+/* ---------------- profile stats ---------------- */
+function itemStatus(attempts){
+  // latest result per kind:key, plus counts
+  const st={};
+  for(const a of attempts){ const k=itemKey(a[2],a[3]); const s=st[k]||(st[k]={n:0,c:0,p:0,i:0,last:null,t:0}); s.n++; s[a[4]]++; if(a[0]>=s.t){ s.last=a[4]; s.t=a[0]; } }
+  return st;
+}
+function levelSummary(n, st){
+  const L=prepLevel(n); const keys=L.names.map(x=>itemKey("s",x)).concat(L.quizLms.map(l=>itemKey("l",l.name)));
+  const r={total:keys.length,c:0,p:0,i:0,none:0};
+  for(const k of keys){ const s=st[k]; if(!s) r.none++; else r[s.last]++; }
+  return r;
+}
+
+/* ---------------- sign in UI ---------------- */
+let authMode="login", authBusy=false;
+function showAuth(msg, email){
+  authBusy=false; $("authGo").disabled=false;
+  setAuthMode(authMode);
+  $("authCard").classList.toggle("hidden", !CLOUD);
+  $("noCloudNote").classList.toggle("hidden", CLOUD);
+  $("authBanner").classList.toggle("hidden", !msg); $("authBanner").textContent=msg||"";
+  $("authErr").textContent=""; $("authPass").value="";
+  if(email) $("authEmail").value=email;
+  show("authScreen");
+}
+function setAuthMode(m){
+  authMode=m; const su=m==="signup";
+  $("tabLogin").classList.toggle("on",!su); $("tabSignup").classList.toggle("on",su);
+  $("tabLogin").setAttribute("aria-selected",String(!su)); $("tabSignup").setAttribute("aria-selected",String(su));
+  $("nameField").classList.toggle("hidden",!su);
+  $("authGo").textContent = su ? "Create account" : "Log in";
+  $("authPass").setAttribute("autocomplete", su ? "new-password" : "current-password");
+  $("authErr").textContent="";
+}
+function friendlyAuthError(e){
+  if(e.net) return "Can't reach the login server. Check your connection. If you're on a work or school network it may be blocked there; you can still play as a guest.";
+  const code=(e.body&&e.body.error_code)||"", m=e.message||"";
+  if(code==="invalid_credentials" || /invalid login credentials/i.test(m)) return "That email and password don't match. Check them and try again.";
+  if(code==="user_already_exists" || code==="email_exists" || /already registered/i.test(m)) return "There's already an account with that email. Use Log in instead.";
+  if(code==="email_not_confirmed" || /not confirmed/i.test(m)) return "Please confirm your email first: open the link we emailed you, then log in.";
+  if(code==="weak_password" || /password/i.test(m) && /least|weak|short/i.test(m)) return "Choose a longer password (at least 6 characters).";
+  if(code==="email_address_invalid" || /email.*(invalid|format)/i.test(m)) return "That doesn't look like a valid email address.";
+  if(code==="signup_disabled" || /signups not allowed/i.test(m)) return "New accounts are switched off for this game right now.";
+  if(e.status===429 || /rate limit|too many/i.test(m)) return "Too many tries in a short time. Wait a minute and try again.";
+  return m || "Something went wrong. Please try again.";
+}
+async function submitAuth(){
+  if(authBusy) return;
+  const su=authMode==="signup";
+  const name=$("authName").value.trim().replace(/\s+/g," "), email=$("authEmail").value.trim(), pass=$("authPass").value;
+  const errEl=$("authErr"); errEl.className="err";
+  if(su && !name){ errEl.textContent="Type your name."; $("authName").focus(); return; }
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errEl.textContent="Type your email address."; $("authEmail").focus(); return; }
+  if(pass.length<6){ errEl.textContent= su ? "Choose a password of at least 6 characters." : "Type your password."; $("authPass").focus(); return; }
+  authBusy=true; $("authGo").disabled=true; errEl.textContent = su ? "Creating your account…" : "Logging in…"; errEl.className="note";
+  try{
+    const s = su ? await call("/auth/v1/signup",{method:"POST", body:{email, password:pass, data:{name}}})
+                 : await call("/auth/v1/token?grant_type=password",{method:"POST", body:{email, password:pass}});
+    if(!s || !s.access_token){
+      // the project asks people to confirm their email before the first log in
+      setAuthMode("login"); $("authPass").value="";
+      errEl.className="okmsg"; errEl.textContent="Account created. We've emailed you a link: open it, then log in here.";
+      return;
+    }
+    setAuth(s); store.del(GUESTKEY); $("authPass").value="";
+    await enterAccount();
+  }catch(e){ errEl.className="err"; errEl.textContent=friendlyAuthError(e); }
+  finally{ authBusy=false; $("authGo").disabled=false; }
+}
+async function enterAccount(){
+  SIGNED_OUT=false; SYNC.state="idle"; fails=0;
+  CUR={id:AUTH.user.id, name:AUTH.user.name, email:AUTH.user.email, guest:false};
+  loadLocal(CUR.id); renderHome(); show("homeScreen");
+  const ok=await syncDown();
+  if(ok && G==null && CUR && !$("homeScreen").classList.contains("hidden")) renderHome();
+  flush();
+}
+function playGuest(){
+  store.set(GUESTKEY, true);
+  CUR={id:"guest", name:"Guest", email:"", guest:true}; SIGNED_OUT=false;
+  loadLocal("guest"); renderHome(); show("homeScreen");
+}
+async function logOut(){
+  if(CUR && CUR.guest){ store.del(GUESTKEY); CUR=null; showAuth(); return; }
+  const n=pending();
+  if(n && AUTH){
+    $("logoutBtn").disabled=true; await flush(); $("logoutBtn").disabled=false;
+  }
+  const left=pending();
+  if(left){
+    modal(`<h3>Log out now?</h3><p class="note">${waitingText()} ${waitingVerb("hasn't","haven't")} uploaded to your account yet. ${waitingVerb("It stays","They stay")} saved on this device and will upload the next time you log in here.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="mCancel">Stay logged in</button><button class="btn primary" id="mOk">Log out</button></div>`);
+    $("mCancel").onclick=closeModal; $("mOk").onclick=()=>{ closeModal(); finishLogout(true); };
+    return;
+  }
+  finishLogout(false);
+}
+function finishLogout(keepLocal){
+  const a=AUTH, who=CUR&&CUR.id;
+  if(a) call("/auth/v1/logout?scope=local",{method:"POST", token:a.access_token, body:{}, timeout:5000}).catch(()=>{});
+  // shared computers: don't leave a copy of the history behind unless something is still waiting to upload
+  if(who && !keepLocal){ store.del(ckey(who)); store.del(okey(who)); }
+  AUTH=null; store.del(AUTHKEY); clearTimeout(flushT); flushT=null;
+  const email=CUR&&CUR.email; CUR=null; PD={attempts:[],sessions:[]}; OUT={a:[],s:{}}; SIGNED_OUT=false;
+  setAuthMode("login"); showAuth("", email);
+}
+
+/* ---------------- home ---------------- */
+function renderHome(){
+  $("homeName").textContent=CUR.name; $("homeAvatar").textContent=(CUR.name[0]||"?").toUpperCase();
+  $("homeWho").textContent = CUR.guest ? "Playing as a guest" : CUR.email;
+  $("logoutBtn").textContent = CUR.guest ? (CLOUD ? "Log in" : "Exit") : "Log out";
+  const hb=$("homeBanner");
+  if(!CUR.guest && SIGNED_OUT){
+    hb.classList.remove("hidden");
+    hb.innerHTML=`Your sign-in has run out. Log in again to keep saving to your account.<br><button class="btn small primary" id="reloginBtn">Log in again</button>`;
+    $("reloginBtn").onclick=()=>{ const e=CUR.email; const n=pending(); CUR=null; setAuthMode("login"); showAuth(n?`${waitingText()} ${waitingVerb("is","are")} saved on this device and will upload when you log in.`:"", e); };
+  } else hb.classList.add("hidden");
+  setSync();
+  const st=itemStatus(PD.attempts);
+  $("levelCards").innerHTML=[1,2,3].map(n=>{
+    const s=levelSummary(n,st); const pct=x=>(100*x/s.total).toFixed(2)+"%";
+    const L=prepLevel(n);
+    const what = n===1 ? `${L.names.length} streets` : `${L.names.length} streets · ${L.quizLms.length} landmarks`;
+    return `<div class="card lvl"><h3>${LEVELS[n].title}</h3><p>${LEVELS[n].desc} <b>${what}.</b></p>
+      <div class="bar" aria-hidden="true"><span style="width:${pct(s.c)};background:var(--ok)"></span><span style="width:${pct(s.p)};background:var(--warn-line)"></span><span style="width:${pct(s.i)};background:var(--bad)"></span></div>
+      <div class="legend"><span><i class="dot c-ok"></i>${s.c} correct</span><span><i class="dot c-warn"></i>${s.p} needs practice</span><span><i class="dot c-bad"></i>${s.i} incorrect</span><span><i class="dot c-none"></i>${s.none} not tried</span></div>
+      <div class="row" style="margin-top:12px"><button class="btn primary" data-play="${n}" data-mode="free">Free play</button><button class="btn" data-play="${n}" data-mode="practice">Practice</button>${n===1?`<button class="btn" data-play="1" data-mode="numbers">Street numbers</button>`:""}</div>
+      ${n===1?numbersLine(st):""}</div>`;
+  }).join("");
+  $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
+}
+
+/* export / import */
+function exportProfile(){
+  const data={app:"melbourne-street-trainer", v:2, exported:Date.now(), profile:{name:CUR.name}, data:{attempts:PD.attempts, sessions:PD.sessions}};
+  const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download=`street-trainer-${(CUR.name.replace(/[^a-z0-9]+/gi,"-").toLowerCase().replace(/^-+|-+$/g,""))||"history"}-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function importProfile(file){
+  const r=new FileReader();
+  r.onerror=()=>toast("Couldn't read that file.", 3000);
+  r.onload=()=>{
+    let j;
+    try{ j=JSON.parse(r.result); if(j.app!=="melbourne-street-trainer" || !j.data || !Array.isArray(j.data.attempts) || !Array.isArray(j.data.sessions)) throw 0; }
+    catch(e){ toast("That file isn't a Street Trainer history export.", 3500); return; }
+    // works for files from the old single-file version too (they have no answer ids, so ids are made from the answer itself)
+    const have=new Set(PD.attempts.map(a=>a[6])); const haveS=new Set(PD.sessions.map(s=>s.id));
+    let na=0, ns=0;
+    for(const raw of j.data.attempts){ if(!validAttempt(raw)) continue; const a=normAttempt(raw); if(have.has(a[6])) continue; have.add(a[6]); PD.attempts.push(a); if(!CUR.guest) OUT.a.push(a); na++; }
+    for(const s0 of j.data.sessions){ if(!validSession(s0) || haveS.has(s0.id)) continue; const s={id:s0.id,lvl:s0.lvl,mode:s0.mode,start:s0.start,end:s0.end,c:s0.c,p:s0.p,i:s0.i}; haveS.add(s.id); PD.sessions.push(s); if(!CUR.guest) OUT.s[s.id]=s; ns++; }
+    PD.attempts.sort((x,y)=>x[0]-y[0]); PD.sessions.sort((x,y)=>x.start-y.start);
+    saveLocal(); renderHome();
+    toast(na||ns ? `Added ${na} answer${na===1?"":"s"} and ${ns} session${ns===1?"":"s"} to ${CUR.guest?"this guest history":"your account"}.` : "Nothing new in that file: it's all in your history already.", 3500);
+    if(!CUR.guest) flush();
+  };
+  r.readAsText(file);
+}
+function resetHistory(){
+  modal(`<h3>Reset your history?</h3><p class="note">This permanently deletes every answer and session ${CUR.guest?"saved for the guest in this browser":"in your account, on every device"}. It can't be undone. You might want to export it first.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="mCancel">Cancel</button><button class="btn primary" style="background:var(--bad);border-color:var(--bad)" id="mOk">Delete my history</button></div>`);
+  $("mCancel").onclick=closeModal;
+  $("mOk").onclick=async()=>{
+    const b=$("mOk"); b.disabled=true; b.textContent="Deleting…";
+    if(!CUR.guest){
+      try{
+        await serial(async()=>{
+          await rest("attempts?user_id=eq."+encodeURIComponent(CUR.id),{method:"DELETE", headers:{Prefer:"return=minimal"}});
+          await rest("sessions?user_id=eq."+encodeURIComponent(CUR.id),{method:"DELETE", headers:{Prefer:"return=minimal"}});
+          OUT={a:[], s:{}};
+        });
+      }catch(e){ closeModal(); toast(e.net ? "Can't reach the server, so nothing was deleted. Try again when you're online." : "Couldn't delete: "+e.message, 4500); return; }
+    }
+    PD={attempts:[], sessions:[]}; saveLocal(); closeModal(); renderStats(); toast("History deleted.", 2500);
+  };
+}
+
+/* ---------------- stats screen ---------------- */
+let statsTab=1;
+function renderStats(){
+  const pd=PD; const st=itemStatus(pd.attempts);
+  $("statsTabs").innerHTML=[1,2,3].map(n=>`<button class="tab ${statsTab===n?"on":""}" data-t="${n}">Level ${n}</button>`).join("")+`<button class="tab ${statsTab==="h"?"on":""}" data-t="h">Sessions</button>`;
+  $("statsTabs").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ statsTab = b.dataset.t==="h" ? "h" : +b.dataset.t; renderStats(); });
+  if(statsTab==="h"){
+    const ss=pd.sessions.slice().reverse();
+    $("statsBody").innerHTML = ss.length ? `<div class="card" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>When</th><th>Level</th><th class="hide-sm">Mode</th><th>Result</th><th class="hide-sm">Time</th></tr></thead><tbody>${
+      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${s.lvl}</td><td class="hide-sm">${s.mode==="practice"?"Practice":s.mode==="numbers"?"Street numbers":"Free play"}</td>
+        <td><span class="chip ok">${s.c}</span> <span class="chip warn">${s.p}</span> <span class="chip bad">${s.i}</span></td><td class="hide-sm">${fmtDur(s.end-s.start)}</td></tr>`).join("")
+    }</tbody></table></div>` : '<p class="note">No sessions yet.</p>';
+    return;
+  }
+  const n=statsTab, L=prepLevel(n), s=levelSummary(n,st);
+  const rows=L.names.map(x=>({kind:"s",key:x})).concat(L.quizLms.map(l=>({kind:"l",key:l.name}))).concat(n===1?Object.keys(NUMBERS).map(x=>({kind:"n",key:x})):[]).map(r=>{ const z=st[itemKey(r.kind,r.key)]; return Object.assign(r,{z}); });
+  const order={i:0,p:1,c:3}; rows.sort((a,b)=>{ const oa=a.z?order[a.z.last]:2, ob=b.z?order[b.z.last]:2; return oa-ob || a.key.localeCompare(b.key); });
+  const tried=rows.filter(r=>r.z);
+  $("statsBody").innerHTML = `<div class="card"><div class="stats3">
+      <div class="stat"><b style="color:var(--ok)">${s.c}</b><span>Correct</span></div>
+      <div class="stat"><b style="color:var(--warn)">${s.p}</b><span>Needs practice</span></div>
+      <div class="stat"><b style="color:var(--bad)">${s.i}</b><span>Incorrect</span></div>
+      <div class="stat"><b>${s.none}</b><span>Not tried</span></div></div>
+      <p class="note" style="margin:10px 0 0">Status is your most recent answer for each street or landmark. Streets are shared between levels, so Collins Street counts wherever you answer it.</p></div>
+    ${tried.length ? `<div class="card" style="padding:6px 10px;overflow-x:auto"><table><thead><tr><th>Name</th><th>Latest</th><th>Tries</th><th class="hide-sm">Typed right</th></tr></thead><tbody>${
+      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
+    }</tbody></table></div>` : '<p class="note">Nothing answered in this level yet.</p>'}`;
+}
+
+/* ---------------- game ---------------- */
+let map=null, BASEL=null, G=null;
+const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+
+function ensureMap(){
+  if(map) return;
+  map=L.map("map",{zoomControl:true, preferCanvas:true, attributionControl:true, zoomSnap:0.5, wheelPxPerZoomLevel:90});
+  map.attributionControl.setPrefix(false);
+  map.attributionControl.addAttribution('Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors');
+  map.createPane("basePane"); map.getPane("basePane").style.zIndex=250;
+  const br=L.canvas({pane:"basePane", padding:0.5});
+  const poly=(k,style)=>L.polygon(BASE[k],Object.assign({renderer:br, interactive:false, stroke:false, fillOpacity:1, smoothFactor:0.5},style)).addTo(map);
+  const line=(k,style)=>L.polyline(BASE[k],Object.assign({renderer:br, interactive:false, lineCap:"round", lineJoin:"round", smoothFactor:0.5},style)).addTo(map);
+  BASEL={
+    green:poly("green",{fillColor:"#cfe8c4"}), sport:poly("sport",{fillColor:"#dcefd5"}), water:poly("water",{fillColor:"#aad3f0"}),
+    rail:line("rail",{color:"#b9b9c0"}),
+    pathL:line("path",{color:"#d9d6cf"}),
+    minorC:line("minor",{color:"#dcd9d2"}), midC:line("mid",{color:"#d2cfc8"}), majorC:line("major",{color:"#e7c46e"}),
+    minor:line("minor",{color:"#ffffff"}), mid:line("mid",{color:"#ffffff"}), major:line("major",{color:"#fde7a6"})
+  };
+  styleBase();
+  map.on("click", onMapClick);
+  map.on("zoomend", ()=>{ projCache={}; styleBase(); restyleAll(); });
+  if(!coarse) map.on("mousemove", onMouseMove);
+  map.on("mouseout", ()=>setHover(null));
+}
+
+function styleBase(){
+  const z=map.getZoom(); const f=Math.pow(2, z-16);   // widths in pixels scale with zoom (approx metres)
+  const w=(m,min)=>Math.max(min, m*f);
+  BASEL.major.setStyle({weight:w(11,2)}); BASEL.majorC.setStyle({weight:w(11,2)+2});
+  BASEL.mid.setStyle({weight:w(9,1.5)}); BASEL.midC.setStyle({weight:w(9,1.5)+2});
+  BASEL.minor.setStyle({weight:w(6,1), opacity:z>=14?1:0.7}); BASEL.minorC.setStyle({weight:w(6,1)+(z>=15?2:0), opacity:z>=15?1:0});
+  BASEL.pathL.setStyle({weight:z>=16?1.5:1, opacity:z>=16?1:0, dashArray:"3 3"});
+  BASEL.rail.setStyle({weight:z>=15?2:1.2});
+}
+function startGame(n, mode){
+  const L0=prepLevel(n);
+  show("mapScreen"); ensureMap();
+  // clear old layers
+  if(G){ G.group.remove(); G.overlay.remove(); G.lmGroup.remove(); }
+  const renderer=L.canvas({padding:0.5});
+  G={n, mode, L:L0, renderer, group:L.layerGroup().addTo(map), overlay:L.layerGroup().addTo(map), lmGroup:L.layerGroup().addTo(map),
+     lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
+     sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
+  $("mapTitle").textContent=LEVELS[n].title;
+  $("mapSub").textContent = mode==="numbers" ? "Street numbers: tap where the address is" : mode==="practice" ? (n>=2?"Practice: name the highlighted street or landmark":"Practice: name the highlighted street") : "Free play: tap a street"+(n>=2?" or a landmark button":"");
+  updateScore();
+  map.setMinZoom(LEVELS[n].minZoom);
+  const b=L.latLngBounds(L0.bounds);
+  map.setMaxBounds(null);   // free dragging, no snapping back
+  map.invalidateSize();
+  if(n===3) L.polygon(AREA3,{renderer, interactive:false, color:"#6b7a90", weight:1.5, dashArray:"6 6", fill:false}).addTo(G.group);
+  for(const s of L0.streets){
+    const pl=L.polyline(s.lines,{renderer, interactive:false, ...baseStyle(s)}).addTo(G.group);
+    G.lines[s.i]=pl;
+  }
+  for(const l of L0.lms){
+    if(n===1) continue;   // Level 1: no landmark labels
+    let icon;
+    if(n===1) icon=L.divIcon({className:"", html:`<span class="lm-label"><i class="ic cat-${l.cat}"></i>${esc(l.name)}</span>`, iconSize:[0,0]});
+    else icon=L.divIcon({className:"", html:`<div class="lm-btn cat-${l.cat}" role="button" aria-label="${esc(CATS[l.cat])} landmark">?</div>`, iconSize:[28,28], iconAnchor:[14,14]});
+    const m=L.marker([l.lat,l.lon],{icon, interactive:n>=2, keyboard:false, riseOnHover:true}).addTo(G.lmGroup);
+    if(n>=2) m.on("click", e=>{ L.DomEvent.stopPropagation(e); onLandmarkTap(l); });
+    G.lmMarkers[l.name]=m;
+  }
+  map.fitBounds(n===3? b : L.latLngBounds(GRID).pad(0.05), {animate:false});
+  restyleAll();
+  $("panel").classList.add("hidden");
+  if(mode==="practice") nextPractice(); else if(mode==="numbers") nextNumber(); else hint();
+}
+function hint(){
+  const p=$("panel");
+  p.innerHTML=`<p class="q" style="margin:0">Tap any street${G.n>=2?" or ? button":""} to name it.</p><p class="hint">Zoom in for the small laneways. Answered streets turn green, orange or red. Tap a green street to see its numbers again.</p>${catLegend()}`;
+  p.classList.remove("hidden");
+}
+function baseStyle(s){
+  const r=G.sessRes["s:"+s.name];
+  const z=map.getZoom();
+  const w = G.n===1 ? (z>=16?5:4) : (z>=17?4: z>=15?3:2);
+  if(r) return {color:COL[r], weight:w+1.5, opacity:0.9};
+  return {color:COL.base, weight:w, opacity:G.n===1?0.55:0.45};
+}
+function restyleAll(){
+  if(!G) return;
+  for(const s of G.L.streets) if(G.lines[s.i]) G.lines[s.i].setStyle(baseStyle(s));
+  drawOverlay();
+}
+function restyleName(name){ for(const s of (G.L.byName[name]||[])) if(G.lines[s.i]) G.lines[s.i].setStyle(baseStyle(s)); }
+function drawOverlay(){
+  G.overlay.clearLayers();
+  const z=map.getZoom(); const w = z>=17?7: z>=15?6:5;
+  if(G.hover!=null && !(G.q && G.q.kind==="s" && G.q.si===G.hover)){
+    const s=G.L.streets[G.hover];
+    L.polyline(s.lines,{renderer:G.renderer, interactive:false, color:COL.hover, weight:w, opacity:0.55}).addTo(G.overlay);
+  }
+  if(G.q && (G.q.kind==="s" || G.q.kind==="n")){
+    const segs = G.q.kind==="s" ? [G.L.streets[G.q.si]] : (G.L.byName[G.q.key]||[]);
+    const color = G.q.res ? COL[G.q.res] : COL.sel;
+    for(const s of segs){
+      L.polyline(s.lines,{renderer:G.renderer, interactive:false, color:"#ffffff", weight:w+5, opacity:1}).addTo(G.overlay);
+      L.polyline(s.lines,{renderer:G.renderer, interactive:false, color, weight:w, opacity:1}).addTo(G.overlay);
+    }
+    if(G.q.done && NUMBERS[G.q.key]) addNumberLabels(G.q.key, G.overlay);
+    if(G.q.kind==="n" && G.q.done){
+      L.marker(G.q.targetLL,{interactive:false, keyboard:false, zIndexOffset:1000, icon:L.divIcon({className:"", iconSize:[0,0], html:`<span class="num-pin target">${G.q.num}</span>`})}).addTo(G.overlay);
+      if(G.q.guessLL) L.marker(G.q.guessLL,{interactive:false, keyboard:false, zIndexOffset:900, icon:L.divIcon({className:"", iconSize:[0,0], html:`<span class="num-pin guess">You</span>`})}).addTo(G.overlay);
+    }
+  }
+}
+let projCache={};
+function projected(s){
+  const z=map.getZoom();
+  const k=z+":"+s.i;
+  if(projCache[k]) return projCache[k];
+  const lines=s.lines.map(line=>line.map(([la,lo])=>map.project([la,lo],z)));
+  let minX=1e15,minY=1e15,maxX=-1e15,maxY=-1e15;
+  for(const line of lines) for(const p of line){ minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y); }
+  return projCache[k]={lines, minX,minY,maxX,maxY};
+}
+function segDist(p,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y; const l2=dx*dx+dy*dy;
+  let t= l2 ? ((p.x-a.x)*dx+(p.y-a.y)*dy)/l2 : 0; t=Math.max(0,Math.min(1,t));
+  const x=a.x+t*dx-p.x, y=a.y+t*dy-p.y; return Math.sqrt(x*x+y*y);
+}
+function nearestStreet(latlng, maxPx){
+  const p=map.project(latlng, map.getZoom());
+  let best=null, bd=maxPx;
+  for(const s of G.L.streets){
+    const pr=projected(s);
+    if(p.x<pr.minX-bd||p.x>pr.maxX+bd||p.y<pr.minY-bd||p.y>pr.maxY+bd) continue;
+    for(const line of pr.lines) for(let i=1;i<line.length;i++){ const d=segDist(p,line[i-1],line[i]); if(d<bd){ bd=d; best=s; } }
+  }
+  return best;
+}
+let mmPending=null;
+function onMouseMove(e){
+  if(!G || mmPending) return;
+  mmPending=requestAnimationFrame(()=>{ mmPending=null;
+    if(!G || G.mode!=="free" || (G.q && G.q.locked && !G.q.done)) { setHover(null); return; }
+    const s=nearestStreet(e.latlng, 10); setHover(s?s.i:null);
+  });
+}
+function setHover(i){
+  if(!G) return; if(G.hover===i) return; G.hover=i;
+  map.getContainer().style.cursor = i!=null ? "pointer" : "";
+  drawOverlay();
+}
+function onMapClick(e){
+  if(!G) return;
+  if(G.mode==="numbers"){ onNumberTap(e.latlng); return; }
+  if(G.mode==="practice"){ return; }
+  if(G.q && G.q.locked && !G.q.done){ toast("Finish this one first"); return; }
+  const s=nearestStreet(e.latlng, coarse?20:12);
+  if(!s){ if(G.q && (!G.q.locked || G.q.info)){ G.q=null; drawOverlay(); selectLm(null); hint(); } return; }
+  if(G.sessRes["s:"+s.name]==="c"){ showInfo(s); return; }
+  ask({kind:"s", key:s.name, si:s.i});
+}
+function showInfo(s){
+  G.q={kind:"s", key:s.name, si:s.i, stage:"done", locked:false, done:true, res:"c", typed:"", info:true};
+  G.hover=null; drawOverlay(); selectLm(null);
+  const p=$("panel"); p.classList.remove("hidden");
+  p.innerHTML=`<div class="result ok">${esc(s.name)}<small>You got this one right this session.</small></div>
+    ${NUMBERS[s.name]?`<p class="hint" style="margin:0 0 8px">${numSummary(s.name)}</p>`:""}
+    <div class="row"><button class="btn primary grow" id="closeInfo">Close</button><button class="btn" id="requiz">Quiz me again</button></div>`;
+  $("closeInfo").onclick=nextAfter;
+  $("requiz").onclick=()=>ask({kind:"s", key:s.name, si:s.i});
+}
+function onLandmarkTap(l){
+  if(!G || G.mode!=="free") return;
+  if(G.q && G.q.locked && !G.q.done){ toast("Finish this one first"); return; }
+  ask({kind:"l", key:l.name});
+}
+function selectLm(name){
+  for(const [nm,m] of Object.entries(G.lmMarkers)){
+    if(G.n<2) continue;
+    const el=m.getElement(); if(!el) continue; const b=el.querySelector(".lm-btn"); if(!b) continue;
+    const r=G.sessRes["l:"+nm];
+    const cat=(G.L.lms.find(x=>x.name===nm)||{}).cat;
+    b.className="lm-btn cat-"+cat+(nm===name?" sel":(r?" "+RES_CHIP[r]:""));
+    b.textContent = r && nm!==name ? (r==="c"?"✓":r==="p"?"~":"✗") : "?";
+  }
+}
+
+/* question flow */
+function ask(q){
+  G.q=Object.assign({stage:"type", locked:false, done:false, res:null, typed:""}, q);
+  G.hover=null;
+  drawOverlay(); selectLm(q.kind==="l"?q.key:null);
+  renderPanel(true);
+}
+function renderPanel(focus){
+  const q=G.q, p=$("panel"); p.classList.remove("hidden");
+  const what = q.kind==="s" ? "street" : "landmark";
+  if(q.stage==="type"){
+    p.innerHTML=`<p class="q">${q.kind==="s"?"What's the name of this street?":"What's this landmark?"}</p>
+      <div id="ansForm"><input id="ansIn" class="textin" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Type the ${what} name" aria-label="Type the ${what} name">
+      <div class="row" style="margin-top:8px"><button class="btn primary grow" type="button" id="checkBtn">Check</button><button class="btn" type="button" id="idkBtn">I don't know</button></div></div>
+      <p class="hint">${q.kind==="s"?'"St" or "Street" both work, and small typos are OK.':"Small typos are OK."}</p>`;
+    $("checkBtn").onclick=()=>submitTyped($("ansIn").value);
+    $("ansIn").addEventListener("keydown", e=>{ if(e.key==="Enter" || e.keyCode===13){ e.preventDefault(); submitTyped($("ansIn").value); } });
+    $("idkBtn").onclick=()=>submitTyped("");
+    if(focus && !coarse) setTimeout(()=>{ const i=$("ansIn"); if(i) i.focus(); }, 30);
+    else if(focus && G.mode==="practice") setTimeout(()=>{ const i=$("ansIn"); if(i) i.focus({preventScroll:true}); }, 30);
+  } else if(q.stage==="mc"){
+    p.innerHTML=`<div class="result bad">${q.typed?`Not quite. You typed “${esc(q.typed)}”.`:"No worries."}<small>Pick the right ${what}:</small></div>
+      <div class="answers">${q.options.map((o,i)=>`<button class="ans" data-i="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join("")}</div>`;
+    p.querySelectorAll(".ans").forEach(b=>b.onclick=()=>pickOption(+b.dataset.i));
+  } else {
+    const res=q.res;
+    let head = res==="c" ? `Correct! <small>${esc(q.key)}${q.typed && canon(parseName(q.typed))!==canon(parseName(q.key)) && parseName(q.typed).plain!==parseName(q.key).plain?` (you typed “${esc(q.typed)}”)`:""}</small>`
+             : res==="p" ? `Got it on the second go. <small>${esc(q.key)} is marked as needs practice.</small>`
+             : `Incorrect. <small>It's ${esc(q.key)}.</small>`;
+    p.innerHTML=`<div class="result ${RES_CHIP[res]}">${head}</div>
+      ${NUMBERS[q.key] && q.kind==="s" ? `<p class="hint" style="margin:0 0 8px">${numSummary(q.key)}</p>`:""}
+      ${q.options?`<div class="answers">${q.options.map((o,i)=>`<button class="ans ${o===q.key?"right":(i===q.picked?"wrong":"")}" disabled><span class="k">${i+1}</span>${esc(o)}</button>`).join("")}</div>`:""}
+      <div class="row" style="margin-top:10px"><button class="btn primary grow" id="nextBtn">${G.mode==="practice"?"Next":"Done"}</button></div>`;
+    $("nextBtn").onclick=nextAfter;
+    if(!coarse) setTimeout(()=>{ const b=$("nextBtn"); if(b) b.focus(); }, 30);
+  }
+}
+function submitTyped(text){
+  const q=G.q; if(!q || q.stage!=="type") return;
+  text=text.trim().slice(0,80);
+  q.typed=text; q.locked=true;
+  if(text && checkAnswer(text, q.key, G.L.variants)){ finish("c"); return; }
+  q.options=makeOptions(q); q.stage="mc"; setHover(null); renderPanel();
+}
+function pickOption(i){
+  const q=G.q; if(!q || q.stage!=="mc") return;
+  q.picked=i; finish(q.options[i]===q.key ? "p" : "i");
+}
+function finish(res){
+  const q=G.q; q.res=res; q.stage="done"; q.done=true;
+  // record
+  G.sess[res]++; G.sess.end=Date.now();
+  if(res!=="c" && !G.sess.miss.includes(q.key)) G.sess.miss.push(q.key);
+  const sessRec={id:G.sess.id,lvl:G.n,mode:G.mode,start:G.sess.start,end:G.sess.end,c:G.sess.c,p:G.sess.p,i:G.sess.i};
+  recordAnswer([G.sess.end, G.n, q.kind, q.key, res, q.typed||""], sessRec);
+  G.st=itemStatus(PD.attempts);
+  G.sessRes[q.kind+":"+q.key]=res;
+  G.recent.push(q.kind+":"+q.key); if(G.recent.length>6) G.recent.shift();
+  if(q.kind==="s") restyleName(q.key);
+  updateScore(); drawOverlay(); selectLm(q.kind==="l"?q.key:null);
+  renderPanel();
+}
+function nextAfter(){
+  if(G.mode==="practice"){ nextPractice(); return; }
+  if(G.mode==="numbers"){ nextNumber(); return; }
+  G.q=null; drawOverlay(); selectLm(null); hint();
+}
+function updateScore(){ $("scC").textContent=G.sess.c; $("scP").textContent=G.sess.p; $("scI").textContent=G.sess.i; }
+
+function makeOptions(q){
+  let pool;
+  if(q.kind==="s"){
+    const s=G.L.streets[q.si]; const tp=parseName(q.key);
+    const tc=canon(tp);
+    const cands=G.L.names.filter(n=>n!==q.key && canon(parseName(n))!==tc).map(n=>{
+      const ss=G.L.byName[n]; let d=1e12; for(const x of ss){ d=Math.min(d,(x.cx-s.cx)**2+(x.cy-s.cy)**2); }
+      const same=parseName(n).suf===tp.suf?0:1; return {n,d,same};
+    });
+    cands.sort((a,b)=>a.d-b.d);
+    const near=cands.slice(0,10);
+    near.sort((a,b)=>a.same-b.same || a.d-b.d);
+    pool=shuffle(near.slice(0,6)).slice(0,3).map(c=>c.n);
+    if(pool.length<3) pool=pool.concat(shuffle(cands.slice(10)).slice(0,3-pool.length).map(c=>c.n));
+  } else {
+    const cat=(G.L.quizLms.find(l=>l.name===q.key)||{}).cat;
+    const same=shuffle(G.L.quizLms.filter(l=>l.name!==q.key && l.cat===cat).map(l=>l.name));
+    const other=shuffle(G.L.quizLms.filter(l=>l.name!==q.key && l.cat!==cat).map(l=>l.name));
+    pool=same.slice(0,2).concat(other).slice(0,3);
+    if(pool.length<3) pool=pool.concat(same.slice(2)).slice(0,3);
+  }
+  return shuffle([q.key].concat(pool));
+}
+
+/* practice queue */
+function nextPractice(){
+  const L0=G.L; const st=G.st;
+  const items=L0.names.map(n=>({kind:"s",key:n})).concat(L0.quizLms.map(l=>({kind:"l",key:l.name})));
+  const rank=it=>{ const z=st[itemKey(it.kind,it.key)]; if(!z) return 2; return z.last==="i"?0: z.last==="p"?1 : 3; };
+  const notRecent=items.filter(it=>!G.recent.includes(itemKey(it.kind,it.key)));
+  const pool=notRecent.length?notRecent:items;
+  let bestR=9; for(const it of pool) bestR=Math.min(bestR,rank(it));
+  let cands=pool.filter(it=>rank(it)===bestR);
+  if(bestR===3){ // all known: pick from the ones answered longest ago
+    cands.sort((a,b)=>st[itemKey(a.kind,a.key)].t - st[itemKey(b.kind,b.key)].t); cands=cands.slice(0,Math.max(5,Math.ceil(cands.length/4)));
+  }
+  const it=cands[Math.floor(Math.random()*cands.length)];
+  if(it.kind==="s"){
+    const comps=L0.byName[it.key]; const s=comps[Math.floor(Math.random()*comps.length)];
+    ask({kind:"s", key:it.key, si:s.i});
+    focusOn(L.latLngBounds(s.bounds));
+  } else {
+    const l=L0.quizLms.find(x=>x.name===it.key);
+    ask({kind:"l", key:it.key});
+    focusOn(L.latLng(l.lat,l.lon).toBounds(700));
+  }
+}
+function focusOn(b){
+  // Only move the map when the target is completely out of view; otherwise leave the user's view alone.
+  if(map.getBounds().intersects(b)) return;
+  const panel=$("panel"); const small=window.innerWidth<=640;
+  const ph=panel.classList.contains("hidden")?0:panel.offsetHeight;
+  const opts= small ? {paddingTopLeft:[30,40], paddingBottomRight:[30,ph+30]} : {paddingTopLeft:[420,60], paddingBottomRight:[60,60]};
+  const z=Math.min(G.n===1?16:17, map.getBoundsZoom(b, false, L.point(small?60:480, small?ph+70:120)));
+  map.flyToBounds(b, Object.assign({maxZoom:Math.max(z, G.n===1?15:16), duration:0.6}, opts));
+}
+
+/* ---------------- street numbers ---------------- */
+function shortName(n){ return n.replace(/ Street$/," St").replace(/ Lane$/," Ln"); }
+function numSide(name){ const N=NUMBERS[name]; const ew=EW_STREETS.includes(name); return ew ? (N.oddLeft?"south":"north") : (N.oddLeft?"west":"east"); }
+function numSummary(name){
+  const N=NUMBERS[name]; const last=N.nums[N.nums.length-1];
+  return `Numbers start at ${shortName(N.cross[0])} (1) and reach about ${last} at ${shortName(N.cross[N.cross.length-1])}. Odd numbers are on the ${numSide(name)} side.`;
+}
+function addNumberLabels(name, group){
+  const N=NUMBERS[name];
+  N.pts.forEach((p,i)=>L.marker(p,{interactive:false, keyboard:false, zIndexOffset:500, icon:L.divIcon({className:"", iconSize:[0,0], html:`<span class="num-label">${i===0?1:"≈"+N.nums[i]}</span>`})}).addTo(group));
+}
+function numCum(name){ const N=NUMBERS[name]; const c=[0]; for(let i=1;i<N.pts.length;i++){ const a=proj(...N.pts[i-1]), b=proj(...N.pts[i]); c.push(c[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1])); } return c; }
+function blockOf(name, num){ const N=NUMBERS[name]; for(let k=0;k<N.nums.length-1;k++) if(num<N.nums[k+1]) return k; return N.nums.length-2; }
+function latLngOfNumber(name, num){
+  const N=NUMBERS[name]; const k=blockOf(name,num); const t=Math.max(0,Math.min(1,(num-N.nums[k])/(N.nums[k+1]-N.nums[k])));
+  const a=N.pts[k], b=N.pts[k+1]; return L.latLng(a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t);
+}
+function numberAtLatLng(name, ll){
+  // project the tap onto the street's centreline; returns {num, dPx, ll}
+  const N=NUMBERS[name], z=map.getZoom(); const p=map.project(ll,z);
+  let best={d:1e9};
+  for(let k=0;k<N.pts.length-1;k++){
+    const a=map.project(N.pts[k],z), b=map.project(N.pts[k+1],z);
+    const dx=b.x-a.x, dy=b.y-a.y, l2=dx*dx+dy*dy; let t=((p.x-a.x)*dx+(p.y-a.y)*dy)/l2; t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(a.x+t*dx-p.x, a.y+t*dy-p.y);
+    if(d<best.d) best={d,k,t};
+  }
+  const num=Math.max(1,Math.round(N.nums[best.k]+(N.nums[best.k+1]-N.nums[best.k])*best.t));
+  const a=N.pts[best.k], b=N.pts[best.k+1];
+  return {num, dPx:best.d, ll:L.latLng(a[0]+(b[0]-a[0])*best.t, a[1]+(b[1]-a[1])*best.t)};
+}
+function numbersLine(st){
+  const keys=Object.keys(NUMBERS); let c=0,p=0,i=0; for(const k of keys){ const z=st[itemKey("n",k)]; if(z) ({c:()=>c++,p:()=>p++,i:()=>i++})[z.last](); }
+  return `<p class="note" style="margin:8px 0 0">Street numbers: ${c} correct, ${p} close, ${i} wrong, ${keys.length-c-p-i} not tried.</p>`;
+}
+function catLegend(){
+  if(!G || G.n<2) return "";
+  const cats=[...new Set(G.L.lms.map(l=>l.cat))];
+  return `<div class="catlegend">${cats.map(c=>`<span><i class="cat-${c}"></i>${CATS[c]}</span>`).join("")}</div>`;
+}
+function nextNumber(){
+  const st=G.st; const items=Object.keys(NUMBERS);
+  const rank=k=>{ const z=st[itemKey("n",k)]; if(!z) return 2; return z.last==="i"?0: z.last==="p"?1 : 3; };
+  const notRecent=items.filter(k=>!G.recent.includes("n:"+k)); const pool=notRecent.length?notRecent:items;
+  // mix: mostly weakest, sometimes random so all streets keep coming up
+  let cands;
+  if(Math.random()<0.7){ let br=9; for(const k of pool) br=Math.min(br,rank(k)); cands=pool.filter(k=>rank(k)===br); } else cands=pool;
+  const name=cands[Math.floor(Math.random()*cands.length)];
+  const N=NUMBERS[name]; const k=Math.floor(Math.random()*(N.nums.length-1));
+  const lo=Math.max(1,N.nums[k]+2), hi=Math.max(lo, N.nums[k+1]-2);
+  const num=lo+Math.floor(Math.random()*(hi-lo+1));
+  G.q={kind:"n", key:name, num, stage:"tap", locked:false, done:false, res:null, typed:"", targetLL:latLngOfNumber(name,num)};
+  drawOverlay();
+  const p=$("panel"); p.classList.remove("hidden");
+  p.innerHTML=`<p class="q">Where is <span style="color:var(--accent)">${num} ${esc(name)}</span>?</p>
+    <p class="hint" style="margin:0 0 8px">Tap the spot on the highlighted street. Same block counts as correct.</p>
+    <div class="row"><button class="btn" type="button" id="showNumBtn">Show me</button></div>`;
+  $("showNumBtn").onclick=()=>finishNumber(null);
+  const pts=N.pts; focusOn(L.latLngBounds(pts));
+}
+function onNumberTap(ll){
+  const q=G.q; if(!q || q.kind!=="n" || q.done) return;
+  const r=numberAtLatLng(q.key, ll);
+  if(r.dPx > (coarse?60:45)){ toast(`Tap on ${q.key}`); return; }
+  finishNumber(r);
+}
+function finishNumber(r){
+  const q=G.q; if(!q || q.done) return;
+  const N=NUMBERS[q.key]; const tb=blockOf(q.key,q.num);
+  let res="i", gb=null;
+  if(r){ gb=blockOf(q.key,r.num); res = gb===tb ? "c" : Math.abs(gb-tb)===1 ? "p" : "i"; q.guessLL=r.ll; q.guessNum=r.num; }
+  q.typed = r ? String(r.num) : "";
+  q.locked=true; q.done=true; q.res=res; q.stage="done";
+  G.sess[res]++; G.sess.end=Date.now();
+  const label=`${q.num} ${q.key}`;
+  if(res!=="c" && !G.sess.miss.includes(label)) G.sess.miss.push(label);
+  const sessRec={id:G.sess.id,lvl:G.n,mode:G.mode,start:G.sess.start,end:G.sess.end,c:G.sess.c,p:G.sess.p,i:G.sess.i};
+  recordAnswer([G.sess.end, G.n, "n", q.key, res, `${q.num}${r?"@"+r.num:""}`], sessRec);
+  G.st=itemStatus(PD.attempts);
+  G.recent.push("n:"+q.key); if(G.recent.length>4) G.recent.shift();
+  updateScore(); drawOverlay();
+  const between=`between ${shortName(N.cross[tb])} and ${shortName(N.cross[tb+1])}`;
+  const dirWord = EW_STREETS.includes(q.key) ? (gb!=null && gb<tb ? "west" : "east") : (gb!=null && gb<tb ? "north" : "south");
+  const head = !r ? `${q.num} ${esc(q.key)} is ${between}.`
+    : res==="c" ? `Correct! <small>${q.num} ${esc(q.key)} is ${between}. You tapped about ${r.num}.</small>`
+    : res==="p" ? `Close, one block off. <small>You tapped about ${r.num}. ${q.num} is ${between}, one block further ${dirWord}.</small>`
+    : `Not quite. <small>You tapped about ${r.num}. ${q.num} is ${between}.</small>`;
+  const p=$("panel");
+  p.innerHTML=`<div class="result ${r?RES_CHIP[res]:"bad"}">${head}</div>
+    <p class="hint" style="margin:0 0 8px">${numSummary(q.key)}</p>
+    <div class="row"><button class="btn primary grow" id="nextBtn">Next</button></div>`;
+  $("nextBtn").onclick=nextAfter;
+  if(!coarse) setTimeout(()=>{ const b=$("nextBtn"); if(b) b.focus(); }, 30);
+}
+
+function endGame(){
+  if(!G) return;
+  const s=G.sess; const total=s.c+s.p+s.i;
+  const finishUp=()=>{ closeModal(); if(G){ G.group.remove(); G.overlay.remove(); G.lmGroup.remove(); G=null; } renderHome(); show("homeScreen"); };
+  if(!total){ finishUp(); return; }
+  modal(`<h3>Session finished</h3>
+    <div class="stats3" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b style="color:var(--ok)">${s.c}</b><span>Correct</span></div><div class="stat"><b style="color:var(--warn)">${s.p}</b><span>Needs practice</span></div><div class="stat"><b style="color:var(--bad)">${s.i}</b><span>Incorrect</span></div></div>
+    ${s.miss.length?`<p style="margin:12px 0 0"><b>To work on:</b></p><ul class="misslist">${s.miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:'<p class="note" style="margin-top:12px">A perfect session. Nice work.</p>'}
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn primary" id="mDone">Back to home</button></div>`);
+  $("mDone").onclick=finishUp;
+}
+
+/* keyboard shortcuts on the answer panel */
+document.addEventListener("keydown", e=>{
+  if(!G || !G.q || $("mapScreen").classList.contains("hidden") || !$("modal").classList.contains("hidden")) return;
+  if(G.q.stage==="mc" && /^[1-4]$/.test(e.key)){ pickOption(+e.key-1); e.preventDefault(); }
+});
+
+/* ---------------- wiring ---------------- */
+$("tabLogin").onclick=()=>setAuthMode("login");
+$("tabSignup").onclick=()=>setAuthMode("signup");
+$("authGo").onclick=submitAuth;
+for(const id of ["authName","authEmail","authPass"]) $(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitAuth(); } });
+$("guestBtn").onclick=playGuest;
+$("logoutBtn").onclick=logOut;
+$("importBtn").onclick=()=>$("importFile").click();
+$("importFile").onchange=e=>{ const f=e.target.files[0]; if(f) importProfile(f); e.target.value=""; };
+$("statsBtn").onclick=()=>{ renderStats(); show("statsScreen"); };
+$("statsBack").onclick=()=>{ renderHome(); show("homeScreen"); };
+$("resetBtn").onclick=resetHistory;
+$("exportBtn").onclick=exportProfile;
+$("endBtn").onclick=endGame;
+$("modal").addEventListener("click", e=>{ if(e.target===$("modal") && !$("mDone")) closeModal(); });
+window.addEventListener("resize", ()=>{ if(map) map.invalidateSize(); });
+window.addEventListener("online", ()=>{ if(CUR && !CUR.guest) scheduleFlush(0); });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && CUR && !CUR.guest && pending()) scheduleFlush(0); });
+// another tab logged in, out, or refreshed the sign-in
+window.addEventListener("storage", e=>{
+  if(e.key!==AUTHKEY || !CUR || CUR.guest) return;
+  const st=store.get(AUTHKEY);
+  if(st && st.user && st.user.id===CUR.id){ AUTH=st; if(SIGNED_OUT){ SIGNED_OUT=false; if(!$("homeScreen").classList.contains("hidden")) renderHome(); } scheduleFlush(0); }
+});
+
+(function init(){
+  if(typeof L==="undefined"){ document.body.innerHTML='<div class="wrap"><h1>Can\'t load the map</h1><p>The map didn\'t load. Reload the page to try again.</p></div>'; return; }
+  const a=CLOUD && store.get(AUTHKEY);
+  if(a && a.user && a.user.id && a.refresh_token){ AUTH=a; enterAccount(); return; }
+  if(store.get(GUESTKEY)){ playGuest(); return; }
+  showAuth();
+})();
+</script>
+</body>
+</html>

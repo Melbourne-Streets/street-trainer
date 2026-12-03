@@ -1,0 +1,64 @@
+# Free Supabase projects pause after about a week with no use.
+# This asks the database a tiny question every 2 days so the game's logins never go to sleep.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: "17 3 */2 * *"   # 03:17 UTC every second day (early afternoon in Melbourne)
+  workflow_dispatch: {}       # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write   # only used for the small check-in commit below
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Ask the database a question
+        run: |
+          # the URL and publishable key come from the site's own config.js (both are public by design)
+          URL=$(grep -oE 'supabaseUrl:[[:space:]]*"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/' | sed 's:/*$::')
+          KEY=$(grep -oE 'supabaseAnonKey:[[:space:]]*"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "::error::config.js has no Supabase URL or key"; exit 1; fi
+          ok=""
+          for try in 1 2 3; do
+            # 1) the keepalive() function, if it has been added (returns the database clock)
+            code=$(curl -s -o out.json -w '%{http_code}' -m 30 -X POST "$URL/rest/v1/rpc/keepalive" \
+              -H "apikey: $KEY" -H "Content-Type: application/json" -d '{}') || code=000
+            echo "keepalive(): HTTP $code $(head -c 200 out.json 2>/dev/null)"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            # 2) otherwise a signed-out read of the answers table: Postgres itself checks it and says
+            #    "permission denied" (code 42501), which proves the database is awake and answering
+            code=$(curl -s -o out.json -w '%{http_code}' -m 30 "$URL/rest/v1/attempts?select=cid&limit=1" \
+              -H "apikey: $KEY") || code=000
+            echo "attempts read: HTTP $code $(head -c 200 out.json 2>/dev/null)"
+            if [ "$code" = "200" ] || grep -q '"42501"' out.json 2>/dev/null; then ok=1; break; fi
+            sleep 30
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::Supabase didn't answer. If it has already paused, press Restore in the Supabase dashboard."
+            exit 1
+          fi
+          echo "Database is awake."
+
+      - name: Keep this schedule switched on
+        # GitHub switches off scheduled jobs in repos with no commits for 60 days,
+        # so every 45 days this makes a tiny commit to a log file.
+        run: |
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          if [ $(( now - last )) -gt $(( 45 * 86400 )) ]; then
+            date -u +"%Y-%m-%dT%H:%MZ" > .github/keepalive-last-run.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+            git add .github/keepalive-last-run.txt
+            git commit -m "Keep-alive check-in [skip ci]"
+            git push
+          else
+            echo "Recent commit found; nothing to do."
+          fi

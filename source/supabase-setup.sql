@@ -55,3 +55,9 @@ create policy "own sessions delete" on public.sessions for delete to authenticat
 revoke all on public.attempts, public.sessions from anon;
 grant select, insert, delete on public.attempts to authenticated;
 grant select, insert, update, delete on public.sessions to authenticated;
+
+-- Keep-alive: a tiny function the GitHub keep-alive job calls every 2 days so the free project never pauses.
+-- It reads nothing from anyone's history.
+create or replace function public.keepalive() returns timestamptz language sql stable as $$ select now() $$;
+revoke all on function public.keepalive() from public;
+grant execute on function public.keepalive() to anon, authenticated;

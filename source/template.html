@@ -96,6 +96,7 @@ th{color:var(--muted);font-weight:600}
 .field span{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
 .err{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:1em}
 .okmsg{color:var(--ok);font-size:14px;margin:8px 0 0}
+.linkbtn{background:none;border:0;padding:6px 0;min-height:36px;color:var(--accent);font-size:14px;text-decoration:underline}
 .or{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:18px 0 12px}
 .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
 .banner{border-radius:12px;padding:10px 12px;margin:12px 0 0;font-size:14px;background:var(--warn-bg);color:var(--warn)}
@@ -124,21 +125,27 @@ th{color:var(--muted);font-weight:600}
     <p class="sub">Learn the streets, laneways and landmarks of Melbourne's CBD.</p>
     <div id="authBanner" class="banner hidden"></div>
     <div class="card" id="authCard">
-      <div class="authtabs" role="tablist">
+      <div class="authtabs" role="tablist" id="authTabs">
         <button class="tab on" id="tabLogin" role="tab" aria-selected="true">Log in</button>
         <button class="tab" id="tabSignup" role="tab" aria-selected="false">Create account</button>
       </div>
+      <p class="note hidden" id="authIntro" style="margin:0 0 12px;font-size:14px"></p>
       <label class="field hidden" id="nameField"><span>Your name</span><input id="authName" class="textin" maxlength="30" autocomplete="name" placeholder="Shown on your home screen"></label>
-      <label class="field"><span>Email</span><input id="authEmail" class="textin" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
-      <label class="field"><span>Password</span><input id="authPass" class="textin" type="password" maxlength="72" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <label class="field" id="emailField"><span>Email</span><input id="authEmail" class="textin" type="email" maxlength="254" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"></label>
+      <label class="field" id="passField"><span id="passLabel">Password</span><input id="authPass" class="textin" type="password" maxlength="72" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      <label class="field hidden" id="pass2Field"><span>Type the new password again</span><input id="authPass2" class="textin" type="password" maxlength="72" autocomplete="new-password"></label>
       <button id="authGo" class="btn primary" style="width:100%">Log in</button>
       <p id="authErr" class="err" role="alert"></p>
+      <button id="forgotBtn" class="linkbtn" type="button">Forgot your password?</button>
+      <button id="backBtn" class="linkbtn hidden" type="button">Back to log in</button>
       <p class="note" id="authHelp" style="margin:4px 0 0">Your progress and history are saved to your account, so they follow you to any computer or phone.</p>
     </div>
     <p class="note hidden" id="noCloudNote">Online accounts aren't switched on for this copy of the game. You can still play: progress is saved in this browser.</p>
+    <div id="guestArea">
     <div class="or">or</div>
     <button id="guestBtn" class="btn" style="width:100%">Play as a guest</button>
     <p class="note" style="margin-top:8px">Guest progress is saved in this browser only. You can export it and import it into an account later.</p>
+    </div>
   </div>
 </section>
 
@@ -574,15 +581,35 @@ function showAuth(msg, email){
   if(email) $("authEmail").value=email;
   show("authScreen");
 }
+// modes: login, signup, forgot (ask for a reset email), newpass (came back from the reset email)
+let RECOVERY=null;   // sign-in from a password-reset link; only used to save the new password
 function setAuthMode(m){
-  authMode=m; const su=m==="signup";
+  authMode=m; const su=m==="signup", fg=m==="forgot", np=m==="newpass", tabs=!fg&&!np;
+  if(!np){ RECOVERY=null; $("authPass2").value=""; }
+  $("authTabs").classList.toggle("hidden",!tabs);
   $("tabLogin").classList.toggle("on",!su); $("tabSignup").classList.toggle("on",su);
   $("tabLogin").setAttribute("aria-selected",String(!su)); $("tabSignup").setAttribute("aria-selected",String(su));
   $("nameField").classList.toggle("hidden",!su);
-  $("authGo").textContent = su ? "Create account" : "Log in";
-  $("authPass").setAttribute("autocomplete", su ? "new-password" : "current-password");
-  $("authErr").textContent="";
+  $("emailField").classList.toggle("hidden",np);
+  $("passField").classList.toggle("hidden",fg);
+  $("pass2Field").classList.toggle("hidden",!np);
+  $("passLabel").textContent = np ? "New password" : "Password";
+  $("authIntro").classList.toggle("hidden",tabs);
+  $("authIntro").textContent = fg ? "Type the email address you signed up with and we'll email you a link to choose a new password."
+    : np ? (RECOVERY&&RECOVERY.user&&RECOVERY.user.email ? `Choose a new password for ${RECOVERY.user.email}.` : "Choose a new password for your account.") : "";
+  $("authGo").textContent = su ? "Create account" : fg ? "Email me a reset link" : np ? "Save new password" : "Log in";
+  $("authPass").setAttribute("autocomplete", su||np ? "new-password" : "current-password");
+  $("forgotBtn").classList.toggle("hidden", m!=="login");
+  $("backBtn").classList.toggle("hidden", tabs);
+  $("backBtn").textContent = np ? "Cancel" : "Back to log in";
+  $("authHelp").classList.toggle("hidden",!tabs);
+  $("guestArea").classList.toggle("hidden",np);
+  $("authErr").textContent=""; $("authErr").className="err";
 }
+// where the emailed links send people back to (this page); Supabase only allows addresses on its Redirect URLs list
+function returnUrl(){ return /^https?:$/.test(location.protocol) ? location.origin+location.pathname : ""; }
+function withReturn(path){ const r=returnUrl(); return r ? path+(path.includes("?")?"&":"?")+"redirect_to="+encodeURIComponent(r) : path; }
+const LINK_DEAD="That email link has expired or has already been used (each link works once, for a limited time). To reset your password, choose “Forgot your password?” and ask for a new link.";
 function friendlyAuthError(e){
   if(e.net) return "Can't reach the login server. Check your connection. If you're on a work or school network it may be blocked there; you can still play as a guest.";
   const code=(e.body&&e.body.error_code)||"", m=e.message||"";
@@ -592,11 +619,16 @@ function friendlyAuthError(e){
   if(code==="weak_password" || /password/i.test(m) && /least|weak|short/i.test(m)) return "Choose a longer password (at least 6 characters).";
   if(code==="email_address_invalid" || /email.*(invalid|format)/i.test(m)) return "That doesn't look like a valid email address.";
   if(code==="signup_disabled" || /signups not allowed/i.test(m)) return "New accounts are switched off for this game right now.";
+  if(code==="same_password" || /different from the old password/i.test(m)) return "That's your current password. Choose a different one.";
+  { const w=/after (\d+) seconds?/i.exec(m); if(e.status===429 && w) return `For security, you can ask again in ${w[1]} seconds.`; }
+  if(/error sending|sending .*email/i.test(m)) return "The game couldn't send the email right now. Please try again later.";
   if(e.status===429 || /rate limit|too many/i.test(m)) return "Too many tries in a short time. Wait a minute and try again.";
   return m || "Something went wrong. Please try again.";
 }
 async function submitAuth(){
   if(authBusy) return;
+  if(authMode==="forgot") return sendReset();
+  if(authMode==="newpass") return saveNewPass();
   const su=authMode==="signup";
   const name=$("authName").value.trim().replace(/\s+/g," "), email=$("authEmail").value.trim(), pass=$("authPass").value;
   const errEl=$("authErr"); errEl.className="err";
@@ -605,7 +637,7 @@ async function submitAuth(){
   if(pass.length<6){ errEl.textContent= su ? "Choose a password of at least 6 characters." : "Type your password."; $("authPass").focus(); return; }
   authBusy=true; $("authGo").disabled=true; errEl.textContent = su ? "Creating your account…" : "Logging in…"; errEl.className="note";
   try{
-    const s = su ? await call("/auth/v1/signup",{method:"POST", body:{email, password:pass, data:{name}}})
+    const s = su ? await call(withReturn("/auth/v1/signup"),{method:"POST", body:{email, password:pass, data:{name}}})
                  : await call("/auth/v1/token?grant_type=password",{method:"POST", body:{email, password:pass}});
     if(!s || !s.access_token){
       // the project asks people to confirm their email before the first log in
@@ -617,6 +649,84 @@ async function submitAuth(){
     await enterAccount();
   }catch(e){ errEl.className="err"; errEl.textContent=friendlyAuthError(e); }
   finally{ authBusy=false; $("authGo").disabled=false; }
+}
+
+/* ---- forgotten password ---- */
+async function sendReset(){
+  const email=$("authEmail").value.trim(), errEl=$("authErr"); errEl.className="err";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errEl.textContent="Type your email address."; $("authEmail").focus(); return; }
+  authBusy=true; $("authGo").disabled=true; errEl.className="note"; errEl.textContent="Sending…";
+  try{
+    await call(withReturn("/auth/v1/recover"),{method:"POST", body:{email}});
+    // the server answers the same whether or not the email has an account, so nobody can use this to look people up
+    errEl.className="okmsg"; errEl.textContent=`If there's an account for ${email}, we've emailed it a link to choose a new password. It can take a few minutes, so check your junk or spam folder too.`;
+  }catch(e){ errEl.className="err"; errEl.textContent=friendlyAuthError(e); }
+  finally{ authBusy=false; $("authGo").disabled=false; }
+}
+function recoveryDead(){ RECOVERY=null; setAuthMode("forgot"); showAuth("That reset link has expired or has already been used. Type your email below to get a new one.", $("authEmail").value); }
+async function saveNewPass(){
+  const p1=$("authPass").value, p2=$("authPass2").value, errEl=$("authErr"); errEl.className="err";
+  if(!RECOVERY){ recoveryDead(); return; }
+  if(p1.length<6){ errEl.textContent="Choose a password of at least 6 characters."; $("authPass").focus(); return; }
+  if(p1!==p2){ errEl.textContent="The two passwords don't match. Type them again."; $("authPass2").value=""; $("authPass2").focus(); return; }
+  authBusy=true; $("authGo").disabled=true; errEl.className="note"; errEl.textContent="Saving your new password…";
+  const rec=RECOVERY;
+  try{
+    if(rec.expires_at-60 < Date.now()/1000){   // the link's sign-in lasts about an hour; renew it if the page sat open
+      const s=await call("/auth/v1/token?grant_type=refresh_token",{method:"POST", body:{refresh_token:rec.refresh_token}});
+      Object.assign(rec,{access_token:s.access_token, refresh_token:s.refresh_token, expires_at:s.expires_at||Math.floor(Date.now()/1000)+(s.expires_in||3600), user:s.user||rec.user});
+    }
+    const u=await call("/auth/v1/user",{method:"PUT", token:rec.access_token, body:{password:p1}});
+    if(RECOVERY!==rec) return;   // cancelled while saving
+    setAuth({access_token:rec.access_token, refresh_token:rec.refresh_token, expires_at:rec.expires_at, user:(u&&u.id)?u:rec.user});
+    store.del(GUESTKEY); $("authPass").value=""; $("authPass2").value="";
+    setAuthMode("login");
+    await enterAccount();
+    toast("Password changed. You're logged in.", 3500);
+  }catch(e){
+    if(RECOVERY!==rec) return;
+    const code=(e.body&&e.body.error_code)||"";
+    if(!e.net && (e.status===401 || e.status===403 || /session_not_found|session_expired|bad_jwt|refresh_token/.test(code))){ recoveryDead(); return; }
+    errEl.className="err"; errEl.textContent=friendlyAuthError(e);
+  }
+  finally{ authBusy=false; $("authGo").disabled=false; }
+}
+function leaveResetScreen(){
+  // "Cancel" on the new-password screen goes back to whoever was logged in on this device, if anyone
+  const wasNew=authMode==="newpass"; setAuthMode("login");
+  const a=wasNew && CLOUD && store.get(AUTHKEY);
+  if(a && a.user && a.user.id && a.refresh_token){ AUTH=a; enterAccount(); return; }
+  showAuth("", $("authEmail").value);
+}
+
+/* ---- coming back from an emailed link (password reset, or confirming a new account) ---- */
+function readEmailLink(){
+  const h=new URLSearchParams(location.hash.replace(/^#/,"")), q=new URLSearchParams(location.search);
+  const err=h.get("error_description")||h.get("error_code")||h.get("error")||q.get("error_description")||q.get("error_code")||q.get("error");
+  if(!h.get("access_token") && !err) return null;
+  // take the sign-in out of the address bar straight away, so it isn't bookmarked, shared or reused
+  try{ for(const k of ["error","error_code","error_description"]) q.delete(k); const qs=q.toString(); history.replaceState(null,"",location.pathname+(qs?"?"+qs:"")); }catch(e){}
+  if(!h.get("access_token")) return {error:err};
+  const now=Math.floor(Date.now()/1000);
+  return {type:h.get("type")||"", access_token:h.get("access_token"), refresh_token:h.get("refresh_token")||"",
+          expires_at:Number(h.get("expires_at"))||now+(Number(h.get("expires_in"))||3600)};
+}
+async function useEmailLink(r){
+  showAuth("Checking your link…");
+  let u;
+  try{ u=await call("/auth/v1/user",{token:r.access_token}); if(!u||!u.id) throw new ApiErr(401,{}); }
+  catch(e){
+    if(e.net){ showAuth("Can't reach the login server to check your link. Check your connection, then open the link from your email again."); return; }
+    authMode="login"; showAuth(LINK_DEAD); return;
+  }
+  if(r.type==="recovery"){
+    authMode="newpass"; showAuth("", ""); RECOVERY=Object.assign({}, r, {user:u}); setAuthMode("newpass");
+    $("authPass").focus(); return;
+  }
+  // a sign-up confirmation (or any other sign-in link): log straight in
+  setAuth(Object.assign({}, r, {user:u})); store.del(GUESTKEY); setAuthMode("login");
+  await enterAccount();
+  toast(r.type==="signup" ? "Email confirmed. You're logged in." : r.type==="email_change" ? "Email address updated." : "You're logged in.", 3500);
 }
 async function enterAccount(){
   SIGNED_OUT=false; SYNC.state="idle"; fails=0;
@@ -1184,7 +1294,9 @@ document.addEventListener("keydown", e=>{
 $("tabLogin").onclick=()=>setAuthMode("login");
 $("tabSignup").onclick=()=>setAuthMode("signup");
 $("authGo").onclick=submitAuth;
-for(const id of ["authName","authEmail","authPass"]) $(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitAuth(); } });
+$("forgotBtn").onclick=()=>{ setAuthMode("forgot"); $("authBanner").classList.add("hidden"); $("authEmail").focus(); };
+$("backBtn").onclick=leaveResetScreen;
+for(const id of ["authName","authEmail","authPass","authPass2"]) $(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitAuth(); } });
 $("guestBtn").onclick=playGuest;
 $("logoutBtn").onclick=logOut;
 $("importBtn").onclick=()=>$("importFile").click();
@@ -1198,6 +1310,8 @@ $("modal").addEventListener("click", e=>{ if(e.target===$("modal") && !$("mDone"
 window.addEventListener("resize", ()=>{ if(map) map.invalidateSize(); });
 window.addEventListener("online", ()=>{ if(CUR && !CUR.guest) scheduleFlush(0); });
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && CUR && !CUR.guest && pending()) scheduleFlush(0); });
+// an emailed link opened in a tab that already had the game open: start over so init() handles it
+window.addEventListener("hashchange", ()=>{ if(CLOUD && /(^|[#&])(access_token|error|error_code)=/.test(location.hash)) location.reload(); });
 // another tab logged in, out, or refreshed the sign-in
 window.addEventListener("storage", e=>{
   if(e.key!==AUTHKEY || !CUR || CUR.guest) return;
@@ -1207,10 +1321,13 @@ window.addEventListener("storage", e=>{
 
 (function init(){
   if(typeof L==="undefined"){ document.body.innerHTML='<div class="wrap"><h1>Can\'t load the map</h1><p>The map didn\'t load. Reload the page to try again.</p></div>'; return; }
+  const link=CLOUD ? readEmailLink() : null;
+  if(link && link.access_token){ useEmailLink(link); return; }
+  const dead = link ? LINK_DEAD : "";
   const a=CLOUD && store.get(AUTHKEY);
-  if(a && a.user && a.user.id && a.refresh_token){ AUTH=a; enterAccount(); return; }
-  if(store.get(GUESTKEY)){ playGuest(); return; }
-  showAuth();
+  if(a && a.user && a.user.id && a.refresh_token){ AUTH=a; enterAccount(); if(dead) toast(dead, 7000); return; }
+  if(store.get(GUESTKEY)){ playGuest(); if(dead) toast(dead, 7000); return; }
+  showAuth(dead);
 })();
 </script>
 </body>

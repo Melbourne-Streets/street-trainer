@@ -143,14 +143,14 @@ td{font-variant-numeric:tabular-nums}
 .ov b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ov span{font-size:12.5px;color:var(--muted);font-weight:500}
 .sectitle{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);margin:28px 0 12px}
-#levelCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#levelCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .lvl{display:flex;flex-direction:column;margin:0;padding:20px;transition:box-shadow .2s,transform .2s,border-color .2s}
 .lvl:hover{box-shadow:var(--shadow);border-color:var(--line2)}
 .lvl-head{display:flex;align-items:flex-start;gap:14px;margin-bottom:12px}
 .lvl-badge{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 10px -3px rgba(15,26,46,.35)}
 .lvl-badge .ic{width:22px;height:22px}
 .lv1 .lvl-badge{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
-.lv2 .lvl-badge{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.lv2 .lvl-badge{background:linear-gradient(135deg,#14b8a6,#0f766e)}
 .lv3 .lvl-badge{background:linear-gradient(135deg,#14b8a6,#0f766e)}
 .lvl-kicker{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
 .lvl h3{margin:2px 0 0;font-size:19px;letter-spacing:-.015em;line-height:1.25}
@@ -442,7 +442,7 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
     <div id="levelCards"></div>
     <div class="sectitle">How it works</div>
     <div class="howgrid">
-      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-play"/></svg></span><div><b>Free play</b><p>Tap any street (or landmark button) and type its name. If you get it wrong you'll get 4 options.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-play"/></svg></span><div><b>Free play</b><p>Tap any street or landmark button and type its name. If you get it wrong you'll get 4 options.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-target"/></svg></span><div><b>Practice</b><p>The game picks for you, starting with streets you got wrong, then ones you haven't tried.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-hash"/></svg></span><div><b>Street numbers</b><p>Level 1: you're given an address like 450 Collins Street. Tap roughly where it is. Same block = correct, one block off = needs practice.</p></div></div>
     </div>
@@ -509,11 +509,14 @@ const NUMBERS = /*NUMBERS*/;
 const CATS = {police:"Police", court:"Courts & custody", health:"Hospitals & emergency", transport:"Train stations", civic:"Key sites"};
 const EW_STREETS = ["Flinders Street","Flinders Lane","Collins Street","Little Collins Street","Bourke Street","Little Bourke Street","Lonsdale Street","Little Lonsdale Street","La Trobe Street"];
 
+// src = which street/landmark set from the data to use. Level 2 is the old Levels 2 and 3 combined
+// (old Level 3 already held every Level 2 street and landmark). Old history saved as level 3 shows as Level 2.
 const LEVELS = {
-  1:{title:"Level 1 · Main grid", desc:"The 18 main streets of the Hoddle Grid.", minZoom:14},
-  2:{title:"Level 2 · Grid + laneways", desc:"Every named street and laneway inside the grid. Landmarks are blank buttons you have to name.", minZoom:14},
-  3:{title:"Level 3 · 1 km out", desc:"Everything in Level 2 plus every named street within 1 km of the grid, and more landmarks.", minZoom:13}
+  1:{title:"Level 1 · Main grid", desc:"The 18 main streets of the Hoddle Grid, plus the key landmarks. Landmarks are blank buttons you have to name.", minZoom:14, src:1},
+  2:{title:"Level 2 · Laneways + 1 km out", desc:"Every named street and laneway in the grid and within 1 km of it, plus every landmark.", minZoom:13, src:3}
 };
+const LEVEL_NUMS=[1,2];
+const shownLevel = lvl => lvl===3 ? 2 : lvl;
 const COL = {c:"#16a34a", p:"#f59e0b", i:"#dc2626", base:"#7d8799", sel:"#2563eb", hover:"#60a5fa"};
 const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
 const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
@@ -826,14 +829,15 @@ const LV = {};
 function proj(lat,lon){ return [(lon-144.9631)*88180, (lat+37.8136)*110574]; }
 function prepLevel(n){
   if(LV[n]) return LV[n];
-  const streets = STREETS[n].map((s,i)=>{
+  const src=LEVELS[n].src;
+  const streets = STREETS[src].map((s,i)=>{
     let sx=0,sy=0,c=0, minLat=90,maxLat=-90,minLon=180,maxLon=-180;
     for(const line of s.l) for(const [la,lo] of line){ const p=proj(la,lo); sx+=p[0]; sy+=p[1]; c++; minLat=Math.min(minLat,la);maxLat=Math.max(maxLat,la);minLon=Math.min(minLon,lo);maxLon=Math.max(maxLon,lo); }
     return {i, name:s.n, lines:s.l, cx:sx/c, cy:sy/c, bounds:[[minLat,minLon],[maxLat,maxLon]]};
   });
   const names=[...new Set(streets.map(s=>s.name))];
-  const lms = LANDMARKS.filter(l=>l.levels.includes(n));
-  const quizLms = n>=2 ? lms : [];
+  const lms = LANDMARKS.filter(l=>l.levels.includes(src));
+  const quizLms = lms;
   const items = names.map(nm=>({key:nm, kind:"s", names:[nm].concat(nm==="Bourke Street"?["Bourke Street Mall","Bourke St Mall"]:[])}))
     .concat(quizLms.map(l=>({key:l.name, kind:"l", names:[l.name].concat(l.alias)})));
   const variants = buildVariants(items);
@@ -1071,16 +1075,16 @@ function renderHome(){
   setSync();
   const st=itemStatus(PD.attempts);
   $("homeGreet").textContent = CUR.guest ? "Welcome, guest" : `Welcome back, ${(CUR.name||"").trim().split(/\s+/)[0]||"friend"}`;
-  { const all=new Set(); for(const n of [1,2,3]){ const L=prepLevel(n); L.names.forEach(x=>all.add(itemKey("s",x))); L.quizLms.forEach(l=>all.add(itemKey("l",l.name))); }
+  { const all=new Set(); for(const n of LEVEL_NUMS){ const L=prepLevel(n); L.names.forEach(x=>all.add(itemKey("s",x))); L.quizLms.forEach(l=>all.add(itemKey("l",l.name))); }
     let c=0,w=0; for(const k of all){ const z=st[k]; if(z){ if(z.last==="c") c++; else w++; } }
     $("overview").innerHTML=`<div class="ov"><b>${c}<span style="font-size:14px;color:var(--faint);font-weight:600"> / ${all.size}</span></b><span>Known</span></div><div class="ov"><b style="color:${w?"var(--warn)":"inherit"}">${w}</b><span>To work on</span></div><div class="ov"><b>${PD.sessions.length}</b><span>Sessions</span></div>`; }
-  const LVICON={1:"grid",2:"layers",3:"map"};
-  $("levelCards").innerHTML=[1,2,3].map(n=>{
+  const LVICON={1:"grid",2:"map"};
+  $("levelCards").innerHTML=LEVEL_NUMS.map(n=>{
     const s=levelSummary(n,st); const pct=x=>(100*x/s.total).toFixed(2)+"%";
     const L=prepLevel(n);
     const known=s.total?Math.round(100*s.c/s.total):0, C=2*Math.PI*23;
     const [kick,ttl]=LEVELS[n].title.split(" · ");
-    const counts = `<span>${L.names.length} streets</span>`+(n===1?"":`<span>${L.quizLms.length} landmarks</span>`);
+    const counts = `<span>${L.names.length} streets</span><span>${L.quizLms.length} landmarks</span>`;
     return `<div class="card lvl lv${n}"><div class="lvl-head"><span class="lvl-badge">${icon(LVICON[n])}</span><div style="min-width:0"><div class="lvl-kicker">${esc(kick)}</div><h3>${esc(ttl||kick)}</h3></div>
       <div class="ringwrap" title="${known}% known"><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="bg" cx="27" cy="27" r="23" fill="none" stroke-width="5"/><circle class="fg" cx="27" cy="27" r="23" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-known/100)).toFixed(2)}" ${known?"":'style="display:none"'}/></svg><b>${known}%</b></div></div>
       <p class="desc">${LEVELS[n].desc}</p><div class="counts">${counts}</div>
@@ -1142,12 +1146,13 @@ function resetHistory(){
 let statsTab=1;
 function renderStats(){
   const pd=PD; const st=itemStatus(pd.attempts);
-  $("statsTabs").innerHTML=[1,2,3].map(n=>`<button class="tab ${statsTab===n?"on":""}" data-t="${n}">Level ${n}</button>`).join("")+`<button class="tab ${statsTab==="h"?"on":""}" data-t="h">Sessions</button>`;
+  if(!LEVELS[statsTab] && statsTab!=="h") statsTab=1;
+  $("statsTabs").innerHTML=LEVEL_NUMS.map(n=>`<button class="tab ${statsTab===n?"on":""}" data-t="${n}">Level ${n}</button>`).join("")+`<button class="tab ${statsTab==="h"?"on":""}" data-t="h">Sessions</button>`;
   $("statsTabs").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ statsTab = b.dataset.t==="h" ? "h" : +b.dataset.t; renderStats(); });
   if(statsTab==="h"){
     const ss=pd.sessions.slice().reverse();
     $("statsBody").innerHTML = ss.length ? `<div class="card tablecard"><table><thead><tr><th>When</th><th>Level</th><th class="hide-sm">Mode</th><th>Result</th><th class="hide-sm">Time</th></tr></thead><tbody>${
-      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${s.lvl}</td><td class="hide-sm">${s.mode==="practice"?"Practice":s.mode==="numbers"?"Street numbers":"Free play"}</td>
+      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${shownLevel(s.lvl)}</td><td class="hide-sm">${s.mode==="practice"?"Practice":s.mode==="numbers"?"Street numbers":"Free play"}</td>
         <td><span class="chip ok">${s.c}</span> <span class="chip warn">${s.p}</span> <span class="chip bad">${s.i}</span></td><td class="hide-sm">${fmtDur(s.end-s.start)}</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">No sessions yet. Play a level and it will show up here.</p></div>';
     return;
@@ -1213,34 +1218,32 @@ function startGame(n, mode){
      lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
      sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
   $("mapTitle").textContent=LEVELS[n].title;
-  $("mapSub").textContent = mode==="numbers" ? "Street numbers: tap where the address is" : mode==="practice" ? (n>=2?"Practice: name the highlighted street or landmark":"Practice: name the highlighted street") : "Free play: tap a street"+(n>=2?" or a landmark button":"");
+  $("mapSub").textContent = mode==="numbers" ? "Street numbers: tap where the address is" : mode==="practice" ? "Practice: name the highlighted street or landmark" : "Free play: tap a street or a landmark button";
   updateScore();
   map.setMinZoom(LEVELS[n].minZoom);
   const b=L.latLngBounds(L0.bounds);
   map.setMaxBounds(null);   // free dragging, no snapping back
   map.invalidateSize();
-  if(n===3) L.polygon(AREA3,{renderer, interactive:false, color:"#6b7a90", weight:1.5, dashArray:"6 6", fill:false}).addTo(G.group);
+  if(n===2) L.polygon(AREA3,{renderer, interactive:false, color:"#6b7a90", weight:1.5, dashArray:"6 6", fill:false}).addTo(G.group);
   for(const s of L0.streets){
     const pl=L.polyline(s.lines,{renderer, interactive:false, ...baseStyle(s)}).addTo(G.group);
     G.lines[s.i]=pl;
   }
   for(const l of L0.lms){
-    if(n===1) continue;   // Level 1: no landmark labels
-    let icon;
-    if(n===1) icon=L.divIcon({className:"", html:`<span class="lm-label"><i class="ic cat-${l.cat}"></i>${esc(l.name)}</span>`, iconSize:[0,0]});
-    else icon=L.divIcon({className:"", html:`<div class="lm-btn cat-${l.cat}" role="button" aria-label="${esc(CATS[l.cat])} landmark">?</div>`, iconSize:[28,28], iconAnchor:[14,14]});
-    const m=L.marker([l.lat,l.lon],{icon, interactive:n>=2, keyboard:false, riseOnHover:true}).addTo(G.lmGroup);
-    if(n>=2) m.on("click", e=>{ L.DomEvent.stopPropagation(e); onLandmarkTap(l); });
+    if(mode==="numbers") break;   // street numbers: no landmark buttons in the way of taps
+    const icon=L.divIcon({className:"", html:`<div class="lm-btn cat-${l.cat}" role="button" aria-label="${esc(CATS[l.cat])} landmark">?</div>`, iconSize:[28,28], iconAnchor:[14,14]});
+    const m=L.marker([l.lat,l.lon],{icon, interactive:true, keyboard:false, riseOnHover:true}).addTo(G.lmGroup);
+    m.on("click", e=>{ L.DomEvent.stopPropagation(e); onLandmarkTap(l); });
     G.lmMarkers[l.name]=m;
   }
-  map.fitBounds(n===3? b : L.latLngBounds(GRID).pad(0.05), {animate:false});
+  map.fitBounds(n===2? b : L.latLngBounds(GRID).pad(0.05), {animate:false});
   restyleAll();
   $("panel").classList.add("hidden");
   if(mode==="practice") nextPractice(); else if(mode==="numbers") nextNumber(); else hint();
 }
 function hint(){
   const p=$("panel");
-  p.innerHTML=`<p class="q" style="margin:0">Tap any street${G.n>=2?" or ? button":""} to name it.</p><p class="hint">Zoom in for the small laneways. Answered streets turn green, orange or red. Tap a green street to see its numbers again.</p>${catLegend()}`;
+  p.innerHTML=`<p class="q" style="margin:0">Tap any street or ? button to name it.</p><p class="hint">Zoom in for the small laneways. Answered streets turn green, orange or red. Tap a green street to see its numbers again.</p>${catLegend()}`;
   p.classList.remove("hidden");
 }
 function baseStyle(s){
@@ -1342,7 +1345,6 @@ function onLandmarkTap(l){
 }
 function selectLm(name){
   for(const [nm,m] of Object.entries(G.lmMarkers)){
-    if(G.n<2) continue;
     const el=m.getElement(); if(!el) continue; const b=el.querySelector(".lm-btn"); if(!b) continue;
     const r=G.sessRes["l:"+nm];
     const cat=(G.L.lms.find(x=>x.name===nm)||{}).cat;
@@ -1513,7 +1515,7 @@ function numbersLine(st){
   return `<p class="numline"><b>Street numbers:</b> ${c} correct, ${p} close, ${i} wrong, ${keys.length-c-p-i} not tried.</p>`;
 }
 function catLegend(){
-  if(!G || G.n<2) return "";
+  if(!G) return "";
   const cats=[...new Set(G.L.lms.map(l=>l.cat))];
   return `<div class="catlegend">${cats.map(c=>`<span><i class="cat-${c}"></i>${CATS[c]}</span>`).join("")}</div>`;
 }

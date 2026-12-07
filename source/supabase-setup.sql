@@ -84,3 +84,24 @@ create policy "anyone can send feedback" on public.feedback for insert to anon, 
   with check (user_id is not distinct from (select auth.uid()));
 revoke all on public.feedback from anon, authenticated;
 grant insert on public.feedback to anon, authenticated;
+
+-- Government emails (added 2026-12): accounts can't use a .gov or .gov.au address (or any subdomain of one,
+-- like police.vic.gov.au), either when signing up or when changing the account's email. Safe to run again.
+create or replace function public.refuse_gov_email() returns trigger language plpgsql security definer set search_path = '' as $$
+declare e text;
+begin
+  -- only look at addresses that are new (so ordinary log-ins never touch this)
+  if tg_op = 'UPDATE' and new.email is not distinct from old.email
+     and (to_jsonb(new) ->> 'email_change') is not distinct from (to_jsonb(old) ->> 'email_change') then
+    return new;
+  end if;
+  foreach e in array array[new.email, to_jsonb(new) ->> 'email_change'] loop
+    if e is not null and lower(rtrim(split_part(e, '@', 2), '.')) ~ '(^|\.)gov(\.au)?$' then
+      raise exception 'Government email addresses (.gov, .gov.au) cannot be used for this game.' using errcode = 'P0001';
+    end if;
+  end loop;
+  return new;
+end $$;
+drop trigger if exists refuse_gov_email on auth.users;
+create trigger refuse_gov_email before insert or update on auth.users
+  for each row execute function public.refuse_gov_email();

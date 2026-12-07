@@ -992,10 +992,15 @@ function setAuthMode(m){
 function returnUrl(){ return /^https?:$/.test(location.protocol) ? location.origin+location.pathname : ""; }
 function withReturn(path){ const r=returnUrl(); return r ? path+(path.includes("?")?"&":"?")+"redirect_to="+encodeURIComponent(r) : path; }
 const LINK_DEAD="That email link has expired or has already been used (each link works once, for a limited time). To reset your password, choose “Forgot your password?” and ask for a new link.";
+// Government work addresses (.gov, .gov.au and their subdomains) can't be used for accounts.
+// The database refuses them too (see supabase-setup.sql), so this is just the friendly early warning.
+function govEmail(email){ const d=String(email).trim().toLowerCase().replace(/\.+$/,"").split("@").pop(); return /(^|\.)gov(\.au)?$/.test(d); }
+const GOV_MSG="Please use a personal email address. Government work emails (.gov or .gov.au) can't be used for this game.";
 function friendlyAuthError(e){
   if(e.net) return "Can't reach the login server. Check your connection. If you're on a work or school network it may be blocked there; you can still play as a guest.";
   const code=(e.body&&e.body.error_code)||"", m=e.message||"";
   if(code==="invalid_credentials" || /invalid login credentials/i.test(m)) return "That email and password don't match. Check them and try again.";
+  if(/government|gov_email/i.test(m) || (e.body&&/government/i.test(JSON.stringify(e.body)))) return GOV_MSG;
   if(code==="user_already_exists" || code==="email_exists" || /already registered/i.test(m)) return "There's already an account with that email. Use Log in instead.";
   if(code==="email_not_confirmed" || /not confirmed/i.test(m)) return "Please confirm your email first: open the link we emailed you, then log in.";
   if(code==="weak_password" || /password/i.test(m) && /least|weak|short/i.test(m)) return "Choose a longer password (at least 6 characters).";
@@ -1016,6 +1021,7 @@ async function submitAuth(){
   const errEl=$("authErr"); errEl.className="err";
   if(su && !name){ errEl.textContent="Type your name."; $("authName").focus(); return; }
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ errEl.textContent="Type your email address."; $("authEmail").focus(); return; }
+  if(su && govEmail(email)){ errEl.textContent=GOV_MSG; $("authEmail").focus(); return; }
   if(pass.length<6){ errEl.textContent= su ? "Choose a password of at least 6 characters." : "Type your password."; $("authPass").focus(); return; }
   authBusy=true; $("authGo").disabled=true; errEl.textContent = su ? "Creating your account…" : "Logging in…"; errEl.className="note";
   try{

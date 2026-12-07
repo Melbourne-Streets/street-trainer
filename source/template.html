@@ -307,6 +307,7 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
 .qk-pin:hover{transform:translate(-50%,-50%) scale(1.12)}
 .qk-pin.right{background:var(--ok-line)} .qk-pin.wrong{background:var(--bad-line)} .qk-pin.dim{background:#7d8799}
 .qk-name{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:7px;padding:1px 7px;font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);letter-spacing:0}
+.qk-name.up{top:auto;bottom:calc(100% + 4px)}
 .qk-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
 .qk-opts .btn{min-height:52px;font-size:20px;font-weight:800}
 .qk-opts .btn.right{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
@@ -1699,20 +1700,6 @@ function pickQuickList(L0, st){
   const rank=n=>{ const z=st[itemKey("s",n)]; if(!z) return 1; return z.last==="i"?0 : z.last==="p"?0.4 : 2; };
   return shuffle(L0.names.map(n=>({n, r:rank(n)+Math.random()*1.5})).sort((a,b)=>a.r-b.r).slice(0,QUICK_N).map(x=>x.n));
 }
-function lineMid(line){
-  let tot=0; const d=[]; for(let i=1;i<line.length;i++){ const a=proj(...line[i-1]), b=proj(...line[i]); d.push(Math.hypot(b[0]-a[0],b[1]-a[1])); tot+=d[i-1]; }
-  let acc=0; for(let i=1;i<line.length;i++){ if(acc+d[i-1]>=tot/2){ const t=d[i-1]?(tot/2-acc)/d[i-1]:0; return L.latLng(line[i-1][0]+(line[i][0]-line[i-1][0])*t, line[i-1][1]+(line[i][1]-line[i-1][1])*t); } acc+=d[i-1]; }
-  return L.latLng(line[0]);
-}
-function nearestPoint(comps, ll){
-  const p=proj(ll.lat, ll.lng); let best=null, bd=1e18;
-  for(const c of comps) for(const line of c.lines) for(let i=1;i<line.length;i++){
-    const a=proj(...line[i-1]), b=proj(...line[i]); const dx=b[0]-a[0], dy=b[1]-a[1], l2=dx*dx+dy*dy;
-    const t=l2?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2)):0; const x=a[0]+t*dx-p[0], y=a[1]+t*dy-p[1], d=x*x+y*y;
-    if(d<bd){ bd=d; best=L.latLng(line[i-1][0]+(line[i][0]-line[i-1][0])*t, line[i-1][1]+(line[i][1]-line[i-1][1])*t); }
-  }
-  return best||ll;
-}
 function compLen(s){ let d=0; for(const line of s.lines) for(let i=1;i<line.length;i++){ const a=proj(...line[i-1]), b=proj(...line[i]); d+=Math.hypot(b[0]-a[0],b[1]-a[1]); } return d; }
 function nextQuick(){
   const Q=G.quick; if(!Q) return;
@@ -1734,15 +1721,14 @@ function nextQuick(){
   G.hover=null; clearTimeout(G.quickT);
   $("mapSub").textContent=`Quick test: question ${Q.i+1} of ${Q.list.length}`;
   renderQuick();
-  // zoom in around the middle of the answer, close enough to tell neighbouring streets apart,
-  // but always showing part of every option
-  const mid=lineMid(s.lines.reduce((a,b)=>b.length>a.length?b:a));
-  let b=mid.toBounds(G.n===1?650:450);
-  const full=L.latLngBounds(s.bounds); for(const o of opts) for(const c of o.comps) full.extend(L.latLngBounds(c.bounds));
-  for(const o of opts) b.extend(nearestPoint(o.comps, mid));
-  if(full.getNorthEast().distanceTo(full.getSouthWest()) < 1.4*b.getNorthEast().distanceTo(b.getSouthWest())) b=full;
+  // The view never depends on which option is the answer. Level 1: always the whole grid, centred.
+  // Level 2: all 4 options framed together (they're small laneways, often outside the grid view).
   const small=window.innerWidth<=640, ph=$("panel").offsetHeight;
-  map.fitBounds(b, Object.assign({maxZoom:G.n===1?16:18, animate:false}, small ? {paddingTopLeft:[36,46], paddingBottomRight:[36,ph+36]} : {paddingTopLeft:[440,60], paddingBottomRight:[60,60]}));
+  const pad = small ? {paddingTopLeft:[16,24], paddingBottomRight:[16,ph+24]} : {paddingTopLeft:[440,40], paddingBottomRight:[40,40]};
+  let b;
+  if(G.n===1) b=L.latLngBounds(GRID);
+  else { b=null; for(const o of opts) for(const c of o.comps){ const cb=L.latLngBounds(c.bounds); b = b ? b.extend(cb) : cb; } }
+  map.fitBounds(b, Object.assign({maxZoom:G.n===1?16:18, animate:false}, pad));
   drawOverlay();
 }
 function renderQuick(){
@@ -1811,7 +1797,7 @@ function drawQuick(w){
     }
     placed.push(best);
     const cls = !q.done ? "" : i===q.answer ? " right" : i===q.picked ? " wrong" : " dim";
-    const name = q.done && (i===q.answer || i===q.picked) ? `<span class="qk-name">${esc(o.name)}</span>` : "";
+    const name = q.done && (i===q.answer || i===q.picked) ? `<span class="qk-name${i===q.picked?" up":""}">${esc(o.name)}</span>` : "";
     const m=L.marker(map.unproject(best,z),{interactive:!q.done, keyboard:false, zIndexOffset:1000+i, icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="qk-pin${cls}" role="button" aria-label="Street ${i+1}">${i+1}${name}</div>`})}).addTo(G.overlay);
     if(!q.done) m.on("click", e=>{ L.DomEvent.stopPropagation(e); pickQuick(i); });
   });

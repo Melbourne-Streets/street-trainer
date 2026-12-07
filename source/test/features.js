@@ -70,6 +70,8 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   ok((await p.$$('.qk-pin')).length===4 && (await p.$$('.qk-opts .btn')).length===4,'4 numbered streets on the map and 4 buttons');
   ok(await p.evaluate(()=>new Set(G.q.opts.map(o=>o.name)).size===4 && G.q.opts[G.q.answer].name===G.q.key),'4 different streets, one is the answer');
   await p.screenshot({path:OUT+'/quick-q.png'});
+  const view1=await p.evaluate(()=>[map.getCenter().lat.toFixed(6),map.getCenter().lng.toFixed(6),map.getZoom()].join());
+  ok(await p.evaluate(()=>map.getBounds().contains(L.latLngBounds(GRID).getCenter())),'level 1 quick test shows the centre of the grid');
   // pins must be visible on screen and not on top of each other
   const pins=await p.$$eval('.qk-pin',ps=>ps.map(x=>{const r=x.getBoundingClientRect(); return [r.left+r.width/2,r.top+r.height/2];}));
   const vw=await p.evaluate(()=>[innerWidth,innerHeight]);
@@ -87,6 +89,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   await p.screenshot({path:OUT+'/quick-correct.png'});
   await p.waitForTimeout(1400);
   ok(await p.evaluate(()=>G.quick.i===1 && !G.q.done),'moves on to question 2 by itself');
+  ok(await p.evaluate(()=>[map.getCenter().lat.toFixed(6),map.getCenter().lng.toFixed(6),map.getZoom()].join())===view1,'map view does not move to the answer between questions');
   // Q2: wrong number button -> incorrect, waits for Next
   const wrongI=await p.evaluate(()=>(G.q.answer+1)%4);
   await p.click(`.qk-opts .btn >> nth=${wrongI}`); await p.waitForTimeout(250);
@@ -97,9 +100,9 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   // Q3: tap on the street line itself (not the pin)
   const pt=await p.evaluate(()=>{ const s=G.q.opts[G.q.answer]; const line=s.comps.flatMap(c=>c.lines).reduce((a,b)=>b.length>a.length?b:a); const pins=[...document.querySelectorAll('.qk-pin')].map(e=>e.getBoundingClientRect()); const r=map.getContainer().getBoundingClientRect(); const pr=$('panel').getBoundingClientRect();
     for(let i=1;i<line.length;i++){ for(const f of [0.5,0.25,0.75]){ const ll=[line[i-1][0]+(line[i][0]-line[i-1][0])*f, line[i-1][1]+(line[i][1]-line[i-1][1])*f]; const c=map.latLngToContainerPoint(ll); const x=r.left+c.x, y=r.top+c.y;
-      if(x<20||y<r.top+20||x>innerWidth-20||y>r.bottom-20) continue; if(x>pr.left-5&&x<pr.right+5&&y>pr.top-5&&y<pr.bottom+5) continue; if(pins.some(q=>Math.hypot(q.left+q.width/2-x,q.top+q.height/2-y)<40)) continue;
+      if(x<20||y<r.top+20||x>innerWidth-20||y>r.bottom-20) continue; if(x>pr.left-5&&x<pr.right+5&&y>pr.top-5&&y<pr.bottom+5) continue; if(pins.some(q=>Math.hypot(q.left+q.width/2-x,q.top+q.height/2-y)<26)) continue;
       // not close to another option
-      const other=nearestStreet(L.latLng(ll), 30, G.q.opts.filter((o,k)=>k!==G.q.answer).flatMap(o=>o.comps)); if(other) continue; return {x,y}; } } return null; });
+      const near=nearestStreet(L.latLng(ll), 24, G.q.opts.flatMap(o=>o.comps)); if(!near || near.name!==G.q.key) continue; return {x,y}; } } return null; });
   ok(!!pt,'found a spot on the answer street');
   if(pt){ if(mobile) await p.touchscreen.tap(pt.x,pt.y); else await p.mouse.click(pt.x,pt.y); await p.waitForTimeout(250); ok(await p.evaluate(()=>G.q.res==='c'),'tapping the street line picks it'); }
   await p.waitForTimeout(1400);

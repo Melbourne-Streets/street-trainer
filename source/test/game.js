@@ -125,14 +125,7 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   await p.click('[data-t="h"]'); const srows=await p.$$eval('#statsBody tbody tr',r=>r.length); ok(srows===4,'4 sessions recorded: '+srows);
   await p.screenshot({path:OUT+'/sessions.png', fullPage:true});
   await p.click('#statsBack');
-  if(!mobile){
-    const [dl]=await Promise.all([p.waitForEvent('download'), p.click('#exportBtn')]); const path=OUT+'/export.json'; await dl.saveAs(path);
-    // import into a fresh browser
-    const c2=await b.newContext(); const p2=await c2.newPage(); await p2.goto(FILE); await p2.waitForTimeout(500);
-    await p2.setInputFiles('#importFile', path); await p2.waitForTimeout(500);
-    await p2.click('#statsBtn'); const r2=await p2.$$eval('#statsBody tbody tr',r=>r.length); ok(r2>=4,'imported stats present on another device');
-    await p2.click('[data-t="h"]'); ok((await p2.$$eval('#statsBody tbody tr',r=>r.length))===4,'imported sessions present');
-  }
+  ok(!(await p.$('#exportBtn')) && !(await p.$('#importBtn')),'no export or import buttons');
   { // history an account left on this device joins the device history once log-in is off
     const c3=await b.newContext(); const p3=await c3.newPage(); await p3.goto(FILE); await p3.waitForTimeout(400);
     await p3.evaluate(()=>{ localStorage.clear(); const t=Date.now()-60000;

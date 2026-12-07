@@ -421,8 +421,6 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
   <symbol id="i-map" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></symbol>
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
-  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
@@ -490,7 +488,7 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
     <div id="guestArea">
     <div class="or">or</div>
     <button id="guestBtn" class="btn">Play as a guest</button>
-    <p class="note" style="margin-top:10px;text-align:center">Guest progress is saved in this browser only. You can export it and import it into an account later.</p>
+    <p class="note" style="margin-top:10px;text-align:center">Guest progress is saved in this browser only.</p>
     </div>
   </div>
   </div>
@@ -528,13 +526,10 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
     <div class="keyrow"><span><span class="chip ok">Correct</span> typed right first time</span><span><span class="chip warn">Needs practice</span> right after a hint or on multiple choice</span><span><span class="chip bad">Incorrect</span> wrong every time</span></div>
     <div class="sectitle">Your history</div>
     <div class="card toolcard">
-      <div class="txt"><b>History, stats and backups</b><span>See every street you've answered, or save your history to a file.</span></div>
+      <div class="txt"><b>History and stats</b><span>See every street you've answered and how you went.</span></div>
       <div class="tools">
         <button id="statsBtn" class="btn primary"><svg class="ic"><use href="#i-chart"/></svg>History &amp; stats</button>
-        <button id="exportBtn" class="btn"><svg class="ic"><use href="#i-download"/></svg>Export my history</button>
-        <button id="importBtn" class="btn"><svg class="ic"><use href="#i-upload"/></svg>Import a history file</button>
       </div>
-      <input id="importFile" type="file" accept=".json,application/json" class="hidden">
     </div>
   </div>
 </section>
@@ -1356,35 +1351,8 @@ function installHelp(){
 window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); BIP=e; renderInstall(); });
 window.addEventListener("appinstalled", ()=>{ BIP=null; renderInstall(); });
 
-/* export / import */
-function exportProfile(){
-  const data={app:"melbourne-street-trainer", v:2, exported:Date.now(), profile:{name:CUR.name}, data:{attempts:PD.attempts, sessions:PD.sessions}};
-  const blob=new Blob([JSON.stringify(data)],{type:"application/json"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
-  a.download=`street-trainer-${(CUR.name.replace(/[^a-z0-9]+/gi,"-").toLowerCase().replace(/^-+|-+$/g,""))||"history"}-${new Date().toISOString().slice(0,10)}.json`;
-  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
-}
-function importProfile(file){
-  const r=new FileReader();
-  r.onerror=()=>toast("Couldn't read that file.", 3000);
-  r.onload=()=>{
-    let j;
-    try{ j=JSON.parse(r.result); if(j.app!=="melbourne-street-trainer" || !j.data || !Array.isArray(j.data.attempts) || !Array.isArray(j.data.sessions)) throw 0; }
-    catch(e){ toast("That file isn't a Street Trainer history export.", 3500); return; }
-    // works for files from the old single-file version too (they have no answer ids, so ids are made from the answer itself)
-    const have=new Set(PD.attempts.map(a=>a[6])); const haveS=new Set(PD.sessions.map(s=>s.id));
-    let na=0, ns=0;
-    for(const raw of j.data.attempts){ if(!validAttempt(raw)) continue; const a=normAttempt(raw); if(have.has(a[6])) continue; have.add(a[6]); PD.attempts.push(a); if(!CUR.guest) OUT.a.push(a); na++; }
-    for(const s0 of j.data.sessions){ if(!validSession(s0) || haveS.has(s0.id)) continue; const s={id:s0.id,lvl:s0.lvl,mode:s0.mode,start:s0.start,end:s0.end,c:s0.c,p:s0.p,i:s0.i}; haveS.add(s.id); PD.sessions.push(s); if(!CUR.guest) OUT.s[s.id]=s; ns++; }
-    PD.attempts.sort((x,y)=>x[0]-y[0]); PD.sessions.sort((x,y)=>x.start-y.start);
-    saveLocal(); renderHome();
-    toast(na||ns ? `Added ${na} answer${na===1?"":"s"} and ${ns} session${ns===1?"":"s"} to ${CUR.guest?"this guest history":"your account"}.` : "Nothing new in that file: it's all in your history already.", 3500);
-    if(!CUR.guest) flush();
-  };
-  r.readAsText(file);
-}
 function resetHistory(){
-  modal(`<div class="mi bad">${icon("trash")}</div><h3>Reset your history?</h3><p class="note">This permanently deletes every answer and session ${CUR.guest?"saved on this device":"in your account, on every device"}. It can't be undone. You might want to export it first.</p>
+  modal(`<div class="mi bad">${icon("trash")}</div><h3>Reset your history?</h3><p class="note">This permanently deletes every answer and session ${CUR.guest?"saved on this device":"in your account, on every device"}. It can't be undone.</p>
     <div class="mrow"><button class="btn" id="mCancel">Cancel</button><button class="btn dangerfill" id="mOk">Delete my history</button></div>`);
   $("mCancel").onclick=closeModal;
   $("mOk").onclick=async()=>{
@@ -2042,12 +2010,9 @@ $("backBtn").onclick=leaveResetScreen;
 for(const id of ["authName","authEmail","authPass","authPass2"]) $(id).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); submitAuth(); } });
 $("guestBtn").onclick=playGuest;
 $("logoutBtn").onclick=logOut;
-$("importBtn").onclick=()=>$("importFile").click();
-$("importFile").onchange=e=>{ const f=e.target.files[0]; if(f) importProfile(f); e.target.value=""; };
 $("statsBtn").onclick=()=>{ renderStats(); show("statsScreen"); };
 $("statsBack").onclick=()=>{ renderHome(); show("homeScreen"); };
 $("resetBtn").onclick=resetHistory;
-$("exportBtn").onclick=exportProfile;
 $("endBtn").onclick=endGame;
 $("fbBtn").onclick=openFeedback;
 $("modal").addEventListener("click", e=>{ if(e.target===$("modal") && !$("mDone")) closeModal(); });

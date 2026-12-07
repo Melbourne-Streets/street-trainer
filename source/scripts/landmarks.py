@@ -7,13 +7,13 @@ grid=Polygon([P(*c) for c in s['grid']]); clip3=grid.buffer(1000)
 # name, lat, lon, aliases
 L=[
 # police & justice
-("Melbourne West Police Station",-37.81353,144.95120,["Melbourne West Police","Spencer Street Police Station","Spencer St Police","West Melbourne Police Station","313 Spencer Street"],"police"),
-("Melbourne East Police Station",-37.81284,144.96728,["Melbourne East Police","Melbourne East"],"police"),
-("Southbank Police Station",-37.82837,144.96085,["Southbank Police"],"police"),
-("Melbourne North Police Station",-37.80035,144.95462,["Melbourne North Police","North Melbourne Police Station"],"police"),
-("Fitzroy Police Station",-37.80222,144.97919,["Fitzroy Police"],"police"),
-("AFP Southern Command",-37.80985,144.96745,["Australian Federal Police","AFP","Federal Police"],"police"),
-("Melbourne Custody Centre",-37.81340,144.95700,["Custody Centre"],"police"),
+("Melbourne West Police Station",-37.81353,144.95120,["Melbourne West Police","Spencer Street Police Station","Spencer St Police","West Melbourne Police Station","313 Spencer Street"],"emergency"),
+("Melbourne East Police Station",-37.81284,144.96728,["Melbourne East Police","Melbourne East"],"emergency"),
+("Southbank Police Station",-37.82837,144.96085,["Southbank Police"],"emergency"),
+("Melbourne North Police Station",-37.80035,144.95462,["Melbourne North Police","North Melbourne Police Station"],"emergency"),
+("Fitzroy Police Station",-37.80222,144.97919,["Fitzroy Police"],"emergency"),
+("AFP Southern Command",-37.80985,144.96745,["Australian Federal Police","AFP","Federal Police"],"emergency"),
+("Melbourne Custody Centre",-37.81340,144.95700,["Custody Centre"],"emergency"),
 ("Melbourne Assessment Prison",-37.81273,144.95062,["MAP","Assessment Prison"],"court"),
 ("Melbourne Magistrates' Court",-37.81348,144.95677,["Magistrates Court","Melbourne Magistrates Court"],"court"),
 ("County Court of Victoria",-37.81301,144.95771,["County Court"],"court"),
@@ -25,14 +25,14 @@ L=[
 ("Royal Women's Hospital",-37.79885,144.95532,["Womens Hospital","Royal Womens","The Women's"],"health"),
 ("St Vincent's Hospital",-37.80647,144.97536,["St Vincents","Saint Vincents Hospital","St Vincent's"],"health"),
 ("Royal Victorian Eye and Ear Hospital",-37.80906,144.97619,["Eye and Ear","Eye and Ear Hospital","Eye & Ear"],"health"),
-("Fire Station No. 1 (Eastern Hill)",-37.80887,144.97532,["Eastern Hill Fire Station","Fire Station 1","Eastern Hill"],"health"),
-("Fire Station No. 2 (Spencer St)",-37.81052,144.95099,["Fire Station 2","Spencer Street Fire Station"],"health"),
-("Fire Station No. 3 (Carlton)",-37.80385,144.96231,["Fire Station 3","Carlton Fire Station"],"health"),
-("West Melbourne Ambulance Station",-37.80829,144.94658,["West Melbourne Ambulance"],"health"),
+("Fire Station No. 1 (Eastern Hill)",-37.80887,144.97532,["Eastern Hill Fire Station","Fire Station 1","Eastern Hill"],"emergency"),
+("Fire Station No. 2 (Spencer St)",-37.81052,144.95099,["Fire Station 2","Spencer Street Fire Station"],"emergency"),
+("Fire Station No. 3 (Carlton)",-37.80385,144.96231,["Fire Station 3","Carlton Fire Station"],"emergency"),
+("West Melbourne Ambulance Station",-37.80829,144.94658,["West Melbourne Ambulance"],"emergency"),
 # transport
 ("Flinders Street Station",-37.8181,144.9668,["Flinders St Station","Flinders Station","Flinders Street"],"transport"),
 ("Southern Cross Station",-37.81847,144.95255,["Southern Cross","Spencer Street Station"],"transport"),
-("Melbourne Central Station",-37.81014,144.96232,["Melbourne Central"],"transport"),
+("Melbourne Central Station",-37.81014,144.96232,["Melbourne Central Stn"],"transport"),
 ("Flagstaff Station",-37.81190,144.95618,["Flagstaff"],"transport"),
 ("Parliament Station",-37.81118,144.97307,["Parliament Stn"],"transport"),
 ("Town Hall Station",-37.81699,144.96726,["Town Hall Stn"],"transport"),
@@ -52,12 +52,31 @@ L=[
 ("Rod Laver Arena",-37.82160,144.97859,["Rod Laver"],"civic"),
 ("Arts Centre Melbourne",-37.82133,144.96846,["Arts Centre"],"civic"),
 ("Melbourne Convention and Exhibition Centre",-37.82560,144.95350,["MCEC","Exhibition Centre","Convention Centre","Jeff's Shed"],"civic"),
-("Melbourne Museum",-37.80318,144.97184,["Royal Exhibition Building","Carlton Gardens"],"civic"),
+("Melbourne Museum",-37.80318,144.97184,["Royal Exhibition Building"],"civic"),
+# shopping & places people gather (added 2026-12-07; positions worked out from the street grid / park outlines in the map data)
+("Emporium Melbourne",-37.81228,144.96338,["Emporium"],"shop"),
+("Melbourne Central",-37.81131,144.96406,["Melbourne Central Shopping Centre"],"shop"),
+("QV Melbourne",-37.81070,144.96574,["QV","Queen Victoria Village"],"shop"),
+("Bourke Street Mall",-37.81389,144.96439,["Bourke St Mall","The Mall","Myer","David Jones"],"shop"),
+("The Block Arcade",-37.81562,144.96493,["Block Arcade"],"shop"),
+("Chinatown",-37.81214,144.96654,["China Town"],"shop"),
+("Southgate",-37.81990,144.96580,["Southgate Melbourne","Southgate Arts and Leisure Precinct"],"shop"),
+("Eureka Tower",-37.82150,144.96460,["Eureka","Eureka Skydeck","Skydeck"],"civic"),
+("SEA LIFE Melbourne Aquarium",-37.82070,144.95820,["Melbourne Aquarium","Sea Life","Aquarium"],"civic"),
+("Flagstaff Gardens",-37.81048,144.95443,["Flagstaff Park"],"park"),
+("Treasury Gardens",-37.81408,144.97615,[],"park"),
+("Fitzroy Gardens",-37.81295,144.98046,[],"park"),
+("Birrarung Marr",-37.81881,144.97387,[],"park"),
+("Carlton Gardens",-37.80629,144.97123,[],"park"),
+("AAMI Park",-37.82496,144.98351,["Melbourne Rectangular Stadium","Rectangular Stadium"],"civic"),
+("Shrine of Remembrance",-37.83050,144.97370,["The Shrine","Shrine"],"civic"),
 ]
 NOT12={'Crown Casino','Melbourne Museum','Fire Station No. 3 (Carlton)'}
-YES12={'Queen Victoria Market','Southern Cross Station','Flinders Street Station','Parliament House','Melbourne West Police Station','Fire Station No. 2 (Spencer St)','Melbourne Assessment Prison'}
+YES12={'Queen Victoria Market','Southern Cross Station','Flinders Street Station','Parliament House','Melbourne West Police Station','Fire Station No. 2 (Spencer St)','Melbourne Assessment Prison','Flagstaff Gardens'}
+DROP={'Melbourne Custody Centre','Melbourne Assessment Prison','AFP Southern Command'}
 out=[]
 for n,la,lo,al,cat in L:
+  if n in DROP: continue
   p=Point(P(la,lo)); d=grid.exterior.distance(p) if not grid.contains(p) else 0
   lv=[]
   if n not in NOT12 and (d<=120 or n in YES12): lv+= [1,2]

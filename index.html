@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Melbourne Street Trainer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1b36">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Street Trainer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>/* Leaflet 1.9.4 | BSD-2-Clause | (c) Volodymyr Agafonkin, (c) CloudMade */
 .leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:url(images/layers.png);width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:url(images/layers-2x.png);background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:url(images/marker-icon.png)}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>
 <style>
@@ -22,7 +30,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer;color:inherit}
-input{font:inherit}
+input,textarea{font:inherit}
 .hidden{display:none !important}
 .screen{min-height:100dvh}
 .wrap{max-width:1120px;margin:0 auto;padding:24px 20px 48px}
@@ -165,7 +173,7 @@ td{font-variant-numeric:tabular-nums}
 .lvl .actions .btn{width:100%}
 .lvl .actions .btn.wide{grid-column:1/-1}
 .lvl .numline{margin:10px 0 0;font-size:12.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:8px 10px}
-.howgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.howgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .how{margin:0;display:flex;gap:14px;align-items:flex-start}
 .how .hi{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none;background:var(--accent-bg);color:var(--accent)}
 .how b{display:block;font-size:15px;margin:1px 0 3px}
@@ -283,13 +291,60 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
 .misslist li{font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 9px}
 .subhead{font-size:13px;font-weight:700;margin:18px 0 0;color:var(--ink2)}
 
+/* installed app: keep clear of the phone's status bar and home bar */
+.appbar{padding-top:env(safe-area-inset-top)}
+.wrap{padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+
+/* hints */
+.hintbox{background:var(--warn-bg);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.hintbox .lead{font-weight:700;color:var(--warn);font-size:15px;margin:0 0 6px}
+.pattern{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 16px;font-weight:750;font-size:20px;line-height:1.3;color:var(--ink)}
+.pattern>span{white-space:nowrap}
+.pattern .blank{display:inline-block;width:.6em;height:.95em;margin:0 0 0 .14em;border-bottom:2.5px solid #c9a56a;vertical-align:-.1em;color:transparent;overflow:hidden}
+
+/* quick test */
+.qk-pin{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;border:3px solid #fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(15,26,46,.45);cursor:pointer;transform:translate(-50%,-50%);transition:transform .12s}
+.qk-pin:hover{transform:translate(-50%,-50%) scale(1.12)}
+.qk-pin.right{background:var(--ok-line)} .qk-pin.wrong{background:var(--bad-line)} .qk-pin.dim{background:#7d8799}
+.qk-name{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);background:#fff;color:var(--ink);border-radius:7px;padding:1px 7px;font-size:11.5px;font-weight:700;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.25);letter-spacing:0}
+.qk-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.qk-opts .btn{min-height:52px;font-size:20px;font-weight:800}
+.qk-opts .btn.right{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+.qk-opts .btn.wrong{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad)}
+.progress{height:6px;border-radius:99px;background:var(--bg2);overflow:hidden;margin:0 0 12px}
+.progress span{display:block;height:100%;background:var(--accent);transition:width .3s}
+.quickcard{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px 20px;margin:0}
+.quickcard .qi{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none;background:linear-gradient(135deg,#f59e0b,#ea580c);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 10px -3px rgba(15,26,46,.35)}
+.quickcard .qi .ic{width:22px;height:22px}
+.quickcard .txt{flex:1;min-width:180px}
+.quickcard .txt b{display:block;font-size:17px;letter-spacing:-.01em}
+.quickcard .txt span{font-size:13.5px;color:var(--muted)}
+.quickcard .btn{min-height:48px;padding:10px 22px;font-size:16px}
+
+/* install bar */
+.installbar{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 12px 12px 14px;margin:8px 0 14px;background:linear-gradient(135deg,rgba(79,141,255,.22),rgba(109,40,217,.18));border:1px solid rgba(79,141,255,.35)}
+.installbar img{width:40px;height:40px;border-radius:10px;flex:none}
+.installbar .txt{flex:1;min-width:0;font-size:13.5px;color:var(--muted);line-height:1.35}
+.installbar .txt b{display:block;color:var(--ink);font-size:15px}
+.installbar .btn{flex:none}
+.installbar .x{background:none;border:0;color:var(--muted);width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.installbar .x:hover{background:rgba(255,255,255,.08)}
+#authInstall{margin:0 0 16px;background:#fff;border-color:var(--line2)}
+#authInstall .x:hover{background:var(--bg2)}
+.steps{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.steps li{display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.4}
+.steps .n{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.kbd{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line2);border-radius:8px;padding:1px 7px;font-weight:650;background:var(--bg);white-space:nowrap}
+.kbd .ic{width:16px;height:16px;color:var(--accent)}
+textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
+
 @media (max-width:980px){
   #levelCards{grid-template-columns:1fr 1fr}
   .howgrid{grid-template-columns:1fr}
 }
 @media (max-width:860px){
   #authScreen{grid-template-columns:1fr;background:var(--bg)}
-  .hero{padding:22px 20px 64px;min-height:0}
+  .hero{padding:calc(22px + env(safe-area-inset-top)) 20px 64px;min-height:0}
   .hero .gridart{opacity:.4}
   .hero::after{background:linear-gradient(180deg,rgba(11,27,54,.1),rgba(11,27,54,.55))}
   .hero-copy{margin:26px 0 0}
@@ -320,6 +375,10 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
   .score .pill{min-width:0;padding:4px 8px}
   .score .pill .ic{display:none}
   .stats3{grid-template-columns:repeat(2,1fr)}
+  .quickcard{padding:16px}
+  .quickcard .btn{width:100%}
+  #fbBtn .lbl{display:none}
+  #fbBtn{padding:6px 9px}
   .hide-sm{display:none}
   .pagehead h1{font-size:22px}
   .tabs{display:flex}
@@ -339,6 +398,12 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
     <clipPath id="logoC"><rect x="0" y="0" width="32" height="32" rx="9"/></clipPath>
   </defs>
   <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="url(#logoG)"/><g clip-path="url(#logoC)" fill="none" stroke-linecap="round"><g transform="rotate(-20 16 16)"><path d="M-4 9.5H36M-4 22.5H36M9.5-4V36M22.5-4V36" stroke="rgba(255,255,255,.38)" stroke-width="2"/><path d="M-4 16H36" stroke="#fff" stroke-width="3.2"/><path d="M16-4V36" stroke="#6ee7a0" stroke-width="3.2"/></g></g></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
+  <symbol id="i-plussq" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="7 4 19 12 7 20 7 4"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
   <symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></symbol>
@@ -394,6 +459,7 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
   <div class="authbox">
     <h2>Welcome</h2>
     <p class="sub">Log in to pick up where you left off.</p>
+    <div id="authInstall" class="installbar hidden"></div>
     <div id="authBanner" class="banner hidden"></div>
     <div class="card" id="authCard">
       <div class="authtabs" role="tablist" id="authTabs">
@@ -426,11 +492,13 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
   <header class="appbar"><div class="in">
     <div class="brand grow"><svg class="logo"><use href="#i-logo"/></svg><div class="txt">Street Trainer<small>Melbourne CBD</small></div></div>
     <div class="profile"><div class="avatar" id="homeAvatar"></div><div style="min-width:0"><div class="name" id="homeName"></div><div class="note" id="homeWho"></div></div></div>
+    <button id="fbBtn" class="btn small ghost" aria-label="Send feedback"><svg class="ic"><use href="#i-chat"/></svg><span class="lbl">Feedback</span></button>
     <span class="vsep"></span>
     <button id="logoutBtn" class="btn small">Log out</button>
   </div></header>
   <div class="wrap">
     <div id="homeBanner" class="banner hidden" style="margin-top:8px"></div>
+    <div id="homeInstall" class="installbar hidden"></div>
     <div class="welcome">
       <div style="min-width:0">
         <h1 id="homeGreet">Welcome back</h1>
@@ -438,15 +506,17 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
       </div>
       <div class="overview" id="overview"></div>
     </div>
+    <div class="card quickcard" id="quickCard"></div>
     <div class="sectitle">Choose a level</div>
     <div id="levelCards"></div>
     <div class="sectitle">How it works</div>
     <div class="howgrid">
-      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-play"/></svg></span><div><b>Free play</b><p>Tap any street or landmark button and type its name. If you get it wrong you'll get 4 options.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-play"/></svg></span><div><b>Free play</b><p>Tap any street or landmark button and type its name. Get it wrong and you'll get a hint, then 4 options.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-target"/></svg></span><div><b>Practice</b><p>The game picks for you, starting with streets you got wrong, then ones you haven't tried.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Quick test</b><p>10 questions, about a minute. You're shown a street name: tap the numbered street on the map that it belongs to.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-hash"/></svg></span><div><b>Street numbers</b><p>Level 1: you're given an address like 450 Collins Street. Tap roughly where it is. Same block = correct, one block off = needs practice.</p></div></div>
     </div>
-    <div class="keyrow"><span><span class="chip ok">Correct</span> typed right</span><span><span class="chip warn">Needs practice</span> right on multiple choice</span><span><span class="chip bad">Incorrect</span> wrong both times</span></div>
+    <div class="keyrow"><span><span class="chip ok">Correct</span> typed right first time</span><span><span class="chip warn">Needs practice</span> right after a hint or on multiple choice</span><span><span class="chip bad">Incorrect</span> wrong every time</span></div>
     <div class="sectitle">Your history</div>
     <div class="card toolcard">
       <div class="txt"><b>History, stats and backups</b><span>See every street you've answered, or save your history to a file.</span></div>
@@ -520,6 +590,8 @@ const shownLevel = lvl => lvl===3 ? 2 : lvl;
 const COL = {c:"#16a34a", p:"#f59e0b", i:"#dc2626", base:"#7d8799", sel:"#2563eb", hover:"#60a5fa"};
 const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
 const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
+const MODE_LABEL = {free:"Free play", practice:"Practice", numbers:"Street numbers", quick:"Quick test"};
+const QUICK_N = 10;   // questions in a quick test
 
 /* ---------------- storage ---------------- */
 // Browser storage is only a cache (and the whole save for guests). Accounts live online (Supabase).
@@ -550,7 +622,7 @@ let SIGNED_OUT=false;   // the account's sign-in ran out while this person was p
 const SYNC={state:"idle", msg:""};
 
 function validAttempt(a){ return Array.isArray(a) && typeof a[0]==="number" && isFinite(a[0]) && [1,2,3].includes(a[1]) && ["s","l","n"].includes(a[2]) && typeof a[3]==="string" && a[3].length>0 && a[3].length<=200 && ["c","p","i"].includes(a[4]); }
-function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","numbers"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
+function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","numbers","quick"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
 function cidOf(a){ return typeof a[6]==="string" && a[6] ? a[6] : "h"+hashStr(a.slice(0,6).join("|")); }
 function normAttempt(a){ return [a[0], a[1], a[2], a[3], a[4], String(a[5]==null?"":a[5]).slice(0,200), cidOf(a)]; }
 function loadLocal(id){
@@ -642,6 +714,10 @@ async function postRows(table, rows, prefer){
   const q = table==="attempts" ? "attempts?on_conflict=user_id,cid" : "sessions?on_conflict=user_id,id";
   try{ await rest(q,{method:"POST", body:rows, headers:{Prefer:prefer+",return=minimal"}}); return rows; }
   catch(e){
+    if(isBadRow(e) && rows.length===1 && table==="sessions" && rows[0].mode==="quick"){
+      // a database set up before quick tests existed refuses the new mode: keep the score, filed as practice
+      return postRows(table, [Object.assign({}, rows[0], {mode:"practice"})], prefer);
+    }
     if(!isBadRow(e) || rows.length===1) { if(isBadRow(e)){ console.warn("Dropped a record the server refused", rows[0], e.message); return rows; } throw e; }
     // one bad record shouldn't block the rest: send one by one, drop only the refused ones
     const done=[]; for(const r of rows){ try{ await postRows(table,[r],prefer); done.push(r); }catch(e2){ if(isBadRow(e2)) done.push(r); else throw e2; } }
@@ -758,14 +834,15 @@ const DIR = {north:"n",n:"n",south:"s",s:"s",east:"e",e:"e",west:"w",w:"w"};
 function tokens(s){
   return String(s).toLowerCase().replace(/\([^)]*\)/g," ").replace(/&/g," and ").replace(/['’`‘]/g,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean);
 }
+const ABBR = {lt:"little", ltl:"little", lit:"little", lttl:"little"};
 function parseName(s){
-  const t=tokens(s);
+  const t=tokens(s).map(w=>ABBR[w]||w);
   if(t.length>1 && (t[0]==="st"||t[0]==="saint")) t[0]="saint";
   if(t.length>1 && t[0]==="the") t.shift();
   let dir="", suf="";
   if(t.length>1 && DIR[t[t.length-1]] && SUF[t[t.length-2]]) dir=DIR[t.pop()];
   if(t.length>1 && SUF[t[t.length-1]]) suf=SUF[t.pop()];
-  return {base:t.join(" "), suf, dir, plain:tokens(s).join(" ")};
+  return {base:t.join(" "), suf, dir, plain:tokens(s).map(w=>ABBR[w]||w).join(" ")};
 }
 function canon(p){ return [p.base,p.suf,p.dir].filter(Boolean).join(" "); }
 function lev(a,b){
@@ -874,6 +951,7 @@ function showAuth(msg, email){
   $("authBanner").classList.toggle("hidden", !msg); $("authBanner").textContent=msg||"";
   $("authErr").textContent=""; $("authPass").value="";
   if(email) $("authEmail").value=email;
+  renderInstall();
   show("authScreen");
 }
 // modes: login, signup, forgot (ask for a reset email), newpass (came back from the reset email)
@@ -1091,10 +1169,107 @@ function renderHome(){
       <div class="bar" aria-hidden="true"><span style="width:${pct(s.c)};background:var(--ok-line)"></span><span style="width:${pct(s.p)};background:var(--warn-line)"></span><span style="width:${pct(s.i)};background:var(--bad-line)"></span></div>
       <div class="legend"><span><i class="dot c-ok"></i><b>${s.c}</b> correct</span><span><i class="dot c-warn"></i><b>${s.p}</b> needs practice</span><span><i class="dot c-bad"></i><b>${s.i}</b> incorrect</span><span><i class="dot c-none"></i><b>${s.none}</b> not tried</span></div>
       ${n===1?numbersLine(st):""}
-      <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Practice</button>${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button>`:""}</div></div>`;
+      <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Practice</button><button class="btn${n===1?"":" wide"}" data-play="${n}" data-mode="quick">${icon("zap")}Quick test</button>${n===1?`<button class="btn" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button>`:""}</div></div>`;
   }).join("");
   $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
+  const ql=quickLevel();
+  $("quickCard").innerHTML=`<span class="qi">${icon("zap")}</span><div class="txt"><b>Quick test</b><span>${QUICK_N} questions, about a minute. See a street name, tap the right street. ${ql===1?"Main grid streets.":"Laneways and streets 1 km out."}</span></div><button class="btn primary" id="quickGo">${icon("play")}Start</button>`;
+  $("quickGo").onclick=()=>startGame(ql,"quick");
+  $("fbBtn").classList.toggle("hidden", !CLOUD);
+  renderInstall(); flushFeedback();
 }
+
+/* ---------------- feedback (saved to the feedback table; Jack reads it in Supabase) ---------------- */
+const FBKEY="mst.fb";
+function openFeedback(){
+  if(!CLOUD) return;
+  const acct=CUR && !CUR.guest;
+  modal(`<div class="mi">${icon("chat")}</div><h3>Send feedback</h3><p class="note" style="margin:0 0 12px">Found a bug, a wrong street name, or have an idea? Tell us here.</p>
+    <textarea id="fbText" class="textin" maxlength="2000" placeholder="Type your feedback" aria-label="Your feedback"></textarea>
+    <p class="note" style="margin:8px 0 0">${acct?`Sent with your name and email so we can reply.`:"Want a reply? Put your email in the message."}</p>
+    <p class="err" id="fbErr" role="alert"></p>
+    <div class="mrow"><button class="btn" id="mCancel">Cancel</button><button class="btn primary" id="mOk">Send</button></div>`);
+  $("mCancel").onclick=closeModal;
+  $("mOk").onclick=sendFeedback;
+  if(!coarse) setTimeout(()=>{ const t=$("fbText"); if(t) t.focus(); }, 30);
+}
+function feedbackPlace(){
+  const scr=["authScreen","homeScreen","statsScreen","mapScreen"].find(id=>!$(id).classList.contains("hidden"))||"";
+  const standaloneTxt = isStandalone() ? " · installed app" : "";
+  return (scr.replace("Screen","")+(G?` · level ${shownLevel(G.n)} ${G.mode}`:"")+standaloneTxt+` · ${window.innerWidth}x${window.innerHeight}`).slice(0,200);
+}
+async function sendFeedback(){
+  const msg=($("fbText").value||"").trim().slice(0,2000);
+  if(!msg){ $("fbErr").textContent="Type something first."; $("fbText").focus(); return; }
+  const acct=CUR && !CUR.guest;
+  const item={id:uid(), message:msg, name:(CUR&&CUR.name||"").slice(0,60), email:acct?(CUR.email||"").slice(0,254):"", place:feedbackPlace(), ua:navigator.userAgent.slice(0,300)};
+  const q=store.get(FBKEY)||[]; q.push(item); store.set(FBKEY, q);
+  $("mOk").disabled=true; $("mOk").textContent="Sending…";
+  const left=await flushFeedback();
+  closeModal();
+  toast(left ? "Thanks! Your feedback is saved and will send automatically." : "Thanks! Your feedback has been sent.", 3500);
+}
+let fbBusy=null;
+// sends any feedback waiting on this device; returns how many are still waiting
+function flushFeedback(){
+  if(fbBusy) return fbBusy;
+  fbBusy=(async()=>{
+    let q=(store.get(FBKEY)||[]).filter(x=>x && typeof x.id==="string" && typeof x.message==="string");
+    if(!CLOUD || !q.length) return q.length;
+    while(q.length){
+      const it=q[0];
+      try{
+        const opts={method:"POST", body:it, headers:{Prefer:"return=minimal"}, timeout:15000};
+        if(AUTH && CUR && !CUR.guest) await rest("feedback", opts); else await call("/rest/v1/feedback", opts);
+      }catch(e){ if(!isBadRow(e)) break; }   // offline, or the table isn't set up yet: try again later
+      q=q.slice(1); store.set(FBKEY, q);
+    }
+    if(!q.length) store.del(FBKEY);
+    return q.length;
+  })().finally(()=>{ fbBusy=null; });
+  return fbBusy;
+}
+
+/* ---------------- install as an app ---------------- */
+let BIP=null;   // Android / desktop Chrome's install prompt, saved until the person taps Install
+const UA=navigator.userAgent||"";
+const IS_IOS=/iPad|iPhone|iPod/.test(UA) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const IN_APP=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|musical_ly|TikTok|LinkedInApp|Twitter/i.test(UA);
+const INSTKEY="mst.installHide";
+function isStandalone(){ return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone===true; }
+function renderInstall(){
+  const hid=store.get(INSTKEY);
+  const want=!isStandalone() && /^https?:$/.test(location.protocol) && (BIP || coarse) && !(hid && Date.now()-hid < 7*864e5);
+  for(const id of ["authInstall","homeInstall"]){
+    const el=$(id); el.classList.toggle("hidden", !want);
+    if(!want){ el.innerHTML=""; continue; }
+    el.innerHTML=`<img src="icons/icon-192.png" alt=""><div class="txt"><b>Get the app</b>Put Street Trainer on your home screen.</div><button class="btn primary small" data-install>Install</button><button class="x" data-hide aria-label="Not now">${icon("x")}</button>`;
+    el.querySelector("[data-install]").onclick=doInstall;
+    el.querySelector("[data-hide]").onclick=()=>{ store.set(INSTKEY, Date.now()); renderInstall(); };
+  }
+}
+async function doInstall(){
+  if(BIP){
+    const e=BIP; BIP=null;
+    try{ await e.prompt(); const c=await e.userChoice; if(c && c.outcome==="accepted") toast("Installing. Look for Street Trainer on your home screen.", 4000); }catch(err){ installHelp(); }
+    renderInstall(); return;
+  }
+  installHelp();
+}
+const kbd=(ic,txt)=>`<span class="kbd">${ic?icon(ic):""}${txt}</span>`;
+function installHelp(){
+  const step=(n,t)=>`<li><span class="n">${n}</span><span>${t}</span></li>`;
+  let steps, after="";
+  if(IN_APP) steps=`<p class="note" style="margin:0 0 12px">This page is open inside another app, which can't add it to your home screen. Open it in ${IS_IOS?"Safari":"Chrome"} first:</p><ol class="steps">${step(1,`Tap ${kbd("dots","")} or the menu in the corner`)}${step(2,`Tap <b>Open in ${IS_IOS?"Safari":"browser"}</b>`)}${step(3,"Tap <b>Install</b> again")}</ol>`;
+  else if(IS_IOS){
+    steps=`<ol class="steps">${step(1,`Tap ${kbd("share","Share")} (on newer iPhones, tap ${kbd("","•••")} first)`)}${step(2,`Tap ${kbd("plussq","Add to Home Screen")} (tap <b>More</b> if you can't see it)`)}${step(3,"Tap <b>Add</b>")}</ol>`;
+    after=`<p class="note" style="margin:14px 0 0">${CUR&&!CUR.guest?"Then open it from your home screen and log in once more.":"Then open it from your home screen."}</p>`;
+  } else steps=`<ol class="steps">${step(1,`Tap the browser menu ${kbd("dots","")}`)}${step(2,`Tap <b>Install app</b> or <b>Add to Home screen</b>`)}${step(3,"Tap <b>Install</b>")}</ol>`;
+  modal(`<div class="mi">${icon("phone")}</div><h3>Add to your home screen</h3>${steps}${after}<div class="mrow"><button class="btn primary" id="mOk">Got it</button></div>`);
+  $("mOk").onclick=closeModal;
+}
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); BIP=e; renderInstall(); });
+window.addEventListener("appinstalled", ()=>{ BIP=null; renderInstall(); });
 
 /* export / import */
 function exportProfile(){
@@ -1152,7 +1327,7 @@ function renderStats(){
   if(statsTab==="h"){
     const ss=pd.sessions.slice().reverse();
     $("statsBody").innerHTML = ss.length ? `<div class="card tablecard"><table><thead><tr><th>When</th><th>Level</th><th class="hide-sm">Mode</th><th>Result</th><th class="hide-sm">Time</th></tr></thead><tbody>${
-      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${shownLevel(s.lvl)}</td><td class="hide-sm">${s.mode==="practice"?"Practice":s.mode==="numbers"?"Street numbers":"Free play"}</td>
+      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${shownLevel(s.lvl)}</td><td class="hide-sm">${MODE_LABEL[s.mode]||"Free play"}</td>
         <td><span class="chip ok">${s.c}</span> <span class="chip warn">${s.p}</span> <span class="chip bad">${s.i}</span></td><td class="hide-sm">${fmtDur(s.end-s.start)}</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">No sessions yet. Play a level and it will show up here.</p></div>';
     return;
@@ -1218,7 +1393,7 @@ function startGame(n, mode){
      lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
      sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
   $("mapTitle").textContent=LEVELS[n].title;
-  $("mapSub").textContent = mode==="numbers" ? "Street numbers: tap where the address is" : mode==="practice" ? "Practice: name the highlighted street or landmark" : "Free play: tap a street or a landmark button";
+  $("mapSub").textContent = mode==="quick" ? "Quick test: tap the street with that name" : mode==="numbers" ? "Street numbers: tap where the address is" : mode==="practice" ? "Practice: name the highlighted street or landmark" : "Free play: tap a street or a landmark button";
   updateScore();
   map.setMinZoom(LEVELS[n].minZoom);
   const b=L.latLngBounds(L0.bounds);
@@ -1230,7 +1405,7 @@ function startGame(n, mode){
     G.lines[s.i]=pl;
   }
   for(const l of L0.lms){
-    if(mode==="numbers") break;   // street numbers: no landmark buttons in the way of taps
+    if(mode==="numbers" || mode==="quick") break;   // no landmark buttons in the way of taps
     const icon=L.divIcon({className:"", html:`<div class="lm-btn cat-${l.cat}" role="button" aria-label="${esc(CATS[l.cat])} landmark">?</div>`, iconSize:[28,28], iconAnchor:[14,14]});
     const m=L.marker([l.lat,l.lon],{icon, interactive:true, keyboard:false, riseOnHover:true}).addTo(G.lmGroup);
     m.on("click", e=>{ L.DomEvent.stopPropagation(e); onLandmarkTap(l); });
@@ -1239,7 +1414,7 @@ function startGame(n, mode){
   map.fitBounds(n===2? b : L.latLngBounds(GRID).pad(0.05), {animate:false});
   restyleAll();
   $("panel").classList.add("hidden");
-  if(mode==="practice") nextPractice(); else if(mode==="numbers") nextNumber(); else hint();
+  if(mode==="practice") nextPractice(); else if(mode==="numbers") nextNumber(); else if(mode==="quick"){ G.quick={list:pickQuickList(L0, G.st), i:0}; nextQuick(); } else hint();
 }
 function hint(){
   const p=$("panel");
@@ -1266,6 +1441,7 @@ function drawOverlay(){
     const s=G.L.streets[G.hover];
     L.polyline(s.lines,{renderer:G.renderer, interactive:false, color:COL.hover, weight:w, opacity:0.55}).addTo(G.overlay);
   }
+  if(G.q && G.q.kind==="qk") drawQuick(w);
   if(G.q && (G.q.kind==="s" || G.q.kind==="n")){
     const segs = G.q.kind==="s" ? [G.L.streets[G.q.si]] : (G.L.byName[G.q.key]||[]);
     const color = G.q.res ? COL[G.q.res] : COL.sel;
@@ -1295,10 +1471,10 @@ function segDist(p,a,b){
   let t= l2 ? ((p.x-a.x)*dx+(p.y-a.y)*dy)/l2 : 0; t=Math.max(0,Math.min(1,t));
   const x=a.x+t*dx-p.x, y=a.y+t*dy-p.y; return Math.sqrt(x*x+y*y);
 }
-function nearestStreet(latlng, maxPx){
+function nearestStreet(latlng, maxPx, list){
   const p=map.project(latlng, map.getZoom());
   let best=null, bd=maxPx;
-  for(const s of G.L.streets){
+  for(const s of (list||G.L.streets)){
     const pr=projected(s);
     if(p.x<pr.minX-bd||p.x>pr.maxX+bd||p.y<pr.minY-bd||p.y>pr.maxY+bd) continue;
     for(const line of pr.lines) for(let i=1;i<line.length;i++){ const d=segDist(p,line[i-1],line[i]); if(d<bd){ bd=d; best=s; } }
@@ -1322,6 +1498,7 @@ function onMapClick(e){
   if(!G) return;
   if(G.mode==="numbers"){ onNumberTap(e.latlng); return; }
   if(G.mode==="practice"){ return; }
+  if(G.mode==="quick"){ const q=G.q; if(!q || q.kind!=="qk" || q.done) return; const s=nearestStreet(e.latlng, coarse?24:14, q.opts.flatMap(o=>o.comps)); if(s) pickQuick(q.opts.findIndex(o=>o.name===s.name)); return; }
   if(G.q && G.q.locked && !G.q.done){ toast("Finish this one first"); return; }
   const s=nearestStreet(e.latlng, coarse?20:12);
   if(!s){ if(G.q && (!G.q.locked || G.q.info)){ G.q=null; drawOverlay(); selectLm(null); hint(); } return; }
@@ -1373,6 +1550,14 @@ function renderPanel(focus){
     $("idkBtn").onclick=()=>submitTyped("");
     if(focus && !coarse) setTimeout(()=>{ const i=$("ansIn"); if(i) i.focus(); }, 30);
     else if(focus && G.mode==="practice") setTimeout(()=>{ const i=$("ansIn"); if(i) i.focus({preventScroll:true}); }, 30);
+  } else if(q.stage==="hint"){
+    p.innerHTML=`<div class="hintbox"><p class="lead">${q.firstTyped?`Not quite (you typed “${esc(q.firstTyped)}”). Here's a hint:`:"Here's a hint:"}</p>${hintPattern(q.key, q.kind)}</div>
+      <div id="ansForm"><input id="ansIn" class="textin" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Have another go" aria-label="Type the ${what} name">
+      <div class="row" style="margin-top:8px"><button class="btn primary grow" type="button" id="checkBtn">Check</button><button class="btn" type="button" id="idkBtn">Show options</button></div></div>`;
+    $("checkBtn").onclick=()=>submitTyped($("ansIn").value);
+    $("ansIn").addEventListener("keydown", e=>{ if(e.key==="Enter" || e.keyCode===13){ e.preventDefault(); submitTyped($("ansIn").value); } });
+    $("idkBtn").onclick=()=>submitTyped("");
+    if(!coarse) setTimeout(()=>{ const i=$("ansIn"); if(i) i.focus(); }, 30);
   } else if(q.stage==="mc"){
     p.innerHTML=`<div class="result bad">${q.typed?`Not quite. You typed “${esc(q.typed)}”.`:"No worries."}<small>Pick the right ${what}:</small></div>
       <div class="answers">${q.options.map((o,i)=>`<button class="ans" data-i="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join("")}</div>`;
@@ -1380,7 +1565,7 @@ function renderPanel(focus){
   } else {
     const res=q.res;
     let head = res==="c" ? `Correct! <small>${esc(q.key)}${q.typed && canon(parseName(q.typed))!==canon(parseName(q.key)) && parseName(q.typed).plain!==parseName(q.key).plain?` (you typed “${esc(q.typed)}”)`:""}</small>`
-             : res==="p" ? `Got it on the second go. <small>${esc(q.key)} is marked as needs practice.</small>`
+             : res==="p" ? `${q.options?"Got it on the multiple choice.":"Got it with the hint."} <small>${esc(q.key)} is marked as needs practice.</small>`
              : `Incorrect. <small>It's ${esc(q.key)}.</small>`;
     p.innerHTML=`<div class="result ${RES_CHIP[res]}">${head}</div>
       ${NUMBERS[q.key] && q.kind==="s" ? `<p class="hint" style="margin:0 0 8px">${numSummary(q.key)}</p>`:""}
@@ -1391,11 +1576,37 @@ function renderPanel(focus){
   }
 }
 function submitTyped(text){
-  const q=G.q; if(!q || q.stage!=="type") return;
+  const q=G.q; if(!q || (q.stage!=="type" && q.stage!=="hint")) return;
   text=text.trim().slice(0,80);
-  q.typed=text; q.locked=true;
-  if(text && checkAnswer(text, q.key, G.L.variants)){ finish("c"); return; }
-  q.options=makeOptions(q); q.stage="mc"; setHover(null); renderPanel();
+  q.locked=true; setHover(null);
+  if(q.stage==="type"){
+    q.typed=q.firstTyped=text;
+    if(text && isRight(text, q.key)){ finish("c"); return; }
+    q.stage="hint"; renderPanel(); return;   // wrong or "I don't know": a hint first, then options
+  }
+  if(text) q.typed = q.firstTyped ? `${q.firstTyped} → ${text}` : text;
+  if(text && isRight(text, q.key)){ finish("p"); return; }   // right after a hint = needs practice
+  q.options=makeOptions(q); q.stage="mc"; renderPanel();
+}
+// checked against every street and landmark in the game, so the name of a different real street is never accepted
+function isRight(text, key){
+  const all=prepLevel(2).variants;
+  return checkAnswer(text, key, all.some(v=>v.key===key) ? all : G.L.variants);
+}
+// "C _ _ _ _ _ _  Street": first letter of each word, the rest blanked; street types and short words shown in full
+const HINT_SHOW = new Set(["street","lane","place","road","avenue","parade","alley","way","walk","drive","court","terrace","boulevard","square","crescent","close","highway","bridge","mews","arcade","esplanade","quay","wharf","plaza","mall","row","grove","gardens","link","track",
+  "station","police","hospital","courts","of","and","the","no","victoria","centre","building"]);
+function hintPattern(key, kind){
+  const words=key.split(/\s+/);
+  const out=words.map((w,i)=>{
+    const lw=w.toLowerCase().replace(/[^a-z0-9]/g,"");
+    const showAll = /^[^A-Za-z]*$/.test(w) || w.length<=2 || HINT_SHOW.has(lw) && (i>0 || kind==="l");
+    if(showAll) return `<span class="full">${esc(w)}</span>`;
+    let first=true;
+    const t=[...w].map(ch=>{ if(/[A-Za-z]/.test(ch)){ if(first){ first=false; return esc(ch); } return '<span class="blank">_</span>'; } return esc(ch); }).join("");
+    return `<span>${t}</span>`;
+  });
+  return `<div class="pattern" aria-label="Starts with ${esc(key[0])}">${out.join("")}</div>`;
 }
 function pickOption(i){
   const q=G.q; if(!q || q.stage!=="mc") return;
@@ -1416,6 +1627,7 @@ function finish(res){
   renderPanel();
 }
 function nextAfter(){
+  if(G.mode==="quick"){ nextQuick(); return; }
   if(G.mode==="practice"){ nextPractice(); return; }
   if(G.mode==="numbers"){ nextNumber(); return; }
   G.q=null; drawOverlay(); selectLm(null); hint();
@@ -1477,6 +1689,132 @@ function focusOn(b){
   const opts= small ? {paddingTopLeft:[30,40], paddingBottomRight:[30,ph+30]} : {paddingTopLeft:[420,60], paddingBottomRight:[60,60]};
   const z=Math.min(G.n===1?16:17, map.getBoundsZoom(b, false, L.point(small?60:480, small?ph+70:120)));
   map.flyToBounds(b, Object.assign({maxZoom:Math.max(z, G.n===1?15:16), duration:0.6}, opts));
+}
+
+/* ---------------- quick test: see a name, tap the right street ---------------- */
+// Level 1 until every main-grid street is known, then the bigger Level 2 set
+function quickLevel(){ const st=itemStatus(PD.attempts); return prepLevel(1).names.every(n=>{ const z=st[itemKey("s",n)]; return z && z.last==="c"; }) ? 2 : 1; }
+function pickQuickList(L0, st){
+  // mostly the weakest streets (wrong, needs practice, not tried), mixed up so every test is different
+  const rank=n=>{ const z=st[itemKey("s",n)]; if(!z) return 1; return z.last==="i"?0 : z.last==="p"?0.4 : 2; };
+  return shuffle(L0.names.map(n=>({n, r:rank(n)+Math.random()*1.5})).sort((a,b)=>a.r-b.r).slice(0,QUICK_N).map(x=>x.n));
+}
+function lineMid(line){
+  let tot=0; const d=[]; for(let i=1;i<line.length;i++){ const a=proj(...line[i-1]), b=proj(...line[i]); d.push(Math.hypot(b[0]-a[0],b[1]-a[1])); tot+=d[i-1]; }
+  let acc=0; for(let i=1;i<line.length;i++){ if(acc+d[i-1]>=tot/2){ const t=d[i-1]?(tot/2-acc)/d[i-1]:0; return L.latLng(line[i-1][0]+(line[i][0]-line[i-1][0])*t, line[i-1][1]+(line[i][1]-line[i-1][1])*t); } acc+=d[i-1]; }
+  return L.latLng(line[0]);
+}
+function nearestPoint(comps, ll){
+  const p=proj(ll.lat, ll.lng); let best=null, bd=1e18;
+  for(const c of comps) for(const line of c.lines) for(let i=1;i<line.length;i++){
+    const a=proj(...line[i-1]), b=proj(...line[i]); const dx=b[0]-a[0], dy=b[1]-a[1], l2=dx*dx+dy*dy;
+    const t=l2?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2)):0; const x=a[0]+t*dx-p[0], y=a[1]+t*dy-p[1], d=x*x+y*y;
+    if(d<bd){ bd=d; best=L.latLng(line[i-1][0]+(line[i][0]-line[i-1][0])*t, line[i-1][1]+(line[i][1]-line[i-1][1])*t); }
+  }
+  return best||ll;
+}
+function compLen(s){ let d=0; for(const line of s.lines) for(let i=1;i<line.length;i++){ const a=proj(...line[i-1]), b=proj(...line[i]); d+=Math.hypot(b[0]-a[0],b[1]-a[1]); } return d; }
+function nextQuick(){
+  const Q=G.quick; if(!Q) return;
+  if(Q.i>=Q.list.length){ endGame(); return; }
+  const key=Q.list[Q.i], L0=G.L;
+  const s=L0.byName[key].reduce((a,b)=>compLen(b)>compLen(a)?b:a);   // its longest piece
+  const tc=canon(parseName(key));
+  // the wrong options are other streets close by, so the answer can't be guessed from where they are
+  const cands=[];
+  for(const n of L0.names){
+    if(n===key || canon(parseName(n))===tc) continue;
+    let best=null, bd=1e18; for(const x of L0.byName[n]){ const d=(x.cx-s.cx)**2+(x.cy-s.cy)**2; if(d<bd){ bd=d; best=x; } }
+    cands.push({x:best, d:bd});
+  }
+  cands.sort((a,b)=>a.d-b.d);
+  // each option is the whole street (every piece of it), so nothing is left half-highlighted
+  const opts=shuffle([s].concat(shuffle(cands.slice(0,6)).slice(0,3).map(c=>c.x))).map(x=>({name:x.name, comps:L0.byName[x.name]}));
+  G.q={kind:"qk", key, opts, answer:opts.findIndex(o=>o.name===key), stage:"pick", locked:false, done:false, res:null, picked:null, typed:""};
+  G.hover=null; clearTimeout(G.quickT);
+  $("mapSub").textContent=`Quick test: question ${Q.i+1} of ${Q.list.length}`;
+  renderQuick();
+  // zoom in around the middle of the answer, close enough to tell neighbouring streets apart,
+  // but always showing part of every option
+  const mid=lineMid(s.lines.reduce((a,b)=>b.length>a.length?b:a));
+  let b=mid.toBounds(G.n===1?650:450);
+  const full=L.latLngBounds(s.bounds); for(const o of opts) for(const c of o.comps) full.extend(L.latLngBounds(c.bounds));
+  for(const o of opts) b.extend(nearestPoint(o.comps, mid));
+  if(full.getNorthEast().distanceTo(full.getSouthWest()) < 1.4*b.getNorthEast().distanceTo(b.getSouthWest())) b=full;
+  const small=window.innerWidth<=640, ph=$("panel").offsetHeight;
+  map.fitBounds(b, Object.assign({maxZoom:G.n===1?16:18, animate:false}, small ? {paddingTopLeft:[36,46], paddingBottomRight:[36,ph+36]} : {paddingTopLeft:[440,60], paddingBottomRight:[60,60]}));
+  drawOverlay();
+}
+function renderQuick(){
+  const q=G.q, Q=G.quick, p=$("panel"); p.classList.remove("hidden");
+  const pct=100*(Q.i+(q.done?1:0))/Q.list.length;
+  const btns=q.opts.map((o,i)=>`<button class="btn ${q.done ? (i===q.answer?"right":i===q.picked?"wrong":"") : ""}" data-qk="${i}" ${q.done?"disabled":""} aria-label="Street ${i+1}">${i+1}</button>`).join("");
+  let head;
+  if(!q.done) head=`<p class="q">Which one is <span class="addr">${esc(q.key)}</span>?</p>`;
+  else if(q.res==="c") head=`<div class="result ok">Correct! <small>${esc(q.key)} is number ${q.answer+1}.</small></div>`;
+  else head=`<div class="result bad">Not quite. <small>Number ${q.picked+1} is ${esc(q.opts[q.picked].name)}. ${esc(q.key)} is number ${q.answer+1}, in green.</small></div>`;
+  const last=Q.i+1>=Q.list.length;
+  p.innerHTML=`<div class="progress" aria-hidden="true"><span style="width:${pct}%"></span></div>${head}
+    <div class="qk-opts">${btns}</div>
+    ${q.done ? `<div class="row" style="margin-top:10px"><button class="btn primary grow" id="nextBtn">${last?"See my results":"Next"}</button></div>`
+             : `<p class="hint">Tap a numbered street on the map, or its number here.</p>`}`;
+  p.querySelectorAll("[data-qk]").forEach(b=>b.onclick=()=>pickQuick(+b.dataset.qk));
+  if(q.done){ $("nextBtn").onclick=nextAfter; if(!coarse) setTimeout(()=>{ const b=$("nextBtn"); if(b) b.focus(); }, 30); }
+}
+function pickQuick(i){
+  const q=G.q; if(!q || q.kind!=="qk" || q.done || !(i>=0 && i<q.opts.length)) return;
+  q.picked=i; q.done=true; q.locked=true; q.stage="done";
+  const res = i===q.answer ? "c" : "i"; q.res=res;
+  G.sess[res]++; G.sess.end=Date.now();
+  if(res!=="c" && !G.sess.miss.includes(q.key)) G.sess.miss.push(q.key);
+  const sessRec={id:G.sess.id,lvl:G.n,mode:G.mode,start:G.sess.start,end:G.sess.end,c:G.sess.c,p:G.sess.p,i:G.sess.i};
+  recordAnswer([G.sess.end, G.n, "s", q.key, res, "quick test: picked "+q.opts[i].name], sessRec);
+  G.st=itemStatus(PD.attempts);
+  G.quick.i++;
+  updateScore(); drawOverlay(); renderQuick();
+  // a right answer moves on by itself; a wrong one waits so the right street can be seen
+  if(res==="c"){ const mine=q; G.quickT=setTimeout(()=>{ if(G && G.q===mine && $("modal").classList.contains("hidden")) nextAfter(); }, 1100); }
+}
+function drawQuick(w){
+  const q=G.q, z=map.getZoom(), placed=[];
+  const order=q.opts.map((o,i)=>i).sort((a,b)=>(b===q.answer)-(a===q.answer) || (b===q.picked)-(a===q.picked));   // answer and pick drawn on top
+  for(const i of order.slice().reverse()){
+    const color = !q.done ? COL.sel : i===q.answer ? COL.c : i===q.picked ? COL.i : "#7d8799";
+    for(const c of q.opts[i].comps){
+      L.polyline(c.lines,{renderer:G.renderer, interactive:false, color:"#ffffff", weight:w+5, opacity:1}).addTo(G.overlay);
+      L.polyline(c.lines,{renderer:G.renderer, interactive:false, color, weight:w, opacity:q.done && i!==q.answer && i!==q.picked ? 0.7 : 1}).addTo(G.overlay);
+    }
+  }
+  // the projected pieces of every option, to keep each number away from the other streets
+  const projOf=o=>o.comps.flatMap(c=>projected(c).lines);
+  const plines=q.opts.map(projOf);
+  // the part of the map not covered by the question panel
+  const sz=map.getSize(), pr=$("panel").getBoundingClientRect(), mr=map.getContainer().getBoundingClientRect(), small=window.innerWidth<=640;
+  const x0=small?24:Math.max(24, pr.right-mr.left+20), y1=small?Math.min(sz.y-24, pr.top-mr.top-28):sz.y-24;
+  const vis=L.bounds(map.project(map.containerPointToLatLng([x0,24]),z), map.project(map.containerPointToLatLng([sz.x-24,y1]),z));
+  q.opts.forEach((o,i)=>{
+    // put each number on its own street: away from the other numbers and the other streets (crossings are ambiguous), and on screen
+    let best=null, bs=-1e9;
+    for(const line of plines[i]){
+      const cum=[0]; for(let k=1;k<line.length;k++) cum.push(cum[k-1]+line[k].distanceTo(line[k-1]));
+      const len=cum[cum.length-1]; if(!len) continue;
+      for(let f=0.08; f<0.95; f+=0.06){
+        const target=len*f; let k=1; while(k<line.length-1 && cum[k]<target) k++;
+        const seg=cum[k]-cum[k-1]||1, t=Math.max(0,Math.min(1,(target-cum[k-1])/seg));
+        const pt=line[k-1].add(line[k].subtract(line[k-1]).multiplyBy(t));
+        let dl=1e9; plines.forEach((ls,j)=>{ if(j===i) return; for(const l2 of ls) for(let m=1;m<l2.length;m++) dl=Math.min(dl, segDist(pt,l2[m-1],l2[m])); });
+        const dp=placed.length ? Math.min(...placed.map(x=>x.distanceTo(pt))) : 1e9;
+        // crossings are ambiguous; parallel neighbours are fine, the pin sits on its own line
+        const sc=Math.min(dp, 140) - (dl<18 ? (18-dl)*8 : 0) - (vis.contains(pt)?0:500) - Math.abs(f-0.5)*10;
+        if(sc>bs){ bs=sc; best=pt; }
+      }
+    }
+    placed.push(best);
+    const cls = !q.done ? "" : i===q.answer ? " right" : i===q.picked ? " wrong" : " dim";
+    const name = q.done && (i===q.answer || i===q.picked) ? `<span class="qk-name">${esc(o.name)}</span>` : "";
+    const m=L.marker(map.unproject(best,z),{interactive:!q.done, keyboard:false, zIndexOffset:1000+i, icon:L.divIcon({className:"", iconSize:[0,0], html:`<div class="qk-pin${cls}" role="button" aria-label="Street ${i+1}">${i+1}${name}</div>`})}).addTo(G.overlay);
+    if(!q.done) m.on("click", e=>{ L.DomEvent.stopPropagation(e); pickQuick(i); });
+  });
 }
 
 /* ---------------- street numbers ---------------- */
@@ -1577,20 +1915,24 @@ function finishNumber(r){
 function endGame(){
   if(!G) return;
   const s=G.sess; const total=s.c+s.p+s.i;
+  clearTimeout(G.quickT);
   const finishUp=()=>{ closeModal(); if(G){ G.group.remove(); G.overlay.remove(); G.lmGroup.remove(); G=null; } renderHome(); show("homeScreen"); };
   if(!total){ finishUp(); return; }
-  const sc=Math.round(100*s.c/total);
-  modal(`<div class="mi">${icon("flag")}</div><h3>Session finished</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% typed right · ${fmtDur(s.end-s.start)}</p>
-    <div class="stats3" style="grid-template-columns:repeat(3,1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div><div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div><div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
+  const sc=Math.round(100*s.c/total), quick=G.mode==="quick", lvl=G.n;
+  modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
+    <div class="stats3" style="grid-template-columns:repeat(${quick?2:3},1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div>${quick?"":`<div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div>`}<div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
     ${s.miss.length?`<p class="subhead">To work on</p><ul class="misslist">${s.miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:'<p class="note" style="margin-top:16px">A perfect session. Nice work.</p>'}
-    <div class="mrow"><button class="btn primary" id="mDone">Back to home</button></div>`);
+    <div class="mrow">${CLOUD?'<button class="linkbtn" id="mFb" style="margin-right:auto">Send feedback</button>':""}${quick?`<button class="btn" id="mDone">Back to home</button><button class="btn primary" id="mAgain">${icon("zap")}Go again</button>`:`<button class="btn primary" id="mDone">Back to home</button>`}</div>`);
   $("mDone").onclick=finishUp;
+  if($("mFb")) $("mFb").onclick=()=>{ finishUp(); openFeedback(); };
+  if(quick) $("mAgain").onclick=()=>{ closeModal(); startGame(lvl,"quick"); };
 }
 
 /* keyboard shortcuts on the answer panel */
 document.addEventListener("keydown", e=>{
   if(!G || !G.q || $("mapScreen").classList.contains("hidden") || !$("modal").classList.contains("hidden")) return;
   if(G.q.stage==="mc" && /^[1-4]$/.test(e.key)){ pickOption(+e.key-1); e.preventDefault(); }
+  else if(G.q.kind==="qk" && !G.q.done && /^[1-4]$/.test(e.key)){ pickQuick(+e.key-1); e.preventDefault(); }
 });
 
 /* ---------------- wiring ---------------- */
@@ -1609,6 +1951,7 @@ $("statsBack").onclick=()=>{ renderHome(); show("homeScreen"); };
 $("resetBtn").onclick=resetHistory;
 $("exportBtn").onclick=exportProfile;
 $("endBtn").onclick=endGame;
+$("fbBtn").onclick=openFeedback;
 $("modal").addEventListener("click", e=>{ if(e.target===$("modal") && !$("mDone")) closeModal(); });
 window.addEventListener("resize", ()=>{ if(map) map.invalidateSize(); });
 window.addEventListener("online", ()=>{ if(CUR && !CUR.guest) scheduleFlush(0); });
@@ -1622,6 +1965,9 @@ window.addEventListener("storage", e=>{
   if(st && st.user && st.user.id===CUR.id){ AUTH=st; if(SIGNED_OUT){ SIGNED_OUT=false; if(!$("homeScreen").classList.contains("hidden")) renderHome(); } scheduleFlush(0); }
 });
 
+// installed app: lets it open with no connection. It always checks for a newer version first.
+if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+window.addEventListener("online", ()=>flushFeedback());
 (function init(){
   if(typeof L==="undefined"){ document.body.innerHTML='<div class="wrap"><h1>Can\'t load the map</h1><p>The map didn\'t load. Reload the page to try again.</p></div>'; return; }
   const link=CLOUD ? readEmailLink() : null;

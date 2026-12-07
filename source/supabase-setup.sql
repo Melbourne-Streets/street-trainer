@@ -20,7 +20,7 @@ create table if not exists public.sessions (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id      text not null check (char_length(id) between 1 and 64),
   lvl     smallint not null check (lvl between 1 and 9),
-  mode    text not null check (mode in ('free','practice','numbers')),
+  mode    text not null check (mode in ('free','practice','numbers','quick')),
   start_t bigint not null,
   end_t   bigint not null,
   c int not null default 0 check (c >= 0),
@@ -61,3 +61,26 @@ grant select, insert, update, delete on public.sessions to authenticated;
 create or replace function public.keepalive() returns timestamptz language sql stable as $$ select now() $$;
 revoke all on function public.keepalive() from public;
 grant execute on function public.keepalive() to anon, authenticated;
+
+-- Quick test (added 2026-12): lets sessions be saved with mode 'quick'. Safe to run again.
+alter table public.sessions drop constraint if exists sessions_mode_check;
+alter table public.sessions add constraint sessions_mode_check check (mode in ('free','practice','numbers','quick'));
+
+-- Feedback (added 2026-12): the in-game Feedback button saves messages here.
+-- Anyone playing can send feedback, but nobody can read it through the app: read it in Supabase > Table Editor > feedback.
+create table if not exists public.feedback (
+  id         text primary key check (char_length(id) between 1 and 64),
+  created_at timestamptz not null default now(),
+  user_id    uuid default auth.uid() references auth.users(id) on delete set null,
+  name       text not null default '' check (char_length(name) <= 60),
+  email      text not null default '' check (char_length(email) <= 254),
+  message    text not null check (char_length(message) between 1 and 2000),
+  place      text not null default '' check (char_length(place) <= 200),
+  ua         text not null default '' check (char_length(ua) <= 300)
+);
+alter table public.feedback enable row level security;
+drop policy if exists "anyone can send feedback" on public.feedback;
+create policy "anyone can send feedback" on public.feedback for insert to anon, authenticated
+  with check (user_id is not distinct from (select auth.uid()));
+revoke all on public.feedback from anon, authenticated;
+grant insert on public.feedback to anon, authenticated;

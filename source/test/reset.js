@@ -48,6 +48,9 @@ function linkHash(type,u,ttl){ const s=sess(u,ttl); return `#access_token=${s.ac
   const opts=mobile?{...devices['iPhone 13']}:{viewport:{width:1280,height:800}};
   const errs=[];
   async function fresh(){ const ctx=await b.newContext(opts); await ctx.route(/\/(auth|rest)\/v1\//,fake);
+    // SITE_DIR=<repo folder>: serve the site from disk at the SITE address (no local web server needed)
+    if(process.env.SITE_DIR) await ctx.route(u=>u.href.startsWith(SITE), r=>{ const fs=require('fs'), path=require('path'); let f=new URL(r.request().url()).pathname.slice(new URL(SITE).pathname.length)||'index.html'; const fp=path.join(process.env.SITE_DIR,f);
+      if(!fs.existsSync(fp)) return r.fulfill({status:404,body:''}); r.fulfill({status:200, body:fs.readFileSync(fp), contentType:{'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(fp)]||'application/octet-stream'}); });
     const p=await ctx.newPage(); p.on('pageerror',e=>errs.push(e.message));
     p.on('console',m=>{ if(m.type()==='error' && !/Failed to load resource|ERR_|net::/.test(m.text())) errs.push(m.text()); }); return p; }
   const vis=(p,s)=>p.isVisible(s), txt=(p,s)=>p.textContent(s);

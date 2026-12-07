@@ -44,6 +44,9 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   ok(await p.evaluate(()=>document.querySelectorAll('.lm-label').length)===0,'no landmark labels in level 1');
   k=await tapStreet('Bourke Street'); ok(k==='Bourke Street','tap Bourke selects Bourke (got '+k+')');
   await p.fill('#ansIn','lonsdale'); await p.click('#checkBtn'); await p.waitForTimeout(300);
+  ok(await p.isVisible('.hintbox') && (await p.textContent('.pattern')).replace(/\s/g,'')==='B_____Street','wrong answer shows a hint first: '+(await p.textContent('.pattern')));
+  await p.screenshot({path:OUT+'/l1-hint.png'});
+  await p.fill('#ansIn','lonsdale'); await p.press('#ansIn','Enter'); await p.waitForTimeout(300);
   ok(await p.isVisible('.answers .ans'),'wrong answer shows multiple choice');
   const opts=await p.$$eval('.answers .ans',bs=>bs.map(b=>b.textContent.slice(1)));
   ok(opts.length===4 && opts.includes('Bourke Street') && new Set(opts).size===4,'4 distinct options incl. answer: '+opts.join(', '));
@@ -55,11 +58,18 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   await p.click('#nextBtn');
   k=await tapStreet('Spencer Street'); ok(k==='Spencer Street','tap Spencer');
   await p.click('#idkBtn'); await p.waitForTimeout(200);
+  ok(await p.isVisible('.hintbox'),"I don't know shows the hint"); await p.click('#idkBtn'); await p.waitForTimeout(200);
   const wrong=await p.$$eval('.answers .ans',bs=>bs.map(b=>b.textContent.slice(1)).find(t=>t!=='Spencer Street'));
   await pick(wrong); await p.waitForTimeout(300);
   ok(await p.isVisible('.result.bad'),'MC wrong = incorrect');
   ok(await p.textContent('#scP')==='1' && await p.textContent('#scI')==='1','score p=1 i=1');
   await p.screenshot({path:OUT+'/l1-incorrect.png'});
+  await p.click('#nextBtn');
+  // right after the hint = needs practice
+  k=await tapStreet('King Street'); await p.click('#idkBtn'); await p.waitForTimeout(150);
+  await p.fill('#ansIn','king'); await p.click('#checkBtn'); await p.waitForTimeout(250);
+  ok(await p.isVisible('.result.warn') && /with the hint/.test(await p.textContent('.result')),'right after hint = needs practice');
+  ok(await p.textContent('#scP')==='2','score p=2 after hint');
   await p.click('#nextBtn');
   await p.click('#endBtn'); await p.waitForTimeout(300);
   ok(await p.isVisible('#modal'),'end session summary');
@@ -86,7 +96,7 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   const first=await p.evaluate(()=>G.q.key); ok(first==='Spencer Street','practice starts with incorrect street (got '+first+')');
   await p.screenshot({path:OUT+'/practice.png'});
   await p.fill('#ansIn','spencer'); await p.click('#checkBtn'); await p.waitForTimeout(200); await p.click('#nextBtn'); await p.waitForTimeout(900);
-  const second=await p.evaluate(()=>G.q.key); ok(second==='Bourke Street','practice then needs-practice street (got '+second+')');
+  const second=await p.evaluate(()=>G.q.key); ok(['Bourke Street','King Street'].includes(second),'practice then needs-practice street (got '+second+')');
   await p.click('#endBtn'); await p.waitForTimeout(200); await p.click('#mDone');
   // street numbers mode
   await p.click('[data-play="1"][data-mode="numbers"]'); await p.waitForTimeout(1500);

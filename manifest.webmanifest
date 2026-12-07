@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Melbourne Street Trainer",
+  "short_name": "Street Trainer",
+  "description": "Learn the streets, laneways and landmarks of Melbourne's CBD.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0a1222",
+  "theme_color": "#0b1b36",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

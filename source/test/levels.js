@@ -26,7 +26,7 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   if(mobile) await p.touchscreen.tap(box.x,box.y); else await p.mouse.click(box.x,box.y);
   await p.waitForTimeout(300);
   ok(await p.evaluate(()=>G.q&&G.q.kind==='l'&&G.q.key==='Flinders Street Station'),'level 1 landmark tap asks for the landmark');
-  await p.fill('#ansIn','nonsense place'); await p.click('#checkBtn'); await p.waitForTimeout(200);
+  await p.fill('#ansIn','nonsense place'); await p.click('#checkBtn'); await p.waitForTimeout(200); await p.click('#idkBtn'); await p.waitForTimeout(200);
   const opts=await p.$$eval('.answers .ans',bs=>bs.map(x=>x.textContent.slice(1)));
   ok(opts.length===4 && opts.includes('Flinders Street Station'),'landmark multiple choice: '+opts.join(', '));
   ok(await p.evaluate(()=>{ const names=new Set(G.L.quizLms.map(l=>l.name)); return G.q.options.every(o=>names.has(o)); }),'landmark options are all landmarks');

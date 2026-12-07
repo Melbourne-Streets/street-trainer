@@ -30,7 +30,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 var(--font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer;color:inherit}
-input{font:inherit}
+input,textarea{font:inherit}
 .hidden{display:none !important}
 .screen{min-height:100dvh}
 .wrap{max-width:1120px;margin:0 auto;padding:24px 20px 48px}
@@ -1920,7 +1920,7 @@ function endGame(){
   if(!total){ finishUp(); return; }
   const sc=Math.round(100*s.c/total), quick=G.mode==="quick", lvl=G.n;
   modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
-    <div class="stats3" style="grid-template-columns:repeat(3,1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div><div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div><div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
+    <div class="stats3" style="grid-template-columns:repeat(${quick?2:3},1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div>${quick?"":`<div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div>`}<div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
     ${s.miss.length?`<p class="subhead">To work on</p><ul class="misslist">${s.miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:'<p class="note" style="margin-top:16px">A perfect session. Nice work.</p>'}
     <div class="mrow">${CLOUD?'<button class="linkbtn" id="mFb" style="margin-right:auto">Send feedback</button>':""}${quick?`<button class="btn" id="mDone">Back to home</button><button class="btn primary" id="mAgain">${icon("zap")}Go again</button>`:`<button class="btn primary" id="mDone">Back to home</button>`}</div>`);
   $("mDone").onclick=finishUp;

@@ -10,7 +10,7 @@ const RUN=Date.now().toString(36);
   const b=await chromium.launch();
   const opts=mobile? {...devices['iPhone 13'], acceptDownloads:true} : {viewport:{width:1280,height:800}, acceptDownloads:true};
   const errs=[];
-  async function page(ctx){ const p=await (ctx||await b.newContext(opts)).newPage();
+  async function page(ctx){ const c=ctx||await b.newContext(opts); await c.addInitScript(()=>{ try{ localStorage.setItem('mst.accounts','1'); }catch(e){} }); const p=await c.newPage();
     p.on('pageerror',e=>errs.push(e.message));
     p.on('console',m=>{ if(m.type()==='error' && !/Failed to load resource|ERR_|net::/.test(m.text())) errs.push(m.text()); });
     return p; }

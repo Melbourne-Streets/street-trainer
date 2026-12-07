@@ -7,9 +7,8 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   const p=await ctx.newPage(); const errs=[];
   p.on('pageerror',e=>errs.push(e.message)); p.on('console',m=>{ if(m.type()==='error' && !/basemaps|ERR_|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   await p.goto(FILE); await p.waitForTimeout(800);
-  ok(await p.isVisible('#authScreen'),'sign-in screen shown first');
-  await p.click('#guestBtn');
-  ok(await p.isVisible('#homeScreen'),'home after choosing guest');
+  ok(await p.isVisible('#homeScreen') && !(await p.isVisible('#authScreen')),'opens straight to the home screen, no log-in');
+  ok(!(await p.isVisible('#logoutBtn')) && /this device/.test(await p.textContent('#homeWho')),'no log-in or log-out button');
   await p.screenshot({path:OUT+'/home.png'});
   await p.click('[data-play="1"][data-mode="free"]'); await p.waitForTimeout(1500);
   ok(await p.isVisible('#map'),'map visible');
@@ -130,11 +129,25 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
     const [dl]=await Promise.all([p.waitForEvent('download'), p.click('#exportBtn')]); const path=OUT+'/export.json'; await dl.saveAs(path);
     // import into a fresh browser
     const c2=await b.newContext(); const p2=await c2.newPage(); await p2.goto(FILE); await p2.waitForTimeout(500);
-    await p2.click('#guestBtn'); await p2.setInputFiles('#importFile', path); await p2.waitForTimeout(500);
+    await p2.setInputFiles('#importFile', path); await p2.waitForTimeout(500);
     await p2.click('#statsBtn'); const r2=await p2.$$eval('#statsBody tbody tr',r=>r.length); ok(r2>=4,'imported stats present on another device');
     await p2.click('[data-t="h"]'); ok((await p2.$$eval('#statsBody tbody tr',r=>r.length))===4,'imported sessions present');
   }
-  await p.click('#logoutBtn'); ok(await p.isVisible('#authScreen'),'leaving guest mode returns to sign-in');
+  { // history an account left on this device joins the device history once log-in is off
+    const c3=await b.newContext(); const p3=await c3.newPage(); await p3.goto(FILE); await p3.waitForTimeout(400);
+    await p3.evaluate(()=>{ localStorage.clear(); const t=Date.now()-60000;
+      localStorage.setItem('mst.auth', JSON.stringify({access_token:'x', refresh_token:'y', expires_at:0, user:{id:'u1', email:'a@b.c', name:'A'}}));
+      localStorage.setItem('mst.c.u1', JSON.stringify({attempts:[[t,1,'s','Swanston Street','c','swanston','k1']], sessions:[{id:'s1',lvl:1,mode:'free',start:t,end:t+1,c:1,p:0,i:0}]}));
+      localStorage.setItem('mst.o.u1', JSON.stringify({a:[[t+5,1,'s','Collins Street','i','x','k2']], s:{}})); });
+    await p3.reload(); await p3.waitForTimeout(800);
+    ok(await p3.isVisible('#homeScreen'),'old account on this device: still opens to home');
+    await p3.click('#statsBtn'); const n3=await p3.$$eval('#statsBody tbody tr',r=>r.length);
+    const left=await p3.evaluate(()=>[localStorage.getItem('mst.c.u1'), localStorage.getItem('mst.o.u1'), JSON.parse(localStorage.getItem('mst.c.guest')).attempts.length]);
+    ok(n3>=2 && left[0]===null && left[1]===null && left[2]===2,'old account history moved into this device ('+n3+' rows, '+JSON.stringify(left)+')');
+    await p3.reload(); await p3.waitForTimeout(600);
+    ok(await p3.evaluate(()=>JSON.parse(localStorage.getItem('mst.c.guest')).attempts.length)===2,'moving it again adds nothing twice');
+    await c3.close();
+  }
   ok(errs.length===0,'no page errors: '+JSON.stringify(errs));
   await b.close();
 })();

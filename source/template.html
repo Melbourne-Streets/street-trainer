@@ -619,6 +619,9 @@ const CFG = window.STREET_TRAINER_CONFIG || {};
 const API = String(CFG.supabaseUrl||"").trim().replace(/\/+$/,"");
 const ANON = String(CFG.supabaseAnonKey||"").trim();
 const CLOUD = /^https?:\/\//.test(API) && ANON.length>20;
+// Log-in is switched off for now (Jack, Dec 2026): everyone plays straight away and progress stays on the device.
+// The account code is kept. To bring it back set accounts:true in config.js (tests turn it on with localStorage "mst.accounts"="1").
+const ACCOUNTS = CLOUD && (CFG.accounts===true || (()=>{ try{ return localStorage.getItem("mst.accounts")==="1"; }catch(e){ return false; } })());
 const AUTHKEY="mst.auth", GUESTKEY="mst.guest";
 const ckey = id => "mst.c."+id;   // cached history {attempts, sessions}
 const okey = id => "mst.o."+id;   // answers not uploaded yet {a:[attempt], s:{id:session}}
@@ -799,7 +802,7 @@ function setSync(){
   if(!CUR) { el.innerHTML=""; return; }
   const n=pending();
   const w=waitingText();
-  if(CUR.guest){ cls=""; txt="Guest: progress is saved in this browser only."; }
+  if(CUR.guest){ cls=""; txt= ACCOUNTS ? "Guest: progress is saved in this browser only." : "Your progress is saved on this device."; }
   else if(!AUTH){ cls="off"; txt = n ? `${w} ${waitingVerb("is","are")} waiting on this device. Log in again to upload.` : "Signed out."; }
   else if(SYNC.state==="busy"){ cls="wait"; txt="Syncing with your account…"; }
   else if(SYNC.state==="offline"){ cls="off"; txt = n ? `Can't reach the server. ${w} ${waitingVerb("is","are")} saved on this device and will upload automatically.` : "Can't reach the server right now. Showing the history saved on this device."; }
@@ -885,11 +888,57 @@ function buildVariants(items){
       if(it.kind==="l") v.add(p.base);
     }
     v.delete("");
-    return {key:it.key, kind:it.kind, vars:[...v], sufs:[...new Set(it.names.map(n=>parseName(n).suf))]};
+    return {key:it.key, kind:it.kind, vars:[...v], sufs:[...new Set(it.names.map(n=>parseName(n).suf))], words: it.kind==="l" ? it.names.map(wordsOf) : null};
   });
 }
 /* Returns true if the typed answer should be accepted for targetKey. */
 function checkAnswer(typed, targetKey, variantList){
+  if(strictCheck(typed, targetKey, variantList)) return true;
+  const target=variantList.find(v=>v.key===targetKey);
+  return !!target && target.kind==="l" && looseLandmark(typed, target, variantList);
+}
+/* Landmarks: everyday wording is fine. "melbourne west" = Melbourne West Police Station, "fire station" = Fire Station No. 2.
+   Every typed word must be (roughly) one of the landmark's words, at least one of them must say something
+   ("station" or "melbourne" alone doesn't), and the answer mustn't be the name of a different landmark. */
+const LOOSE_GENERIC = new Set(["melbourne","the","of","and","victoria","victorian","station","stn","centre","center","building","st","street","no","house","court","courts","hospital","police","gardens","garden","park","square","arena","stadium","tower","city","law","a","at"]);
+function wordsOf(s){ return String(s).toLowerCase().replace(/['’`‘.]/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean).map(w=>ABBR[w]||w); }
+function wordTol(n){ return n<=3?0 : n<=6?1 : n<=10?2 : 3; }
+function wordLike(w, x){
+  if(w===x) return true;
+  if(/^\d+$/.test(w) || /^\d+$/.test(x)) return false;   // numbers must be exact (Fire Station 1 isn't No. 2)
+  if(w.length>=4 && x.startsWith(w)) return true;         // a shortened word: "parli", "exhib"
+  return Math.abs(w.length-x.length)<=wordTol(x.length) && lev(w,x)<=wordTol(x.length);
+}
+function looseLandmark(typed, target, list){
+  const tw=wordsOf(typed).filter(w=>w!=="the");
+  if(!tw.length || !tw.some(w=>!LOOSE_GENERIC.has(w))) return false;
+  if(!target.words.some(nw=>tw.every(w=>nw.some(x=>wordLike(w,x))))) return false;
+  // the name of another landmark ("town hall", "melbourne central") stays that landmark. When every typed word is spelt
+  // exactly as in this landmark's name, only an exact match to another name counts ("melbourne west" isn't a typo of "Melbourne East")
+  const p=parseName(typed), forms=[canon(p), p.plain, p.plain.replace(/ /g,"")];
+  const mine=wordCost(tw, target.words);
+  for(const v of list){
+    if(v.kind!=="l" || v.key===target.key) continue;
+    if(v.vars.some(x=>forms.includes(x))) return false;
+    if(v.words && wordCost(tw, v.words) < mine) return false;  // another landmark's name is a closer fit
+  }
+  return true;
+}
+// how far the typed words are from the closest of these names (Infinity if they don't fit at all)
+function wordCost(tw, names){
+  let best=Infinity;
+  for(const nw of names){
+    let c=0;
+    for(const w of tw){
+      let m=Infinity;
+      for(const x of nw) if(wordLike(w,x)) m=Math.min(m, w===x?0 : x.startsWith(w)?0.5 : lev(w,x));
+      c+=m; if(c>=best) break;
+    }
+    best=Math.min(best,c);
+  }
+  return best;
+}
+function strictCheck(typed, targetKey, variantList){
   const p=parseName(typed); if(!p.plain) return false;
   const target=variantList.find(v=>v.key===targetKey); if(!target) return false;
   // a typed street type (Lane, Place, Road...) must match the real one
@@ -1126,8 +1175,27 @@ async function enterAccount(){
 }
 function playGuest(){
   store.set(GUESTKEY, true);
-  CUR={id:"guest", name:"Guest", email:"", guest:true}; SIGNED_OUT=false;
-  loadLocal("guest"); renderHome(); show("homeScreen");
+  CUR={id:"guest", name: ACCOUNTS ? "Guest" : "Player", email:"", guest:true}; SIGNED_OUT=false;
+  loadLocal("guest");
+  if(!ACCOUNTS) mergeAccountCaches();
+  renderHome(); show("homeScreen");
+}
+// With log-in off, history saved on this device by any earlier account joins the device's own history (once per answer)
+function mergeAccountCaches(){
+  const ids=new Set(); const a=store.get(AUTHKEY); if(a && a.user && a.user.id) ids.add(a.user.id);
+  try{ for(let i=0;i<localStorage.length;i++){ const m=/^mst\.[co]\.(.+)$/.exec(localStorage.key(i)||""); if(m && m[1]!=="guest") ids.add(m[1]); } }catch(e){}
+  if(!ids.size) return;
+  const have=new Set(PD.attempts.map(x=>x[6])), haveS=new Set(PD.sessions.map(x=>x.id));
+  const keep={attempts:PD.attempts, sessions:PD.sessions};
+  for(const id of ids){
+    loadLocal(id);
+    for(const x of PD.attempts.concat(OUT.a)) if(!have.has(x[6])){ have.add(x[6]); keep.attempts.push(x); }
+    for(const x of PD.sessions.concat(Object.values(OUT.s))) if(!haveS.has(x.id)){ haveS.add(x.id); keep.sessions.push(x); }
+  }
+  keep.attempts.sort((x,y)=>x[0]-y[0]); keep.sessions.sort((x,y)=>x.start-y.start);
+  PD=keep; OUT={a:[], s:{}};
+  store.set(ckey("guest"), PD);
+  for(const id of ids){ store.del(ckey(id)); store.del(okey(id)); }   // moved, so a reset can't bring them back
 }
 async function logOut(){
   if(CUR && CUR.guest){ store.del(GUESTKEY); CUR=null; showAuth(); return; }
@@ -1157,8 +1225,10 @@ function finishLogout(keepLocal){
 /* ---------------- home ---------------- */
 function renderHome(){
   $("homeName").textContent=CUR.name; $("homeAvatar").textContent=(CUR.name[0]||"?").toUpperCase();
-  $("homeWho").textContent = CUR.guest ? "Playing as a guest" : CUR.email;
+  $("homeWho").textContent = !ACCOUNTS ? "Progress saved on this device" : CUR.guest ? "Playing as a guest" : CUR.email;
   $("logoutBtn").textContent = CUR.guest ? (CLOUD ? "Log in" : "Exit") : "Log out";
+  $("logoutBtn").classList.toggle("hidden", !ACCOUNTS);
+  for(const el of [$("homeAvatar").closest(".profile"), document.querySelector("#homeScreen .vsep")]) el.classList.toggle("hidden", !ACCOUNTS);   // no accounts: nothing to show here
   const hb=$("homeBanner");
   if(!CUR.guest && SIGNED_OUT){
     hb.classList.remove("hidden");
@@ -1167,7 +1237,7 @@ function renderHome(){
   } else hb.classList.add("hidden");
   setSync();
   const st=itemStatus(PD.attempts);
-  $("homeGreet").textContent = CUR.guest ? "Welcome, guest" : `Welcome back, ${(CUR.name||"").trim().split(/\s+/)[0]||"friend"}`;
+  $("homeGreet").textContent = !ACCOUNTS ? "Welcome" : CUR.guest ? "Welcome, guest" : `Welcome back, ${(CUR.name||"").trim().split(/\s+/)[0]||"friend"}`;
   { const all=new Set(); for(const n of LEVEL_NUMS){ const L=prepLevel(n); L.names.forEach(x=>all.add(itemKey("s",x))); L.quizLms.forEach(l=>all.add(itemKey("l",l.name))); }
     let c=0,w=0; for(const k of all){ const z=st[k]; if(z){ if(z.last==="c") c++; else w++; } }
     $("overview").innerHTML=`<div class="ov"><b>${c}<span style="font-size:14px;color:var(--faint);font-weight:600"> / ${all.size}</span></b><span>Known</span></div><div class="ov"><b style="color:${w?"var(--warn)":"inherit"}">${w}</b><span>To work on</span></div><div class="ov"><b>${PD.sessions.length}</b><span>Sessions</span></div>`; }
@@ -1314,7 +1384,7 @@ function importProfile(file){
   r.readAsText(file);
 }
 function resetHistory(){
-  modal(`<div class="mi bad">${icon("trash")}</div><h3>Reset your history?</h3><p class="note">This permanently deletes every answer and session ${CUR.guest?"saved for the guest in this browser":"in your account, on every device"}. It can't be undone. You might want to export it first.</p>
+  modal(`<div class="mi bad">${icon("trash")}</div><h3>Reset your history?</h3><p class="note">This permanently deletes every answer and session ${CUR.guest?"saved on this device":"in your account, on every device"}. It can't be undone. You might want to export it first.</p>
     <div class="mrow"><button class="btn" id="mCancel">Cancel</button><button class="btn dangerfill" id="mOk">Delete my history</button></div>`);
   $("mCancel").onclick=closeModal;
   $("mOk").onclick=async()=>{
@@ -1587,7 +1657,7 @@ function renderPanel(focus){
     p.innerHTML=`<p class="q">${q.kind==="s"?"What's the name of this street?":"What's this landmark?"}</p>
       <div id="ansForm"><input id="ansIn" class="textin" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" placeholder="Type the ${what} name" aria-label="Type the ${what} name">
       <div class="row" style="margin-top:8px"><button class="btn primary grow" type="button" id="checkBtn">Check</button><button class="btn" type="button" id="idkBtn">I don't know</button></div></div>
-      <p class="hint">${q.kind==="s"?'"St" or "Street" both work, and small typos are OK.':"Small typos are OK."}</p>`;
+      <p class="hint">${q.kind==="s"?'"St" or "Street" both work, and small typos are OK.':'Everyday names and short versions are fine.'}</p>`;
     $("checkBtn").onclick=()=>submitTyped($("ansIn").value);
     $("ansIn").addEventListener("keydown", e=>{ if(e.key==="Enter" || e.keyCode===13){ e.preventDefault(); submitTyped($("ansIn").value); } });
     $("idkBtn").onclick=()=>submitTyped("");
@@ -1985,7 +2055,7 @@ window.addEventListener("resize", ()=>{ if(map) map.invalidateSize(); });
 window.addEventListener("online", ()=>{ if(CUR && !CUR.guest) scheduleFlush(0); });
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && CUR && !CUR.guest && pending()) scheduleFlush(0); });
 // an emailed link opened in a tab that already had the game open: start over so init() handles it
-window.addEventListener("hashchange", ()=>{ if(CLOUD && /(^|[#&])(access_token|error|error_code)=/.test(location.hash)) location.reload(); });
+window.addEventListener("hashchange", ()=>{ if(ACCOUNTS && /(^|[#&])(access_token|error|error_code)=/.test(location.hash)) location.reload(); });
 // another tab logged in, out, or refreshed the sign-in
 window.addEventListener("storage", e=>{
   if(e.key!==AUTHKEY || !CUR || CUR.guest) return;
@@ -1998,6 +2068,7 @@ if("serviceWorker" in navigator && (location.protocol==="https:" || location.hos
 window.addEventListener("online", ()=>flushFeedback());
 (function init(){
   if(typeof L==="undefined"){ document.body.innerHTML='<div class="wrap"><h1>Can\'t load the map</h1><p>The map didn\'t load. Reload the page to try again.</p></div>'; return; }
+  if(!ACCOUNTS){ if(/(^|[#&])(access_token|error|error_code)=/.test(location.hash)) history.replaceState(null,"",location.pathname+location.search); playGuest(); return; }
   const link=CLOUD ? readEmailLink() : null;
   if(link && link.access_token){ useEmailLink(link); return; }
   const dead = link ? LINK_DEAD : "";

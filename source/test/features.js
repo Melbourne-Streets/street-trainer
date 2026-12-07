@@ -34,11 +34,9 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   ok(sw,'service worker active');
   await p.reload(); await p.waitForTimeout(800);
   ok(await p.evaluate(()=>!!navigator.serviceWorker.controller),'page is controlled by the service worker after reload');
-  if(mobile){
-    ok(await p.isVisible('#authInstall'),'install bar on sign-in screen (phone)');
-    await p.screenshot({path:OUT+'/install-signin.png'});
-  } else ok(!(await p.isVisible('#authInstall')),'no install bar on desktop without a browser install prompt');
-  await p.click('#guestBtn'); await p.waitForTimeout(300);
+  ok(await p.isVisible('#homeScreen') && !(await p.isVisible('#authScreen')),'opens straight to home, no sign-in screen');
+  if(!mobile) ok(!(await p.isVisible('#homeInstall')),'no install bar on desktop without a browser install prompt');
+  await p.waitForTimeout(300);
   if(mobile){
     ok(await p.isVisible('#homeInstall'),'install bar on home (phone)');
     await p.click('#homeInstall [data-install]'); await p.waitForTimeout(300);
@@ -170,7 +168,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   await p.click('#statsBtn'); await p.click('#statsBack'); await p.waitForTimeout(600);
   ok(await p.evaluate(()=>store.get('mst.fb'))===null,'feedback sent once the table exists');
   const last=fbBodies[fbBodies.length-1];
-  ok(last && last.body.message==='Love it. Please add Docklands!' && last.body.name==='Guest' && last.body.email==='' && /home/.test(last.body.place) && !('user_id' in last.body),'feedback row fields: '+JSON.stringify(last&&last.body).slice(0,160));
+  ok(last && last.body.message==='Love it. Please add Docklands!' && last.body.name==='Player' && last.body.email==='' && /home/.test(last.body.place) && !('user_id' in last.body),'feedback row fields: '+JSON.stringify(last&&last.body).slice(0,160));
   ok(fbBodies.length===2,'no duplicate sends ('+fbBodies.length+' requests)');
   await p.click('#fbBtn'); await p.fill('#fbText','second'); await p.click('#mOk'); await p.waitForTimeout(500);
   ok(/has been sent/.test(await p.textContent('#toast')),'feedback sent straight away');

@@ -1,6 +1,6 @@
 // Sign-up refuses government emails (.gov, .gov.au and subdomains). usage: node test/gov.js [mobile]
 const { chromium, devices } = require('playwright');
-(async()=>{ const b=await chromium.launch(); const ctx=await b.newContext(process.argv[2]==='mobile'?{...devices['iPhone 13']}:{}); const sent=[];
+(async()=>{ const b=await chromium.launch(); const ctx=await b.newContext(process.argv[2]==='mobile'?{...devices['iPhone 13']}:{}); const sent=[]; await ctx.addInitScript(()=>{ try{ localStorage.setItem('mst.accounts','1'); }catch(e){} });
  await ctx.route(/supabase\.co/, r=>{ sent.push(r.request().url()); r.fulfill({status:200,contentType:'application/json',body:'{}'}); });
  const p=await ctx.newPage(); await p.goto('file://'+require('path').resolve(__dirname,'../../index.html')); await p.waitForTimeout(600);
  await p.click('#tabSignup');

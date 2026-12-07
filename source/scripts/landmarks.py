@@ -73,7 +73,8 @@ L=[
 ]
 NOT12={'Crown Casino','Melbourne Museum','Fire Station No. 3 (Carlton)'}
 YES12={'Queen Victoria Market','Southern Cross Station','Flinders Street Station','Parliament House','Melbourne West Police Station','Fire Station No. 2 (Spencer St)','Melbourne Assessment Prison','Flagstaff Gardens'}
-DROP={'Melbourne Custody Centre','Melbourne Assessment Prison','AFP Southern Command'}
+DROP={'Melbourne Custody Centre','Melbourne Assessment Prison','AFP Southern Command',
+      'GPO','Old Treasury Building','Commonwealth Law Courts'}  # 2026-12-07: too vague / not known to most people
 out=[]
 for n,la,lo,al,cat in L:
   if n in DROP: continue

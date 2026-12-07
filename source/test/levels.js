@@ -10,16 +10,16 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   const p=await ctx.newPage(); const errs=[];
   p.on('pageerror',e=>errs.push(e.message));
   await p.goto(FILE); await p.waitForTimeout(600);
-  await p.click('#guestBtn');
+  ok(await p.isVisible('#homeScreen') && !(await p.isVisible('#logoutBtn')),'opens straight to the home screen, no log-in');
   ok((await p.$$('#levelCards .lvl')).length===2,'home shows 2 levels');
   ok(!(await p.$('[data-play="3"]')),'no level 3 button');
   const info=await p.evaluate(()=>[1,2].map(n=>{const L=prepLevel(n); return {s:L.names.length,l:L.quizLms.length};}));
-  ok(info[0].s===18 && info[0].l===29,'level 1: 18 streets + 29 landmarks ('+JSON.stringify(info[0])+')');
-  ok(info[1].s===691 && info[1].l===56,'level 2: 691 streets + 56 landmarks ('+JSON.stringify(info[1])+')');
+  ok(info[0].s===18 && info[0].l===26,'level 1: 18 streets + 26 landmarks ('+JSON.stringify(info[0])+')');
+  ok(info[1].s===691 && info[1].l===53,'level 2: 691 streets + 53 landmarks ('+JSON.stringify(info[1])+')');
   ok(await p.evaluate(()=>{ const a=new Set(prepLevel(2).names); return prepLevel(1).names.every(n=>a.has(n)); }),'level 2 includes every level 1 street');
   // level 1 free play: landmark buttons, landmark question
   await p.click('[data-play="1"][data-mode="free"]'); await p.waitForTimeout(1200);
-  ok((await p.$$('.lm-btn')).length===29,'level 1 shows 29 landmark buttons');
+  ok((await p.$$('.lm-btn')).length===26,'level 1 shows 26 landmark buttons');
   await p.evaluate(()=>{ const l=G.L.quizLms.find(x=>x.name==='Flinders Street Station'); map.setView([l.lat,l.lon],17,{animate:false}); });
   await p.waitForTimeout(300);
   const box=await p.evaluate(()=>{ const r=G.lmMarkers['Flinders Street Station'].getElement().getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; });
@@ -43,7 +43,7 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   await p.click('#endBtn'); await p.waitForTimeout(200);
   // level 2 combined
   await p.click('[data-play="2"][data-mode="free"]'); await p.waitForTimeout(1500);
-  ok((await p.$$('.lm-btn')).length===56,'level 2 shows all 56 landmark buttons');
+  ok((await p.$$('.lm-btn')).length===53,'level 2 shows all 53 landmark buttons');
   await p.click('#endBtn'); await p.waitForTimeout(200);
   // old history: a level 3 session and level 3 answers
   await p.evaluate(()=>{ const t=Date.now()-86400000;

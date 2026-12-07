@@ -47,7 +47,7 @@ function linkHash(type,u,ttl){ const s=sess(u,ttl); return `#access_token=${s.ac
   const b=await chromium.launch();
   const opts=mobile?{...devices['iPhone 13']}:{viewport:{width:1280,height:800}};
   const errs=[];
-  async function fresh(){ const ctx=await b.newContext(opts); await ctx.route(/\/(auth|rest)\/v1\//,fake);
+  async function fresh(){ const ctx=await b.newContext(opts); await ctx.addInitScript(()=>{ try{ localStorage.setItem('mst.accounts','1'); }catch(e){} }); await ctx.route(/\/(auth|rest)\/v1\//,fake);
     // SITE_DIR=<repo folder>: serve the site from disk at the SITE address (no local web server needed)
     if(process.env.SITE_DIR) await ctx.route(u=>u.href.startsWith(SITE), r=>{ const fs=require('fs'), path=require('path'); let f=new URL(r.request().url()).pathname.slice(new URL(SITE).pathname.length)||'index.html'; const fp=path.join(process.env.SITE_DIR,f);
       if(!fs.existsSync(fp)) return r.fulfill({status:404,body:''}); r.fulfill({status:200, body:fs.readFileSync(fp), contentType:{'.html':'text/html','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'}[path.extname(fp)]||'application/octet-stream'}); });

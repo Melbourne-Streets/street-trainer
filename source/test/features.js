@@ -132,6 +132,31 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   await p.screenshot({path:OUT+'/quick-l2.png'});
   await p.click('#endBtn'); await p.waitForTimeout(200);
 
+  // ---- satellite view ----
+  let satReq=0;
+  await ctx.route(/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\//, r=>{ satReq++; r.fulfill({status:200, contentType:'image/jpeg', body:fs.readFileSync('/tmp/work/sat.jpg')}); });
+  await p.click('[data-play="1"][data-mode="free"]'); await p.waitForTimeout(1200);
+  ok(await p.isVisible('.viewsw [data-v="sat"]'),'Map / Satellite switch on the map');
+  ok(await p.evaluate(()=>$('mapScreen').querySelector('.viewsw [data-v="map"]').classList.contains('on')),'starts on Map');
+  await p.click('.viewsw [data-v="sat"]'); await p.waitForTimeout(1200);
+  ok(await p.evaluate(()=>map.hasLayer(SATL) && Object.values(BASEL).every(l=>!map.hasLayer(l))),'satellite photos replace the drawn map');
+  ok(satReq>0,'satellite tiles requested ('+satReq+')');
+  ok(await p.evaluate(()=>!document.querySelector('img.leaflet-tile[src*="Reference"]') && [...document.querySelectorAll('img.leaflet-tile')].every(i=>/World_Imagery/.test(i.src))),'no street-label layer loaded');
+  ok(/Esri/.test(await p.textContent('.leaflet-control-attribution')),'Esri credit shown');
+  await p.click('#scC').catch(()=>{});
+  await p.evaluate(()=>{ const s=G.L.byName['Collins Street'][0]; ask({kind:'s', key:s.name, si:s.i}); });
+  await p.waitForTimeout(300);
+  await p.screenshot({path:OUT+'/satellite-free.png'});
+  await p.click('#idkBtn').catch(()=>{}); await p.click('#idkBtn').catch(()=>{}); await p.waitForTimeout(200);
+  await p.click('#endBtn'); await p.waitForTimeout(200); if(await p.isVisible('#mDone')) await p.click('#mDone');
+  await p.reload(); await p.waitForTimeout(800);
+  await p.click('#quickGo'); await p.waitForTimeout(1500);
+  ok(await p.evaluate(()=>map.hasLayer(SATL)),'satellite choice remembered after reload');
+  await p.screenshot({path:OUT+'/satellite-quick.png'});
+  await p.click('.viewsw [data-v="map"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(()=>!map.hasLayer(SATL) && Object.values(BASEL).every(l=>map.hasLayer(l))),'back to the drawn map');
+  await p.click('#endBtn'); await p.waitForTimeout(200); if(await p.isVisible('#mDone')) await p.click('#mDone');
+
   // ---- feedback ----
   ok(await p.isVisible('#fbBtn'),'feedback button on home');
   await p.click('#fbBtn'); await p.waitForTimeout(200);

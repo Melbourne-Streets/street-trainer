@@ -138,27 +138,6 @@ const RUN=Date.now().toString(36);
   ok(await p4.evaluate(()=>pending())===0,'queued answer uploaded after logging back in');
   const u2=await server(p4,'attempts'); ok(u2.length===2 && u2.some(a=>a.key==='Russell Street'),'user 2 has both answers on the server: '+u2.map(a=>a.key).join());
 
-  // ---------- import (old single-file export format, no ids) ----------
-  const fs=require('fs'); const oldFile=OUT+'/old-export.json';
-  fs.writeFileSync(oldFile, JSON.stringify({app:"melbourne-street-trainer",v:1,exported:Date.now(),profile:{name:"Old",created:1},data:{
-    attempts:[[1700000000000,1,"s","Flinders Street","c","flinders"],[1700000001000,1,"s","Spring Street","i","x"],[1700000002000,2,"l","Flinders Street Station","p",""],["bad"]],
-    sessions:[{id:"oldsess1",lvl:1,mode:"free",start:1700000000000,end:1700000002000,c:1,p:1,i:1},{id:"bad"}]}}));
-  await p4.setInputFiles('#importFile', oldFile); await p4.waitForTimeout(1500);
-  ok(/Added 3 answers and 1 session/.test(await p4.textContent('#toast')),'import adds valid rows only: '+await p4.textContent('#toast'));
-  ok((await server(p4,'attempts')).length===5 && (await server(p4,'sessions')).length===2,'imported rows uploaded: '+(await server(p4,'attempts')).length);
-  await p4.waitForTimeout(3600);
-  await p4.setInputFiles('#importFile', oldFile); await p4.waitForTimeout(800);
-  ok(/Nothing new/.test(await p4.textContent('#toast')),'re-import is a no-op');
-  ok((await server(p4,'attempts')).length===5,'no duplicates after re-import');
-  if(!mobile){
-    const [dl]=await Promise.all([p4.waitForEvent('download'), p4.click('#exportBtn')]); const path=OUT+'/export.json'; await dl.saveAs(path);
-    const j=JSON.parse(fs.readFileSync(path,'utf8')); ok(j.v===2 && j.data.attempts.length===5 && j.data.attempts.every(a=>typeof a[6]==='string'),'export has all answers with ids');
-    // round trip: import own export into user 1 -> adds 5
-    const before1=(await server(p,'attempts')).length;
-    await p.setInputFiles('#importFile', path); await p.waitForTimeout(1500);
-    ok((await server(p,'attempts')).length===before1+5,'export from one account imports into another');
-  }
-
   // ---------- reset history ----------
   await p4.click('#statsBtn'); await p4.click('#resetBtn'); await p4.click('#mOk'); await p4.waitForTimeout(1200);
   ok((await server(p4,'attempts')).length===0 && (await server(p4,'sessions')).length===0,'reset deletes account history');

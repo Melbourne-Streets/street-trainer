@@ -15,7 +15,7 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   ok(!(await p.$('[data-play="3"]')),'no level 3 button');
   const info=await p.evaluate(()=>[1,2].map(n=>{const L=prepLevel(n); return {s:L.names.length,l:L.quizLms.length};}));
   ok(info[0].s===18 && info[0].l===26,'level 1: 18 streets + 26 landmarks ('+JSON.stringify(info[0])+')');
-  ok(info[1].s===691 && info[1].l===53,'level 2: 691 streets + 53 landmarks ('+JSON.stringify(info[1])+')');
+  ok(info[1].s===257 && info[1].l===26,'advanced: 257 streets (grid + laneways) + 26 landmarks ('+JSON.stringify(info[1])+')');
   ok(await p.evaluate(()=>{ const a=new Set(prepLevel(2).names); return prepLevel(1).names.every(n=>a.has(n)); }),'level 2 includes every level 1 street');
   // level 1 free play: landmark buttons, landmark question
   await p.click('[data-play="1"][data-mode="free"]'); await p.waitForTimeout(1200);
@@ -46,24 +46,24 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   await p.click('#endBtn'); await p.waitForTimeout(200);
   // level 2 combined
   await p.click('[data-play="2"][data-mode="free"]'); await p.waitForTimeout(1500);
-  ok((await p.$$('.lm-btn')).length===53,'level 2 shows all 53 landmark buttons');
+  ok((await p.$$('.lm-btn')).length===26,'advanced shows 26 landmark buttons');
   await p.click('#endBtn'); await p.waitForTimeout(200);
   // old history: a level 3 session and level 3 answers
   await p.evaluate(()=>{ const t=Date.now()-86400000;
-    PD.attempts.push(normAttempt([t,3,'s','Degraves Street','c','degraves'])); PD.attempts.push(normAttempt([t+1,3,'l','Southbank Police Station','i','']));
+    PD.attempts.push(normAttempt([t,3,'s','Degraves Street','c','degraves'])); PD.attempts.push(normAttempt([t+1,3,'l','Melbourne East Police Station','i','']));
     PD.sessions.push({id:'old3',lvl:3,mode:'free',start:t,end:t+60000,c:1,p:0,i:1}); PD.attempts.sort((a,b)=>a[0]-b[0]); PD.sessions.sort((a,b)=>a.start-b.start); saveLocal(); renderHome(); });
   await p.reload(); await p.waitForTimeout(700);
   ok(await p.isVisible('#homeScreen'),'reload keeps guest');
   await p.click('#statsBtn'); await p.click('[data-t="2"]'); await p.waitForTimeout(200);
   const rows=await p.$$eval('#statsBody tbody tr',r=>r.map(x=>x.textContent));
   ok(rows.some(r=>r.includes('Degraves Street')&&r.includes('Correct')),'old level 3 street answer counts in Level 2');
-  ok(rows.some(r=>r.includes('Southbank Police Station')&&r.includes('Incorrect')),'old level 3 landmark answer counts in Level 2');
+  ok(rows.some(r=>r.includes('Melbourne East Police Station')&&r.includes('Incorrect')),'old level 3 landmark answer counts in Level 2');
   await p.click('[data-t="h"]'); await p.waitForTimeout(200);
   const lv=await p.$$eval('#statsBody tbody tr td:nth-child(2)',t=>t.map(x=>x.textContent));
   ok(!lv.includes('3') && lv.includes('Advanced'),'sessions table shows old level 3 as Advanced: '+lv.join(','));
   await p.click('#statsBack');
   await p.click('[data-play="2"][data-mode="landmarks"]'); await p.waitForTimeout(1500);
-  ok(await p.evaluate(()=>G.q.key)==='Southbank Police Station','advanced landmark practice starts with the old level 3 miss');
+  ok(await p.evaluate(()=>G.q.key)==='Melbourne East Police Station','advanced landmark practice starts with the old level 3 miss');
   // Find the street (Advanced): tap where a laneway is, scored by distance
   await p.click('#endBtn'); await p.waitForTimeout(300); if(await p.isVisible('#mDone')) await p.click('#mDone');
   ok(!(await p.$('#quickCard')),'no Quick test banner at the top');

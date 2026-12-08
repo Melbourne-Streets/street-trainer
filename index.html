@@ -522,7 +522,7 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-target"/></svg></span><div><b>Practice</b><p>Streets or Landmarks: the game picks for you, starting with ones you got wrong, then ones you haven't tried.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Quick test</b><p>10 questions, about a minute. You're shown a street name: tap the numbered street on the map that it belongs to.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-hash"/></svg></span><div><b>Street numbers</b><p>Beginner: you're given an address like 450 Collins Street. Tap roughly where it is. Same block = correct, one block off = needs practice.</p></div></div>
-      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-map"/></svg></span><div><b>Find the street</b><p>Advanced: you're given a laneway or street name. Zoom in and tap where it is. On it = correct, within 200 m = needs practice.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-map"/></svg></span><div><b>Find the street</b><p>Advanced: you're given a laneway name. Zoom in and tap where it is. On it = correct, within 200 m = needs practice.</p></div></div>
     </div>
     <div class="keyrow"><span><span class="chip ok">Correct</span> typed right first time</span><span><span class="chip warn">Needs practice</span> right after a hint or on multiple choice</span><span><span class="chip bad">Incorrect</span> wrong every time</span></div>
     <div class="sectitle">Your history</div>
@@ -584,11 +584,11 @@ const NUMBERS = {"Flinders Street": {"pts": [[-37.815252, 144.974903], [-37.8159
 const CATS = {emergency:"Emergency services", court:"Courts", health:"Hospitals", transport:"Train stations", shop:"Shopping & dining", park:"Parks & gardens", civic:"Key sites"};
 const EW_STREETS = ["Flinders Street","Flinders Lane","Collins Street","Little Collins Street","Bourke Street","Little Bourke Street","Lonsdale Street","Little Lonsdale Street","La Trobe Street"];
 
-// src = which street/landmark set from the data to use. Level 2 is the old Levels 2 and 3 combined
-// (old Level 3 already held every Level 2 street and landmark). Old history saved as level 3 shows as Level 2.
+// src = which street/landmark set from the data to use. Advanced (2) is the grid and its laneways (data set 2); the 1 km ring
+// (data set 3) was dropped in Dec 2026 as too big. Old history saved as level 3 shows as Advanced.
 const LEVELS = {
   1:{title:"Beginner · Main grid", name:"Beginner", area:"Main grid", desc:"The 18 main streets of the Hoddle Grid, plus the key landmarks. Landmarks are blank buttons you have to name.", minZoom:14, src:1},
-  2:{title:"Advanced · Laneways + 1 km out", name:"Advanced", area:"Laneways + 1 km out", desc:"Every named street and laneway in the grid and within 1 km of it, plus every landmark.", minZoom:13, src:3}
+  2:{title:"Advanced · Grid + laneways", name:"Advanced", area:"Grid + laneways", desc:"The main grid plus every named laneway, alley and arcade inside it, and the key landmarks.", minZoom:14, src:2}
 };
 const LEVEL_NUMS=[1,2];
 const shownLevel = lvl => lvl===3 ? 2 : lvl;
@@ -890,6 +890,10 @@ function buildVariants(items){
 }
 /* Returns true if the typed answer should be accepted for targetKey. */
 function checkAnswer(typed, targetKey, variantList){
+  // a number typed must be right: "fire station 1" isn't Fire Station No. 2, even with no Fire Station 1 in the game
+  const target0=variantList.find(v=>v.key===targetKey);
+  const nums=wordsOf(typed).filter(w=>/^\d+$/.test(w));
+  if(nums.length && target0 && !nums.every(d=>target0.vars.some(x=>x.split(/[^a-z0-9]+/).includes(d)) || (target0.words||[]).some(nw=>nw.includes(d)))) return false;
   if(strictCheck(typed, targetKey, variantList)) return true;
   const target=variantList.find(v=>v.key===targetKey);
   return !!target && target.kind==="l" && looseLandmark(typed, target, variantList);
@@ -1482,7 +1486,6 @@ function startGame(n, mode){
   const b=L.latLngBounds(L0.bounds);
   map.setMaxBounds(null);   // free dragging, no snapping back
   map.invalidateSize();
-  if(n===2) L.polygon(AREA3,{renderer, interactive:false, color:"#6b7a90", weight:1.5, dashArray:"6 6", fill:false}).addTo(G.group);
   for(const s of L0.streets){
     const pl=L.polyline(s.lines,{renderer, interactive:false, ...baseStyle(s)}).addTo(G.group);
     G.lines[s.i]=pl;

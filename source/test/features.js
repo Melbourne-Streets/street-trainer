@@ -62,8 +62,8 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   siteUp=true;
 
   // ---- quick test ----
-  ok(await p.isVisible('#quickCard #quickGo'),'quick test card on home');
-  await p.click('#quickGo'); await p.waitForTimeout(1500);
+  ok(!(await p.$('#quickCard')) && await p.isVisible('[data-play="1"][data-mode="quick"]'),'quick test is a button on each level, no banner');
+  await p.click('[data-play="1"][data-mode="quick"]'); await p.waitForTimeout(1500);
   ok(await p.evaluate(()=>G.mode==='quick' && G.n===1 && G.quick.list.length===10 && new Set(G.quick.list).size===10),'quick test: 10 different level 1 streets');
   ok((await p.$$('.qk-pin')).length===4 && (await p.$$('.qk-opts .btn')).length===4,'4 numbered streets on the map and 4 buttons');
   ok(await p.evaluate(()=>new Set(G.q.opts.map(o=>o.name)).size===4 && G.q.opts[G.q.answer].name===G.q.key),'4 different streets, one is the answer');
@@ -148,7 +148,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   await p.click('#idkBtn').catch(()=>{}); await p.click('#idkBtn').catch(()=>{}); await p.waitForTimeout(200);
   await p.click('#endBtn'); await p.waitForTimeout(200); if(await p.isVisible('#mDone')) await p.click('#mDone');
   await p.reload(); await p.waitForTimeout(800);
-  await p.click('#quickGo'); await p.waitForTimeout(1500);
+  await p.click('[data-play="1"][data-mode="quick"]'); await p.waitForTimeout(1500);
   ok(await p.evaluate(()=>map.hasLayer(SATL)),'satellite choice remembered after reload');
   await p.screenshot({path:OUT+'/satellite-quick.png'});
   await p.click('.viewsw [data-v="map"]'); await p.waitForTimeout(300);

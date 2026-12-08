@@ -172,6 +172,7 @@ td{font-variant-numeric:tabular-nums}
 .lvl .actions{margin-top:auto;padding-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .lvl .actions .btn{width:100%}
 .lvl .actions .btn.wide{grid-column:1/-1}
+.lvl .actions .acthead{grid-column:1/-1;margin:8px 0 -2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--faint)}
 .lvl .numline{margin:10px 0 0;font-size:12.5px;color:var(--muted);background:var(--bg);border-radius:10px;padding:8px 10px}
 .howgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .how{margin:0;display:flex;gap:14px;align-items:flex-start}
@@ -513,15 +514,15 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
       </div>
       <div class="overview" id="overview"></div>
     </div>
-    <div class="card quickcard" id="quickCard"></div>
     <div class="sectitle">Choose a level</div>
     <div id="levelCards"></div>
     <div class="sectitle">How it works</div>
     <div class="howgrid">
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-play"/></svg></span><div><b>Free play</b><p>Tap any street or landmark button and type its name. Get it wrong and you'll get a hint, then 4 options.</p></div></div>
-      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-target"/></svg></span><div><b>Practice</b><p>The game picks for you, starting with streets you got wrong, then ones you haven't tried.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-target"/></svg></span><div><b>Practice</b><p>Streets or Landmarks: the game picks for you, starting with ones you got wrong, then ones you haven't tried.</p></div></div>
       <div class="card how"><span class="hi"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>Quick test</b><p>10 questions, about a minute. You're shown a street name: tap the numbered street on the map that it belongs to.</p></div></div>
-      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-hash"/></svg></span><div><b>Street numbers</b><p>Level 1: you're given an address like 450 Collins Street. Tap roughly where it is. Same block = correct, one block off = needs practice.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-hash"/></svg></span><div><b>Street numbers</b><p>Beginner: you're given an address like 450 Collins Street. Tap roughly where it is. Same block = correct, one block off = needs practice.</p></div></div>
+      <div class="card how"><span class="hi"><svg class="ic"><use href="#i-map"/></svg></span><div><b>Find the street</b><p>Advanced: you're given a laneway or street name. Zoom in and tap where it is. On it = correct, within 200 m = needs practice.</p></div></div>
     </div>
     <div class="keyrow"><span><span class="chip ok">Correct</span> typed right first time</span><span><span class="chip warn">Needs practice</span> right after a hint or on multiple choice</span><span><span class="chip bad">Incorrect</span> wrong every time</span></div>
     <div class="sectitle">Your history</div>
@@ -586,15 +587,16 @@ const EW_STREETS = ["Flinders Street","Flinders Lane","Collins Street","Little C
 // src = which street/landmark set from the data to use. Level 2 is the old Levels 2 and 3 combined
 // (old Level 3 already held every Level 2 street and landmark). Old history saved as level 3 shows as Level 2.
 const LEVELS = {
-  1:{title:"Level 1 · Main grid", desc:"The 18 main streets of the Hoddle Grid, plus the key landmarks. Landmarks are blank buttons you have to name.", minZoom:14, src:1},
-  2:{title:"Level 2 · Laneways + 1 km out", desc:"Every named street and laneway in the grid and within 1 km of it, plus every landmark.", minZoom:13, src:3}
+  1:{title:"Beginner · Main grid", name:"Beginner", area:"Main grid", desc:"The 18 main streets of the Hoddle Grid, plus the key landmarks. Landmarks are blank buttons you have to name.", minZoom:14, src:1},
+  2:{title:"Advanced · Laneways + 1 km out", name:"Advanced", area:"Laneways + 1 km out", desc:"Every named street and laneway in the grid and within 1 km of it, plus every landmark.", minZoom:13, src:3}
 };
 const LEVEL_NUMS=[1,2];
 const shownLevel = lvl => lvl===3 ? 2 : lvl;
+const levelName = lvl => LEVELS[shownLevel(lvl)].name;
 const COL = {c:"#16a34a", p:"#f59e0b", i:"#dc2626", base:"#7d8799", sel:"#2563eb", hover:"#60a5fa"};
 const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
 const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
-const MODE_LABEL = {free:"Free play", practice:"Practice", numbers:"Street numbers", quick:"Quick test"};
+const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", quick:"Quick test"};
 const QUICK_N = 10;   // questions in a quick test
 
 /* ---------------- storage ---------------- */
@@ -628,8 +630,8 @@ let OUT={a:[], s:{}};
 let SIGNED_OUT=false;   // the account's sign-in ran out while this person was playing
 const SYNC={state:"idle", msg:""};
 
-function validAttempt(a){ return Array.isArray(a) && typeof a[0]==="number" && isFinite(a[0]) && [1,2,3].includes(a[1]) && ["s","l","n"].includes(a[2]) && typeof a[3]==="string" && a[3].length>0 && a[3].length<=200 && ["c","p","i"].includes(a[4]); }
-function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","numbers","quick"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
+function validAttempt(a){ return Array.isArray(a) && typeof a[0]==="number" && isFinite(a[0]) && [1,2,3].includes(a[1]) && ["s","l","n","f"].includes(a[2]) && typeof a[3]==="string" && a[3].length>0 && a[3].length<=200 && ["c","p","i"].includes(a[4]); }
+function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","landmarks","numbers","find","quick"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
 function cidOf(a){ return typeof a[6]==="string" && a[6] ? a[6] : "h"+hashStr(a.slice(0,6).join("|")); }
 function normAttempt(a){ return [a[0], a[1], a[2], a[3], a[4], String(a[5]==null?"":a[5]).slice(0,200), cidOf(a)]; }
 function loadLocal(id){
@@ -721,7 +723,7 @@ async function postRows(table, rows, prefer){
   const q = table==="attempts" ? "attempts?on_conflict=user_id,cid" : "sessions?on_conflict=user_id,id";
   try{ await rest(q,{method:"POST", body:rows, headers:{Prefer:prefer+",return=minimal"}}); return rows; }
   catch(e){
-    if(isBadRow(e) && rows.length===1 && table==="sessions" && rows[0].mode==="quick"){
+    if(isBadRow(e) && rows.length===1 && table==="sessions" && rows[0].mode!=="practice" && !["free","numbers"].includes(rows[0].mode)){
       // a database set up before quick tests existed refuses the new mode: keep the score, filed as practice
       return postRows(table, [Object.assign({}, rows[0], {mode:"practice"})], prefer);
     }
@@ -1241,20 +1243,20 @@ function renderHome(){
     const s=levelSummary(n,st); const pct=x=>(100*x/s.total).toFixed(2)+"%";
     const L=prepLevel(n);
     const known=s.total?Math.round(100*s.c/s.total):0, C=2*Math.PI*23;
-    const [kick,ttl]=LEVELS[n].title.split(" · ");
+    const kick=LEVELS[n].area, ttl=LEVELS[n].name;
     const counts = `<span>${L.names.length} streets</span><span>${L.quizLms.length} landmarks</span>`;
     return `<div class="card lvl lv${n}"><div class="lvl-head"><span class="lvl-badge">${icon(LVICON[n])}</span><div style="min-width:0"><div class="lvl-kicker">${esc(kick)}</div><h3>${esc(ttl||kick)}</h3></div>
       <div class="ringwrap" title="${known}% known"><svg viewBox="0 0 54 54" aria-hidden="true"><circle class="bg" cx="27" cy="27" r="23" fill="none" stroke-width="5"/><circle class="fg" cx="27" cy="27" r="23" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-known/100)).toFixed(2)}" ${known?"":'style="display:none"'}/></svg><b>${known}%</b></div></div>
       <p class="desc">${LEVELS[n].desc}</p><div class="counts">${counts}</div>
       <div class="bar" aria-hidden="true"><span style="width:${pct(s.c)};background:var(--ok-line)"></span><span style="width:${pct(s.p)};background:var(--warn-line)"></span><span style="width:${pct(s.i)};background:var(--bad-line)"></span></div>
       <div class="legend"><span><i class="dot c-ok"></i><b>${s.c}</b> correct</span><span><i class="dot c-warn"></i><b>${s.p}</b> needs practice</span><span><i class="dot c-bad"></i><b>${s.i}</b> incorrect</span><span><i class="dot c-none"></i><b>${s.none}</b> not tried</span></div>
-      ${n===1?numbersLine(st):""}
-      <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Practice</button><button class="btn${n===1?"":" wide"}" data-play="${n}" data-mode="quick">${icon("zap")}Quick test</button>${n===1?`<button class="btn" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button>`:""}</div></div>`;
+      ${n===1?numbersLine(st):findLine(st)}
+      <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="quick">${icon("zap")}Quick test</button>
+        <div class="acthead">Practice</div>
+        <button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Streets</button><button class="btn" data-play="${n}" data-mode="landmarks">${icon("pin")}Landmarks</button>
+        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
   }).join("");
   $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
-  const ql=quickLevel();
-  $("quickCard").innerHTML=`<span class="qi">${icon("zap")}</span><div class="txt"><b>Quick test</b><span>${QUICK_N} questions, about a minute. See a street name, tap the right street. ${ql===1?"Main grid streets.":"Laneways and streets 1 km out."}</span></div><button class="btn primary" id="quickGo">${icon("play")}Start</button>`;
-  $("quickGo").onclick=()=>startGame(ql,"quick");
   $("fbBtn").classList.toggle("hidden", !CLOUD);
   renderInstall(); flushFeedback();
 }
@@ -1375,18 +1377,18 @@ let statsTab=1;
 function renderStats(){
   const pd=PD; const st=itemStatus(pd.attempts);
   if(!LEVELS[statsTab] && statsTab!=="h") statsTab=1;
-  $("statsTabs").innerHTML=LEVEL_NUMS.map(n=>`<button class="tab ${statsTab===n?"on":""}" data-t="${n}">Level ${n}</button>`).join("")+`<button class="tab ${statsTab==="h"?"on":""}" data-t="h">Sessions</button>`;
+  $("statsTabs").innerHTML=LEVEL_NUMS.map(n=>`<button class="tab ${statsTab===n?"on":""}" data-t="${n}">${LEVELS[n].name}</button>`).join("")+`<button class="tab ${statsTab==="h"?"on":""}" data-t="h">Sessions</button>`;
   $("statsTabs").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ statsTab = b.dataset.t==="h" ? "h" : +b.dataset.t; renderStats(); });
   if(statsTab==="h"){
     const ss=pd.sessions.slice().reverse();
     $("statsBody").innerHTML = ss.length ? `<div class="card tablecard"><table><thead><tr><th>When</th><th>Level</th><th class="hide-sm">Mode</th><th>Result</th><th class="hide-sm">Time</th></tr></thead><tbody>${
-      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${shownLevel(s.lvl)}</td><td class="hide-sm">${MODE_LABEL[s.mode]||"Free play"}</td>
+      ss.map(s=>`<tr><td>${fmtDate(s.start)}</td><td>${levelName(s.lvl)}</td><td class="hide-sm">${MODE_LABEL[s.mode]||"Free play"}</td>
         <td><span class="chip ok">${s.c}</span> <span class="chip warn">${s.p}</span> <span class="chip bad">${s.i}</span></td><td class="hide-sm">${fmtDur(s.end-s.start)}</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">No sessions yet. Play a level and it will show up here.</p></div>';
     return;
   }
   const n=statsTab, L=prepLevel(n), s=levelSummary(n,st);
-  const rows=L.names.map(x=>({kind:"s",key:x})).concat(L.quizLms.map(l=>({kind:"l",key:l.name}))).concat(n===1?Object.keys(NUMBERS).map(x=>({kind:"n",key:x})):[]).map(r=>{ const z=st[itemKey(r.kind,r.key)]; return Object.assign(r,{z}); });
+  const rows=L.names.map(x=>({kind:"s",key:x})).concat(L.quizLms.map(l=>({kind:"l",key:l.name}))).concat(n===1?Object.keys(NUMBERS).map(x=>({kind:"n",key:x})):findNames().map(x=>({kind:"f",key:x}))).map(r=>{ const z=st[itemKey(r.kind,r.key)]; return Object.assign(r,{z}); });
   const order={i:0,p:1,c:3}; rows.sort((a,b)=>{ const oa=a.z?order[a.z.last]:2, ob=b.z?order[b.z.last]:2; return oa-ob || a.key.localeCompare(b.key); });
   const tried=rows.filter(r=>r.z);
   $("statsBody").innerHTML = `<div class="card"><div class="stats3">
@@ -1396,7 +1398,7 @@ function renderStats(){
       <div class="stat"><b>${s.none}</b><span>Not tried</span></div></div>
       <p class="note statsintro">Status is your most recent answer for each street or landmark. Streets are shared between levels, so Collins Street counts wherever you answer it.</p></div>
     ${tried.length ? `<div class="card tablecard"><table><thead><tr><th>Name</th><th>Latest</th><th>Tries</th><th class="hide-sm">Typed right</th></tr></thead><tbody>${
-      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
+      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">Nothing answered in this level yet.</p></div>'}`;
 }
 
@@ -1472,8 +1474,9 @@ function startGame(n, mode){
   G={n, mode, L:L0, renderer, group:L.layerGroup().addTo(map), overlay:L.layerGroup().addTo(map), lmGroup:L.layerGroup().addTo(map),
      lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
      sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
-  $("mapTitle").textContent=LEVELS[n].title;
-  $("mapSub").textContent = mode==="quick" ? "Quick test: tap the street with that name" : mode==="numbers" ? "Street numbers: tap where the address is" : mode==="practice" ? "Practice: name the highlighted street or landmark" : "Free play: tap a street or a landmark button";
+  $("mapTitle").textContent=`${LEVELS[n].name} · ${LEVELS[n].area}`;
+  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map",
+    practice:"Street practice: name the highlighted street", landmarks:"Landmark practice: name the highlighted landmark"}[mode] || "Free play: tap a street or a landmark button";
   updateScore();
   map.setMinZoom(LEVELS[n].minZoom);
   const b=L.latLngBounds(L0.bounds);
@@ -1485,7 +1488,7 @@ function startGame(n, mode){
     G.lines[s.i]=pl;
   }
   for(const l of L0.lms){
-    if(mode==="numbers" || mode==="quick") break;   // no landmark buttons in the way of taps
+    if(mode==="numbers" || mode==="quick" || mode==="find" || mode==="practice") break;   // no landmark buttons in the way of taps
     const icon=L.divIcon({className:"", html:`<div class="lm-btn cat-${l.cat}" role="button" aria-label="${esc(CATS[l.cat])} landmark">?</div>`, iconSize:[28,28], iconAnchor:[14,14]});
     const m=L.marker([l.lat,l.lon],{icon, interactive:true, keyboard:false, riseOnHover:true}).addTo(G.lmGroup);
     m.on("click", e=>{ L.DomEvent.stopPropagation(e); onLandmarkTap(l); });
@@ -1494,7 +1497,7 @@ function startGame(n, mode){
   map.fitBounds(n===2? b : L.latLngBounds(GRID).pad(0.05), {animate:false});
   restyleAll();
   $("panel").classList.add("hidden");
-  if(mode==="practice") nextPractice(); else if(mode==="numbers") nextNumber(); else if(mode==="quick"){ G.quick={list:pickQuickList(L0, G.st), i:0}; nextQuick(); } else hint();
+  if(mode==="practice" || mode==="landmarks") nextPractice(); else if(mode==="find") nextFind(); else if(mode==="numbers") nextNumber(); else if(mode==="quick"){ G.quick={list:pickQuickList(L0, G.st), i:0}; nextQuick(); } else hint();
 }
 function hint(){
   const p=$("panel");
@@ -1523,14 +1526,16 @@ function drawOverlay(){
     L.polyline(s.lines,{renderer:G.renderer, interactive:false, color:COL.hover, weight:w, opacity:0.55}).addTo(G.overlay);
   }
   if(G.q && G.q.kind==="qk") drawQuick(w);
-  if(G.q && (G.q.kind==="s" || G.q.kind==="n")){
+  if(G.q && G.q.kind==="f" && !G.q.done) return;   // nothing on the map gives the answer away
+  if(G.q && (G.q.kind==="s" || G.q.kind==="n" || G.q.kind==="f")){
     const segs = G.q.kind==="s" ? [G.L.streets[G.q.si]] : (G.L.byName[G.q.key]||[]);
     const color = G.q.res ? COL[G.q.res] : COL.sel;
     for(const s of segs){
       L.polyline(s.lines,{renderer:G.renderer, interactive:false, color:"#ffffff", weight:w+5, opacity:1}).addTo(G.overlay);
       L.polyline(s.lines,{renderer:G.renderer, interactive:false, color, weight:w, opacity:1}).addTo(G.overlay);
     }
-    if(G.q.done && NUMBERS[G.q.key]) addNumberLabels(G.q.key, G.overlay);
+    if(G.q.done && NUMBERS[G.q.key] && G.q.kind!=="f") addNumberLabels(G.q.key, G.overlay);
+    if(G.q.kind==="f" && G.q.guessLL) L.marker(G.q.guessLL,{interactive:false, keyboard:false, zIndexOffset:900, icon:L.divIcon({className:"", iconSize:[0,0], html:`<span class="num-pin guess">You</span>`})}).addTo(G.overlay);
     if(G.q.kind==="n" && G.q.done){
       L.marker(G.q.targetLL,{interactive:false, keyboard:false, zIndexOffset:1000, icon:L.divIcon({className:"", iconSize:[0,0], html:`<span class="num-pin target">${G.q.num}</span>`})}).addTo(G.overlay);
       if(G.q.guessLL) L.marker(G.q.guessLL,{interactive:false, keyboard:false, zIndexOffset:900, icon:L.divIcon({className:"", iconSize:[0,0], html:`<span class="num-pin guess">You</span>`})}).addTo(G.overlay);
@@ -1578,7 +1583,8 @@ function setHover(i){
 function onMapClick(e){
   if(!G) return;
   if(G.mode==="numbers"){ onNumberTap(e.latlng); return; }
-  if(G.mode==="practice"){ return; }
+  if(G.mode==="practice" || G.mode==="landmarks"){ return; }
+  if(G.mode==="find"){ onFindTap(e.latlng); return; }
   if(G.mode==="quick"){ const q=G.q; if(!q || q.kind!=="qk" || q.done) return; const s=nearestStreet(e.latlng, coarse?24:14, q.opts.flatMap(o=>o.comps)); if(s) pickQuick(q.opts.findIndex(o=>o.name===s.name)); return; }
   if(G.q && G.q.locked && !G.q.done){ toast("Finish this one first"); return; }
   const s=nearestStreet(e.latlng, coarse?20:12);
@@ -1709,7 +1715,8 @@ function finish(res){
 }
 function nextAfter(){
   if(G.mode==="quick"){ nextQuick(); return; }
-  if(G.mode==="practice"){ nextPractice(); return; }
+  if(G.mode==="practice" || G.mode==="landmarks"){ nextPractice(); return; }
+  if(G.mode==="find"){ nextFind(); return; }
   if(G.mode==="numbers"){ nextNumber(); return; }
   G.q=null; drawOverlay(); selectLm(null); hint();
 }
@@ -1742,7 +1749,8 @@ function makeOptions(q){
 /* practice queue */
 function nextPractice(){
   const L0=G.L; const st=G.st;
-  const items=L0.names.map(n=>({kind:"s",key:n})).concat(L0.quizLms.map(l=>({kind:"l",key:l.name})));
+  // Street practice asks streets only, Landmark practice landmarks only
+  const items = G.mode==="landmarks" ? L0.quizLms.map(l=>({kind:"l",key:l.name})) : L0.names.map(n=>({kind:"s",key:n}));
   const rank=it=>{ const z=st[itemKey(it.kind,it.key)]; if(!z) return 2; return z.last==="i"?0: z.last==="p"?1 : 3; };
   const notRecent=items.filter(it=>!G.recent.includes(itemKey(it.kind,it.key)));
   const pool=notRecent.length?notRecent:items;
@@ -1774,7 +1782,6 @@ function focusOn(b){
 
 /* ---------------- quick test: see a name, tap the right street ---------------- */
 // Level 1 until every main-grid street is known, then the bigger Level 2 set
-function quickLevel(){ const st=itemStatus(PD.attempts); return prepLevel(1).names.every(n=>{ const z=st[itemKey("s",n)]; return z && z.last==="c"; }) ? 2 : 1; }
 function pickQuickList(L0, st){
   // mostly the weakest streets (wrong, needs practice, not tried), mixed up so every test is different
   const rank=n=>{ const z=st[itemKey("s",n)]; if(!z) return 1; return z.last==="i"?0 : z.last==="p"?0.4 : 2; };
@@ -1978,6 +1985,73 @@ function finishNumber(r){
   if(!coarse) setTimeout(()=>{ const b=$("nextBtn"); if(b) b.focus(); }, 30);
 }
 
+/* ---------------- find the street (Advanced): given a name, tap where it is; scored by distance ---------------- */
+const FIND_OK=50, FIND_CLOSE=200;   // metres from the street: on it = correct, nearby = needs practice
+function findNames(){ const base=new Set(prepLevel(1).names); return prepLevel(2).names.filter(n=>!base.has(n)); }
+function findLine(st){
+  const keys=findNames(); let c=0,p=0,i=0; for(const k of keys){ const z=st[itemKey("f",k)]; if(z) ({c:()=>c++,p:()=>p++,i:()=>i++})[z.last](); }
+  return `<p class="numline"><b>Find the street:</b> ${c} found, ${p} close, ${i} missed, ${keys.length-c-p-i} not tried.</p>`;
+}
+function distToName(name, ll){
+  const p=proj(ll.lat, ll.lng); let best=1e12;
+  for(const s of (G.L.byName[name]||[])) for(const line of s.lines) for(let k=1;k<line.length;k++){
+    const a=proj(...line[k-1]), b=proj(...line[k]); const dx=b[0]-a[0], dy=b[1]-a[1], l2=dx*dx+dy*dy;
+    let t=l2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l2:0; t=Math.max(0,Math.min(1,t));
+    best=Math.min(best, Math.hypot(a[0]+t*dx-p[0], a[1]+t*dy-p[1]));
+  }
+  return best;
+}
+function nextFind(){
+  const st=G.st, items=findNames();
+  const rank=k=>{ const z=st[itemKey("f",k)]; if(!z) return 2; return z.last==="i"?0: z.last==="p"?1 : 3; };
+  const notRecent=items.filter(k=>!G.recent.includes("f:"+k)); const pool=notRecent.length?notRecent:items;
+  let cands;
+  if(Math.random()<0.7){ let br=9; for(const k of pool) br=Math.min(br,rank(k)); cands=pool.filter(k=>rank(k)===br); } else cands=pool;
+  const name=cands[Math.floor(Math.random()*cands.length)];
+  G.q={kind:"f", key:name, stage:"tap", locked:false, done:false, res:null, typed:""};
+  drawOverlay();
+  const p=$("panel"); p.classList.remove("hidden");
+  p.innerHTML=`<p class="q">Where is <span class="addr">${esc(name)}</span>?</p>
+    <p class="hint" style="margin:0 0 8px">Zoom in and tap on it. Within ${FIND_OK} m is correct, within ${FIND_CLOSE} m is close.</p>
+    <div class="row"><button class="btn" type="button" id="showFindBtn">Show me</button></div>`;
+  $("showFindBtn").onclick=()=>finishFind(null);
+  // the view stays where you left it, so it never points at the answer
+}
+function onFindTap(ll){
+  const q=G.q; if(!q || q.kind!=="f" || q.done) return;
+  finishFind(ll);
+}
+function finishFind(ll){
+  const q=G.q; if(!q || q.done) return;
+  const d = ll ? distToName(q.key, ll) : null;
+  const res = d==null ? "i" : d<=FIND_OK ? "c" : d<=FIND_CLOSE ? "p" : "i";
+  q.done=true; q.locked=true; q.res=res; q.stage="done"; q.guessLL=ll||null; q.typed = d==null ? "" : String(Math.round(d))+"m";
+  G.sess[res]++; G.sess.end=Date.now();
+  if(res!=="c" && !G.sess.miss.includes(q.key)) G.sess.miss.push(q.key);
+  const sessRec={id:G.sess.id,lvl:G.n,mode:G.mode,start:G.sess.start,end:G.sess.end,c:G.sess.c,p:G.sess.p,i:G.sess.i};
+  recordAnswer([G.sess.end, G.n, "f", q.key, res, q.typed], sessRec);
+  G.st=itemStatus(PD.attempts);
+  G.recent.push("f:"+q.key); if(G.recent.length>6) G.recent.shift();
+  updateScore(); drawOverlay();
+  const far = d==null ? "" : d<1000 ? `${Math.round(d/10)*10} m` : `${(d/1000).toFixed(1)} km`;
+  const head = d==null ? `Here's ${esc(q.key)}.`
+    : res==="c" ? `Correct! <small>You tapped right on ${esc(q.key)}.</small>`
+    : res==="p" ? `Close. <small>You were about ${far} away.</small>`
+    : `Not quite. <small>You were about ${far} away. It's highlighted on the map.</small>`;
+  const p=$("panel");
+  p.innerHTML=`<div class="result ${d==null?"bad":RES_CHIP[res]}">${head}</div>
+    <div class="row"><button class="btn primary grow" id="nextBtn">Next</button></div>`;
+  $("nextBtn").onclick=nextAfter;
+  // make sure the answer is on screen, together with the tap
+  let b=null; for(const s of (G.L.byName[q.key]||[])){ const sb=L.latLngBounds(s.bounds); b=b?b.extend(sb):sb; }
+  if(b){ // zoom to the answer (and the tap, unless it was far off) so a small laneway is easy to see
+    if(ll && d<=800) b=b.extend(ll);
+    const small=window.innerWidth<=640, ph=p.offsetHeight;
+    map.flyToBounds(b, Object.assign({maxZoom:17, duration:0.6}, small ? {paddingTopLeft:[40,60], paddingBottomRight:[40,ph+40]} : {paddingTopLeft:[440,80], paddingBottomRight:[80,80]}));
+  }
+  if(!coarse) setTimeout(()=>{ const x=$("nextBtn"); if(x) x.focus(); }, 30);
+}
+
 function endGame(){
   if(!G) return;
   const s=G.sess; const total=s.c+s.p+s.i;
@@ -1985,7 +2059,7 @@ function endGame(){
   const finishUp=()=>{ closeModal(); if(G){ G.group.remove(); G.overlay.remove(); G.lmGroup.remove(); G=null; } renderHome(); show("homeScreen"); };
   if(!total){ finishUp(); return; }
   const sc=Math.round(100*s.c/total), quick=G.mode==="quick", lvl=G.n;
-  modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
+  modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick||G.mode==="numbers"||G.mode==="find"?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
     <div class="stats3" style="grid-template-columns:repeat(${quick?2:3},1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div>${quick?"":`<div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div>`}<div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
     ${s.miss.length?`<p class="subhead">To work on</p><ul class="misslist">${s.miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:'<p class="note" style="margin-top:16px">A perfect session. Nice work.</p>'}
     <div class="mrow">${CLOUD?'<button class="linkbtn" id="mFb" style="margin-right:auto">Send feedback</button>':""}${quick?`<button class="btn" id="mDone">Back to home</button><button class="btn primary" id="mAgain">${icon("zap")}Go again</button>`:`<button class="btn primary" id="mDone">Back to home</button>`}</div>`);

@@ -8,7 +8,7 @@ create table if not exists public.attempts (
   cid     text not null check (char_length(cid) between 1 and 64),
   t       bigint not null,                                  -- time answered (ms since 1970)
   lvl     smallint not null check (lvl between 1 and 9),
-  kind    text not null check (kind in ('s','l','n')),       -- street, landmark, street number
+  kind    text not null check (kind in ('s','l','n','f')), -- street, landmark, street number, find the street
   key     text not null check (char_length(key) <= 200),
   res     text not null check (res in ('c','p','i')),        -- correct, needs practice, incorrect
   typed   text not null default '' check (char_length(typed) <= 200),
@@ -20,7 +20,7 @@ create table if not exists public.sessions (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   id      text not null check (char_length(id) between 1 and 64),
   lvl     smallint not null check (lvl between 1 and 9),
-  mode    text not null check (mode in ('free','practice','numbers','quick')),
+  mode    text not null check (mode in ('free','practice','landmarks','numbers','find','quick')),
   start_t bigint not null,
   end_t   bigint not null,
   c int not null default 0 check (c >= 0),
@@ -64,7 +64,10 @@ grant execute on function public.keepalive() to anon, authenticated;
 
 -- Quick test (added 2026-12): lets sessions be saved with mode 'quick'. Safe to run again.
 alter table public.sessions drop constraint if exists sessions_mode_check;
-alter table public.sessions add constraint sessions_mode_check check (mode in ('free','practice','numbers','quick'));
+alter table public.sessions add constraint sessions_mode_check check (mode in ('free','practice','landmarks','numbers','find','quick'));
+-- Landmark practice and Find the street (added 2026-12, only needed if accounts are switched back on).
+alter table public.attempts drop constraint if exists attempts_kind_check;
+alter table public.attempts add constraint attempts_kind_check check (kind in ('s','l','n','f'));
 
 -- Feedback (added 2026-12): the in-game Feedback button saves messages here.
 -- Anyone playing can send feedback, but nobody can read it through the app: read it in Supabase > Table Editor > feedback.

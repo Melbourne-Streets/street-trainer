@@ -34,8 +34,11 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   ok(await p.isVisible('.result.warn'),'landmark right on multiple choice = needs practice');
   await p.click('#nextBtn'); await p.click('#endBtn'); await p.waitForTimeout(200); await p.click('#mDone');
   // practice in level 1 starts with that landmark (only non-correct item)
+  await p.click('[data-play="1"][data-mode="landmarks"]'); await p.waitForTimeout(1300);
+  ok(await p.evaluate(()=>G.q.kind+':'+G.q.key)==='l:Flinders Street Station','beginner landmark practice brings back the missed landmark');
+  await p.click('#endBtn'); await p.waitForTimeout(300); if(await p.isVisible('#mDone')) await p.click('#mDone');
   await p.click('[data-play="1"][data-mode="practice"]'); await p.waitForTimeout(1300);
-  ok(await p.evaluate(()=>G.q.kind+':'+G.q.key)==='l:Flinders Street Station','level 1 practice brings back the missed landmark');
+  ok(await p.evaluate(()=>G.q.kind)==='s','beginner street practice asks streets only');
   await p.click('#endBtn'); await p.waitForTimeout(200);
   // street numbers: no landmark buttons in the way
   await p.click('[data-play="1"][data-mode="numbers"]'); await p.waitForTimeout(1300);
@@ -57,10 +60,28 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   ok(rows.some(r=>r.includes('Southbank Police Station')&&r.includes('Incorrect')),'old level 3 landmark answer counts in Level 2');
   await p.click('[data-t="h"]'); await p.waitForTimeout(200);
   const lv=await p.$$eval('#statsBody tbody tr td:nth-child(2)',t=>t.map(x=>x.textContent));
-  ok(!lv.includes('3') && lv.includes('2'),'sessions table shows old level 3 as level 2: '+lv.join(','));
+  ok(!lv.includes('3') && lv.includes('Advanced'),'sessions table shows old level 3 as Advanced: '+lv.join(','));
   await p.click('#statsBack');
-  await p.click('[data-play="2"][data-mode="practice"]'); await p.waitForTimeout(1500);
-  ok(await p.evaluate(()=>G.q.key)==='Southbank Police Station','level 2 practice starts with the old level 3 miss');
+  await p.click('[data-play="2"][data-mode="landmarks"]'); await p.waitForTimeout(1500);
+  ok(await p.evaluate(()=>G.q.key)==='Southbank Police Station','advanced landmark practice starts with the old level 3 miss');
+  // Find the street (Advanced): tap where a laneway is, scored by distance
+  await p.click('#endBtn'); await p.waitForTimeout(300); if(await p.isVisible('#mDone')) await p.click('#mDone');
+  ok(!(await p.$('#quickCard')),'no Quick test banner at the top');
+  ok(/Beginner/.test(await p.textContent('.lv1 h3')) && /Advanced/.test(await p.textContent('.lv2 h3')),'levels are called Beginner and Advanced');
+  await p.click('[data-play="2"][data-mode="find"]'); await p.waitForTimeout(1200);
+  const fq=await p.evaluate(()=>({kind:G.q.kind, key:G.q.key, drawn:G.overlay.getLayers().length, beginner:prepLevel(1).names.includes(G.q.key)}));
+  ok(fq.kind==='f' && fq.drawn===0 && !fq.beginner,'find question: a non-beginner street, nothing drawn on the map '+JSON.stringify(fq));
+  const at=await p.evaluate(()=>{ const s=G.L.byName[G.q.key][0]; const pt=s.lines[0][Math.floor(s.lines[0].length/2)]; map.setView(pt,17,{animate:false}); const xy=map.latLngToContainerPoint(pt); const r=map.getContainer().getBoundingClientRect(); return [r.left+xy.x, r.top+xy.y]; });
+  await p.waitForTimeout(300); await p.mouse.click(at[0],at[1]); await p.waitForTimeout(500);
+  ok(await p.isVisible('.result.ok'),'tapping on the street = correct');
+  await p.click('#nextBtn'); await p.waitForTimeout(300);
+  await p.evaluate(()=>{ const s=G.L.byName[G.q.key][0]; const pt=s.lines[0][0];   // a spot at least 300 m from the street
+    for(const [dy,dx] of [[0.003,0],[-0.003,0],[0,0.004],[0,-0.004],[0.003,0.004],[-0.003,-0.004],[0.006,0.006]]){ const t=L.latLng(pt[0]+dy,pt[1]+dx); if(distToName(G.q.key,t)>300){ map.setView(t,17,{animate:false}); return; } } });
+  const c=await p.evaluate(()=>{ const r=map.getContainer().getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]; });
+  await p.waitForTimeout(300); await p.mouse.click(c[0],c[1]); await p.waitForTimeout(500);
+  ok(await p.isVisible('.result.bad') || await p.isVisible('.result.warn'),'tapping away from it is not correct: '+(await p.textContent('#panel')).slice(0,120));
+  await p.click('#endBtn'); await p.waitForTimeout(300); if(await p.isVisible('#mDone')) await p.click('#mDone');
+  ok(/Find the street: 1 found/.test(await p.textContent('.lv2')),'Advanced card counts found streets: '+(await p.textContent('.lv2 .numline')));
   ok(errs.length===0,'no page errors: '+JSON.stringify(errs));
   await b.close();
 })();

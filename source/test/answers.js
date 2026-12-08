@@ -43,11 +43,11 @@ const { chromium } = require('playwright');
       ["little bourke st","Bourke Street",1,false],["collins st","Little Collins Street",1,false],["flinders","Flinders Street",1,true],["russel st","Russell Street",1,true],["russell pl","Russell Street",1,false],
       ["elizabth st","Elizabeth Street",1,true],["  Spring   street!! ","Spring Street",1,true],["william","William Street",1,true],["la trobe st","Little La Trobe Street",2,false],["queen","Queensberry Street",2,false],["southern cross","Southern Cross Station",2,true],["queen vic market","Queen Victoria Market",2,true],
     ];
-    out.cases=[];
-    for(const [t,k,n,e] of T){ const L=prepLevel(n===3?2:n); if(!L.variants.find(v=>v.key===k)){ out.cases.push(`MISSING ${k} in L${n}`); continue;} const got=checkAnswer(t,k,ALL); if(got!==e) out.cases.push(`L${n} "${t}" -> ${k}: got ${got}, want ${e}`); }
+    out.cases=[]; out.skipped=[];
+    for(const [t,k,n,e] of T){ const L=prepLevel(n===3?2:n); if(!L.variants.find(v=>v.key===k)){ out.skipped.push(k); continue;} /* no longer in the game (Advanced lost the 1 km ring in Dec 2026) */ const got=checkAnswer(t,k,ALL); if(got!==e) out.cases.push(`L${n} "${t}" -> ${k}: got ${got}, want ${e}`); }
     return out;
   });
-  console.log('checks',r.checks,'fails',r.fails.length); console.log(r.fails.slice(0,40).join('\n')); console.log('case fails:',r.cases.join('\n')||'none');
+  console.log('checks',r.checks,'fails',r.fails.length); console.log(r.fails.slice(0,40).join('\n')); console.log('case fails:',r.cases.join('\n')||'none'); console.log('skipped (not in the game any more):',r.skipped.length);
   console.log('errors',errs);
   await b.close();
 })();

@@ -386,8 +386,6 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
   .stats3{grid-template-columns:repeat(2,1fr)}
   .quickcard{padding:16px}
   .quickcard .btn{width:100%}
-  #fbBtn .lbl{display:none}
-  #fbBtn{padding:6px 9px}
   .hide-sm{display:none}
   .pagehead h1{font-size:22px}
   .tabs{display:flex}
@@ -500,7 +498,6 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
   <header class="appbar"><div class="in">
     <div class="brand grow"><svg class="logo"><use href="#i-logo"/></svg><div class="txt">Street Trainer<small>Melbourne CBD</small></div></div>
     <div class="profile"><div class="avatar" id="homeAvatar"></div><div style="min-width:0"><div class="name" id="homeName"></div><div class="note" id="homeWho"></div></div></div>
-    <button id="fbBtn" class="btn small ghost" aria-label="Send feedback"><svg class="ic"><use href="#i-chat"/></svg><span class="lbl">Feedback</span></button>
     <span class="vsep"></span>
     <button id="logoutBtn" class="btn small">Log out</button>
   </div></header>
@@ -1261,59 +1258,7 @@ function renderHome(){
         ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
   }).join("");
   $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
-  $("fbBtn").classList.toggle("hidden", !CLOUD);
-  renderInstall(); flushFeedback();
-}
-
-/* ---------------- feedback (saved to the feedback table; Jack reads it in Supabase) ---------------- */
-const FBKEY="mst.fb";
-function openFeedback(){
-  if(!CLOUD) return;
-  const acct=CUR && !CUR.guest;
-  modal(`<div class="mi">${icon("chat")}</div><h3>Send feedback</h3><p class="note" style="margin:0 0 12px">Found a bug, a wrong street name, or have an idea? Tell us here.</p>
-    <textarea id="fbText" class="textin" maxlength="2000" placeholder="Type your feedback" aria-label="Your feedback"></textarea>
-    <p class="note" style="margin:8px 0 0">${acct?`Sent with your name and email so we can reply.`:"Want a reply? Put your email in the message."}</p>
-    <p class="err" id="fbErr" role="alert"></p>
-    <div class="mrow"><button class="btn" id="mCancel">Cancel</button><button class="btn primary" id="mOk">Send</button></div>`);
-  $("mCancel").onclick=closeModal;
-  $("mOk").onclick=sendFeedback;
-  if(!coarse) setTimeout(()=>{ const t=$("fbText"); if(t) t.focus(); }, 30);
-}
-function feedbackPlace(){
-  const scr=["authScreen","homeScreen","statsScreen","mapScreen"].find(id=>!$(id).classList.contains("hidden"))||"";
-  const standaloneTxt = isStandalone() ? " · installed app" : "";
-  return (scr.replace("Screen","")+(G?` · level ${shownLevel(G.n)} ${G.mode}`:"")+standaloneTxt+` · ${window.innerWidth}x${window.innerHeight}`).slice(0,200);
-}
-async function sendFeedback(){
-  const msg=($("fbText").value||"").trim().slice(0,2000);
-  if(!msg){ $("fbErr").textContent="Type something first."; $("fbText").focus(); return; }
-  const acct=CUR && !CUR.guest;
-  const item={id:uid(), message:msg, name:(CUR&&CUR.name||"").slice(0,60), email:acct?(CUR.email||"").slice(0,254):"", place:feedbackPlace(), ua:navigator.userAgent.slice(0,300)};
-  const q=store.get(FBKEY)||[]; q.push(item); store.set(FBKEY, q);
-  $("mOk").disabled=true; $("mOk").textContent="Sending…";
-  const left=await flushFeedback();
-  closeModal();
-  toast(left ? "Thanks! Your feedback is saved and will send automatically." : "Thanks! Your feedback has been sent.", 3500);
-}
-let fbBusy=null;
-// sends any feedback waiting on this device; returns how many are still waiting
-function flushFeedback(){
-  if(fbBusy) return fbBusy;
-  fbBusy=(async()=>{
-    let q=(store.get(FBKEY)||[]).filter(x=>x && typeof x.id==="string" && typeof x.message==="string");
-    if(!CLOUD || !q.length) return q.length;
-    while(q.length){
-      const it=q[0];
-      try{
-        const opts={method:"POST", body:it, headers:{Prefer:"return=minimal"}, timeout:15000};
-        if(AUTH && CUR && !CUR.guest) await rest("feedback", opts); else await call("/rest/v1/feedback", opts);
-      }catch(e){ if(!isBadRow(e)) break; }   // offline, or the table isn't set up yet: try again later
-      q=q.slice(1); store.set(FBKEY, q);
-    }
-    if(!q.length) store.del(FBKEY);
-    return q.length;
-  })().finally(()=>{ fbBusy=null; });
-  return fbBusy;
+  renderInstall();
 }
 
 /* ---------------- install as an app ---------------- */
@@ -2065,9 +2010,8 @@ function endGame(){
   modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick||G.mode==="numbers"||G.mode==="find"?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
     <div class="stats3" style="grid-template-columns:repeat(${quick?2:3},1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div>${quick?"":`<div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div>`}<div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
     ${s.miss.length?`<p class="subhead">To work on</p><ul class="misslist">${s.miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:'<p class="note" style="margin-top:16px">A perfect session. Nice work.</p>'}
-    <div class="mrow">${CLOUD?'<button class="linkbtn" id="mFb" style="margin-right:auto">Send feedback</button>':""}${quick?`<button class="btn" id="mDone">Back to home</button><button class="btn primary" id="mAgain">${icon("zap")}Go again</button>`:`<button class="btn primary" id="mDone">Back to home</button>`}</div>`);
+    <div class="mrow">${quick?`<button class="btn" id="mDone">Back to home</button><button class="btn primary" id="mAgain">${icon("zap")}Go again</button>`:`<button class="btn primary" id="mDone">Back to home</button>`}</div>`);
   $("mDone").onclick=finishUp;
-  if($("mFb")) $("mFb").onclick=()=>{ finishUp(); openFeedback(); };
   if(quick) $("mAgain").onclick=()=>{ closeModal(); startGame(lvl,"quick"); };
 }
 
@@ -2091,7 +2035,6 @@ $("statsBtn").onclick=()=>{ renderStats(); show("statsScreen"); };
 $("statsBack").onclick=()=>{ renderHome(); show("homeScreen"); };
 $("resetBtn").onclick=resetHistory;
 $("endBtn").onclick=endGame;
-$("fbBtn").onclick=openFeedback;
 $("modal").addEventListener("click", e=>{ if(e.target===$("modal") && !$("mDone")) closeModal(); });
 window.addEventListener("resize", ()=>{ if(map) map.invalidateSize(); });
 window.addEventListener("online", ()=>{ if(CUR && !CUR.guest) scheduleFlush(0); });
@@ -2107,7 +2050,6 @@ window.addEventListener("storage", e=>{
 
 // installed app: lets it open with no connection. It always checks for a newer version first.
 if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
-window.addEventListener("online", ()=>flushFeedback());
 (function init(){
   if(typeof L==="undefined"){ document.body.innerHTML='<div class="wrap"><h1>Can\'t load the map</h1><p>The map didn\'t load. Reload the page to try again.</p></div>'; return; }
   if(!ACCOUNTS){ if(/(^|[#&])(access_token|error|error_code)=/.test(location.hash)) history.replaceState(null,"",location.pathname+location.search); playGuest(); return; }

@@ -14,6 +14,6 @@ From `source/`, run `python3 scripts/assemble_site.py template.html ../index.htm
 ## Tests
 
 - `source/test/game.js`: game modes in guest play.
-- `source/test/features.js`: install prompt, offline start, quick test, hints and feedback (`node test/features.js <repo folder> <shot dir> [mobile]`).
+- `source/test/features.js`: install prompt, offline start, quick test and hints (`node test/features.js <repo folder> <shot dir> [mobile]`).
 - `source/test/answers.js`: typo and abbreviation checking.
 - `source/test/cloud.js`: accounts and syncing, against the local stand-in in `source/test/supabase-mock/`.

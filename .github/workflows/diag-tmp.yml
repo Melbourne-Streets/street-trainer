@@ -1,0 +1,12 @@
+name: diag-tmp
+on: push
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          H=dmxunrnwluobxtmztpdy.supabase.co
+          dig +short $H A; dig +short $H CNAME; nslookup $H || true
+          curl -sv -m 20 https://$H/rest/v1/ -o /dev/null 2>&1 | tail -25 || true
+          curl -s -m 20 -o /dev/null -w 'google %{http_code}\n' https://supabase.com || true
+          dig +short supabase.co

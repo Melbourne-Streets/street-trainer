@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
 
@@ -25,6 +25,13 @@ jobs:
           URL=$(grep -oE 'supabaseUrl:[[:space:]]*"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/' | sed 's:/*$::')
           KEY=$(grep -oE 'supabaseAnonKey:[[:space:]]*"[^"]+"' config.js | sed -E 's/.*"([^"]+)"/\1/')
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "::error::config.js has no Supabase URL or key"; exit 1; fi
+          # if the project's web address no longer exists, Supabase has paused or deleted the project:
+          # no amount of retrying helps, so say so plainly
+          HOST=$(echo "$URL" | sed -E 's#^https?://##; s#/.*##')
+          if ! getent hosts "$HOST" >/dev/null; then
+            echo "::error::The Supabase project's address ($HOST) no longer exists. Supabase has paused or deleted the project. Open supabase.com/dashboard and press Restore on the project."
+            exit 1
+          fi
           ok=""
           for try in 1 2 3; do
             # 1) the keepalive() function, if it has been added (returns the database clock)

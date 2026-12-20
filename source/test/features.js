@@ -1,4 +1,4 @@
-// Install as an app (manifest, offline service worker, install prompt), quick test, hints, feedback.
+// Install as an app (manifest, offline service worker, install prompt), quick test, hints; and that the removed feedback button stays gone.
 // Serves the built site at a fake https address so the service worker and install bar run as on GitHub Pages.
 // usage: node test/features.js <repo folder> <shot dir> [mobile]
 const { chromium, devices } = require('playwright');
@@ -10,7 +10,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
 (async()=>{
   const b=await chromium.launch();
   const ctx=await b.newContext(mobile? {...devices['iPhone 13']} : {viewport:{width:1280,height:800}});
-  let siteUp=true, fbStatus=404; const fbBodies=[];
+  let siteUp=true, fbStatus=404; const fbBodies=[], sbReqs=[];
   await ctx.route('https://st.test/**', r=>{
     if(!siteUp) return r.abort('internetdisconnected');
     let f=new URL(r.request().url()).pathname.replace(/^\/street-trainer\//,''); if(!f) f='index.html';
@@ -18,7 +18,7 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
     r.fulfill({status:200, body:fs.readFileSync(fp), headers:{'content-type':TYPES[path.extname(fp)]||'application/octet-stream'}});
   });
   await ctx.route('https://dmxunrnwluobxtmztpdy.supabase.co/**', r=>{
-    const u=r.request().url();
+    const u=r.request().url(); sbReqs.push(u);
     if(/\/rest\/v1\/feedback/.test(u)){ fbBodies.push({body:JSON.parse(r.request().postData()), auth:r.request().headers()['authorization']||''});
       return fbStatus===201 ? r.fulfill({status:201,body:''}) : r.fulfill({status:404, contentType:'application/json', body:JSON.stringify({code:'PGRST205',message:"Could not find the table 'public.feedback' in the schema cache"})}); }
     r.abort();
@@ -155,23 +155,10 @@ const TYPES={'.html':'text/html','.js':'text/javascript','.png':'image/png','.we
   ok(await p.evaluate(()=>!map.hasLayer(SATL) && Object.values(BASEL).every(l=>map.hasLayer(l))),'back to the drawn map');
   await p.click('#endBtn'); await p.waitForTimeout(200); if(await p.isVisible('#mDone')) await p.click('#mDone');
 
-  // ---- feedback ----
-  ok(await p.isVisible('#fbBtn'),'feedback button on home');
-  await p.click('#fbBtn'); await p.waitForTimeout(200);
-  await p.click('#mOk'); ok(/Type something/.test(await p.textContent('#fbErr')),'empty feedback not sent');
-  await p.fill('#fbText','Love it. Please add Docklands!');
-  await p.screenshot({path:OUT+'/feedback.png'});
-  await p.click('#mOk'); await p.waitForTimeout(500);
-  ok(/saved and will send/.test(await p.textContent('#toast')),'table missing: feedback kept to send later');
-  ok(await p.evaluate(()=>store.get('mst.fb').length)===1,'1 feedback waiting');
-  fbStatus=201;
-  await p.click('#statsBtn'); await p.click('#statsBack'); await p.waitForTimeout(600);
-  ok(await p.evaluate(()=>store.get('mst.fb'))===null,'feedback sent once the table exists');
-  const last=fbBodies[fbBodies.length-1];
-  ok(last && last.body.message==='Love it. Please add Docklands!' && last.body.name==='Player' && last.body.email==='' && /home/.test(last.body.place) && !('user_id' in last.body),'feedback row fields: '+JSON.stringify(last&&last.body).slice(0,160));
-  ok(fbBodies.length===2,'no duplicate sends ('+fbBodies.length+' requests)');
-  await p.click('#fbBtn'); await p.fill('#fbText','second'); await p.click('#mOk'); await p.waitForTimeout(500);
-  ok(/has been sent/.test(await p.textContent('#toast')),'feedback sent straight away');
+  // ---- feedback was removed (Dec 2026): no button, and nothing is sent to Supabase ----
+  ok(!(await p.$('#fbBtn')),'no feedback button on home');
+  ok(fbBodies.length===0,'no feedback requests ('+fbBodies.length+')');
+  ok(sbReqs.length===0,'no requests to Supabase at all: '+JSON.stringify(sbReqs));
 
   ok(errs.length===0,'no page errors: '+JSON.stringify(errs));
   await b.close();

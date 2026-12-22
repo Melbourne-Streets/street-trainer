@@ -4,5 +4,7 @@
 // Leave them empty and the game still works, with guest play only (saved in each browser).
 window.STREET_TRAINER_CONFIG = {
   supabaseUrl: "https://dmxunrnwluobxtmztpdy.supabase.co",
-  supabaseAnonKey: "sb_publishable_ygDXSf0R-ptzC94El5SBCw_cr1DtEys"
+  supabaseAnonKey: "sb_publishable_ygDXSf0R-ptzC94El5SBCw_cr1DtEys",
+  // GoatCounter account name (the first part of its web address). Empty = visitor counter off.
+  visitorCounter: ""
 };

@@ -9,7 +9,7 @@ const FAME=["Hosier Lane","Degraves Street","Centre Place","AC/DC Lane","Hardwar
 CITY.chapters.forEach(([,all],c)=>{ if(c===6) FAME.forEach(n=>add("s:"+n,{n,g:"lane",fame:true,sec:CITY.streets.find(s=>s.n===n).b[0]})); all.filter(k=>!FAME.includes(k)).forEach(k=>{ const lm=k.startsWith("l:"),n=lm?k.slice(2):k, main=!lm&&!!CITY.streets.find(s=>s.n===n).m; add((lm?"l:":"s:")+n,{n,lm,main,g:lm?"lm":main?"main":"lane",sec:lm||main?"":CITY.streets.find(s=>s.n===n).b[0]}); });
   if(c===3) for(const r of RULE_ITEMS.slice().sort((a,b)=>useful(a)-useful(b))) add("r:"+r.key,{n:r.key,rule:r,g:"rule"}); });
 for(const n in NUMBERS) add("n:"+n,{n,num:true,g:"num"});
-const KEY="street-trainer.lights.v1"; const blank=()=>({v:1,items:{},xp:0,streak:0,day:0,off:0,snd:false,trams:true,pool:"main",how:"type",howLane:"tap",lanes:"fame",len:10,best:0,tests:{}});
+const KEY="street-trainer.lights.v1"; const blank=()=>({v:1,items:{},xp:0,streak:0,day:0,off:0,snd:false,trams:true,pool:"main",how:"type",howLane:"tap",lanes:"fame",len:10,best:0,tests:{},quiz:[]});
 let P=blank(), demo=false, own=null;
 const load=()=>{ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.v===1&&o.items) P=Object.assign(blank(),o); }catch(e){} };
 let sv=0; const write=()=>{ sv=0; if(demo) return; try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} };
@@ -18,7 +18,7 @@ addEventListener("pagehide",flush); document.addEventListener("visibilitychange"
 const today=()=>{ const d=new Date(); return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)+P.off; };
 const st=id=>P.items[id];
 const known=id=>{ const s=st(id); return !!s&&s.last==="c"; };
-const bright=id=>{ const s=st(id); return !s?0:s.last==="c"?1:s.last==="p"?.45:.2; };
+
 const taught=id=>{ const s=st(id); return !!s&&s.b>0; };
 const isDue=id=>taught(id)&&!ITEMS[id].num&&st(id).due<=today();
 const dueList=()=>ORDER.filter(isDue).sort((a,b)=>st(a).due-st(b).due);
@@ -50,14 +50,17 @@ function testList(pool,lanes,n){ const w=id=>{ const s=st(id); return (!s?1:s.la
   const top=(ids,k)=>ids.map(id=>[w(id),id]).sort((a,b)=>a[0]-b[0]).slice(0,k).map(x=>x[1]);
   if(pool!=="all") return shuffle(top(inPool(pool,lanes),n));
   const q={main:.3,rule:.2,num:.2,lm:.15,lane:.15}, o=[]; for(const g in q) o.push(...top(inPool(g,lanes),Math.round(n*q[g]))); while(o.length<n){ const id=top(inPool("main").concat(inPool("rule")).filter(i=>!o.includes(i)),1)[0]; if(!id) break; o.push(id); } return shuffle(o).slice(0,n); }
+/* ---- the 10-street quiz: main streets only, always the same mix (3 big and 2 little streets one way, 5 the other), so scores can be compared ---- */
+const quizList=()=>{ const pick=(a,n)=>shuffle(a.slice()).slice(0,n), little=n=>/^Little|Lane$/.test(n); return shuffle([...pick(CITY.ew.filter(n=>!little(n)),3),...pick(CITY.ew.filter(little),2),...pick(CITY.ns,5)]).map(n=>"s:"+n); };
+const quizDue=()=>P.quiz.length>0&&today()-P.quiz[P.quiz.length-1].d>=7;
 const count=g=>tally(ORDER.filter(id=>!g||ITEMS[id].g===g));
 const tally=ids=>{ return {all:ids.length,c:ids.filter(known).length,p:ids.filter(i=>st(i)&&st(i).last==="p").length,i:ids.filter(i=>st(i)&&st(i).last==="i").length}; };
 const weak=()=>ORDER.filter(id=>st(id)&&st(id).last!=="c").sort((a,b)=>(st(a).last==="i"?0:1)-(st(b).last==="i"?0:1)||st(b).t-st(a).t);
 /* preview only: jump to a later stage without touching the real progress */
-function stage(n){ if(!demo) own=P; flush(); demo=true; P=Object.assign(blank(),{snd:own.snd,trams:own.trams,pool:own.pool,how:own.how,lanes:own.lanes}); const t=today(); let r=5; const rnd=()=>(r=r*16807%2147483647)/2147483647;
+function stage(n){ if(!demo) own=P; flush(); demo=true; P=Object.assign(blank(),{quiz:[{d:today()-21,s:4,t:95},{d:today()-13,s:6,t:80},{d:today()-6,s:9,t:52}],snd:own.snd,trams:own.trams,pool:own.pool,how:own.how,lanes:own.lanes}); const t=today(); let r=5; const rnd=()=>(r=r*16807%2147483647)/2147483647;
   ORDER.slice(0,n).forEach((id,i)=>{ const b=Math.min(6,Math.max(1,Math.round((1-i/n)*4.2+rnd()*1.6))),x=rnd(); P.items[id]={b,due:t+Math.round((rnd()*1.12-.12)*GAP[b]),n:b+2,c:b+1,p:1,i:0,t:Date.now(),last:n<ORDER.length&&x>.9?(x>.95?"i":"p"):"c"}; });
   P.streak=P.best=Math.min(Math.ceil(n/4),23); P.day=t-1; P.xp=n*36; }
 function mine(){ if(demo){P=own;demo=false;} } function ahead(d){ P.off+=d; save(); } function reset(){ if(demo) mine(); P=Object.assign(blank(),{snd:P.snd,trams:P.trams}); flush(); }
 load();
-return {get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,bright,dueList,fresh,plan,answered,settle,streakNow,testList,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
+return {get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,fresh,plan,answered,settle,streakNow,testList,quizList,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
 })();

@@ -145,7 +145,7 @@ function controls(){
 function clampV(){ V.x=Math.max(-1300,Math.min(1400,V.x)); V.y=Math.max(-1100,Math.min(1100,V.y)); V.d=Math.max(220,Math.min(7000,V.d)); }
 function zoomAt(sx,sy,k){ place(V); const a=pick(sx,sy); V.d*=k; clampV(); place(V); const b=pick(sx,sy); if(a&&b&&dragMode==="pan"){V.x+=a[0]-b[0];V.y+=a[1]-b[1];} clampV(); }
 
-/* ---- names that lie along the street. kinds: tag (the answer), kept (named correctly, stays), ctx (helps you find your way), pin (a spot) ---- */
+/* ---- names that lie along the street. kinds: tag (the answer), kept (named correctly, stays for the round), pin (a spot) ---- */
 let labels=[];
 const mkLab=(n,kind,cls,at,ttl)=>{ const s=document.createElement("span"); s.className="lab "+kind+" "+(cls||""); s.textContent=n; s.style.opacity=0; labelsEl.append(s); return {n,s,w:s.offsetWidth,o:at?null:S[n],l:at?null:LMK[n],at,kind,ttl,age:0}; };
 const drop=f=>{ labels=labels.filter(q=>{ if(!f(q)) return true; q.s.remove(); return false; }); };
@@ -156,16 +156,26 @@ function keep(n,cls){ drop(q=>q.kind==="kept"&&q.n===n); labels.push(mkLab(n,"ke
 const forget=n=>drop(q=>q.n===n);   // before asking a name, take it off the map
 const kept=n=>labels.some(q=>q.kind==="kept"&&q.n===n);
 function labelAge(dt){ for(const q of labels) q.age+=dt*1000; if(labels.some(q=>q.ttl&&q.age>q.ttl)) drop(q=>q.ttl&&q.age>q.ttl); }
-function labelFrame(){
-  const L=ins.l+6,R=W0-ins.r-6,Tp=ins.t+6,B=H0-ins.b-6, used=[];
-  for(const q of labels){ let best=null,len=0; const wd=q.w/2+4;
-    if(q.o){ for(const l of q.o.lines) for(let i=1;i<l.length;i++){ const a=project(...l[i-1]),b=project(...l[i]),sl=Math.hypot(b[0]-a[0],b[1]-a[1]); len+=sl; const n=Math.max(1,Math.min(40,Math.ceil(sl/28))); let an=Math.atan2(b[1]-a[1],b[0]-a[0]); if(an>1.5708)an-=Math.PI; if(an<=-1.5708)an+=Math.PI;
-        const hx=Math.abs(Math.cos(an))*wd+4,hy=Math.abs(Math.sin(an))*wd+8;
-        for(let k=0;k<=n;k++){ const x=a[0]+(b[0]-a[0])*k/n,y=a[1]+(b[1]-a[1])*k/n; let c=Math.hypot(x-(L+R)/2,y-(Tp+B)/2)*(q.kind==="ctx"?-.25:1); let out=Math.max(0,L-x+hx,x+hx-R)+Math.max(0,Tp-y+hy,y+hy-B), hit=0; for(const u of used)hit+=Math.max(0,u[2]+hx-Math.abs(x-u[0]))*Math.max(0,u[3]+hy-Math.abs(y-u[1])); c+=out*20+hit*.6; if(!best||c<best.c)best={c,x,y,an,hx,hy,out,hit}; } } }
-    else { const [x,y]=project(...(q.at||q.l.l.p)); best={x:Math.max(L+wd,Math.min(R-wd,x)),y:y-(q.at?0:30),an:0,hx:wd,hy:12,c:0,out:0,hit:0}; }
-    if(!best){q.s.style.opacity=0;continue;}
-    let off=best.x<L-20||best.x>R+20||best.y<Tp-20||best.y>B+20; if(q.o&&(q.kind==="ctx"||q.kind==="kept")) off=off||best.out>30||best.hit>160||(q.kind==="kept"&&q.age>1600&&len<q.w*.55);
-    q.s.style.opacity=off?0:1; const lift=q.kind==="tag"&&q.o?-23:0; q.s.style.transform=`translate(${best.x.toFixed(1)}px,${best.y.toFixed(1)}px) rotate(${best.an.toFixed(3)}rad) translate(-50%,-50%) translateY(${lift}px)`; if(!off)used.push([best.x,best.y,best.hx,best.hy]); }
+/* A name is pinned to one spot on its street, so it moves with the map. It only picks a new spot once the map is still and
+   the old one is off the screen or under another name, and it fades out before it moves. */
+const cum=l=>l.cum||(l.cum=l.reduce((o,p,i)=>{ o.push(i?o[i-1]+Math.hypot(p[0]-l[i-1][0],p[1]-l[i-1][1]):0); return o; },[]));
+function along(l,s){ const c=cum(l),n=l.length-1; let i=1; while(i<n&&c[i]<s)i++; const k=(s-c[i-1])/((c[i]-c[i-1])||1); return [l[i-1][0]+(l[i][0]-l[i-1][0])*k,l[i-1][1]+(l[i][1]-l[i-1][1])*k]; }
+function lie(q,a){ const wd=q.w/2+4,[x,y]=project(...along(a.l,a.s)),e=cum(a.l),h=Math.min(35,e[e.length-1]/2),m=Math.max(h,Math.min(e[e.length-1]-h,a.s)),p=project(...along(a.l,m-h)),u=project(...along(a.l,m+h)); const an=Math.atan2(u[1]-p[1],u[0]-p[0]);
+  if(a.f===undefined) a.f=Math.abs(an)>1.5708; else if(a.f&&Math.abs(an)<1.3) a.f=false; else if(!a.f&&Math.abs(an)>1.85) a.f=true;   // turn the words over only when they're clearly upside down
+  return {x,y,an:an+(a.f?Math.PI:0),hx:Math.abs(Math.cos(an))*wd+4,hy:Math.abs(Math.sin(an))*wd+8}; }
+function judge(g,b,used){ g.out=Math.max(0,b.L-g.x+g.hx,g.x+g.hx-b.R)+Math.max(0,b.T-g.y+g.hy,g.y+g.hy-b.B); g.hit=0; for(const u of used) g.hit+=Math.max(0,u[2]+g.hx-Math.abs(g.x-u[0]))*Math.max(0,u[3]+g.hy-Math.abs(g.y-u[1])); g.bad=g.out>30||g.hit>160; return g; }
+function spot(q,b,used,mpp){ let best=null; for(const l of q.o.lines){ const c=cum(l),D=c[c.length-1],n=Math.max(2,Math.min(40,Math.ceil(D/mpp/28))); for(let k=0;k<=n;k++){ const a={l,s:D*k/n},g=judge(lie(q,a),b,used),c2=Math.hypot(g.x-(b.L+b.R)/2,g.y-(b.T+b.B)/2)+g.out*20+g.hit*.6; if(!best||c2<best.c) best={c:c2,a,bad:g.bad}; } } return best; }
+let camKey="",camAt=0;
+function labelFrame(){ if(!labels.length) return; const now=performance.now(), key=[V.x,V.y,V.d,V.az,V.p,ins.t,ins.b,ins.l,W0,H0].map(v=>v.toFixed(3)).join(); if(key!==camKey){ camKey=key; camAt=now; }
+  const still=now-camAt>140, mpp=V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)), b={L:ins.l+6,R:W0-ins.r-6,T:ins.t+6,B:H0-ins.b-6}, used=[];
+  for(const q of labels){ let g, show=true;
+    if(q.o){ if(!q.a) q.a=spot(q,b,used,mpp).a; g=judge(lie(q,q.a),b,used);
+      if(!still) q.stuck=false; else if(!q.to){ if(g.bad&&!q.stuck){ const s=spot(q,b,used,mpp); if(s.bad) q.stuck=true; else { q.to=s.a; q.at2=now+(q.s.style.opacity==="0"?0:200); } }
+        const len=q.o.lines.reduce((m,l)=>m+cum(l)[l.length-1],0)/mpp; q.hid=q.kind==="kept"&&(g.bad&&q.stuck||q.age>1600&&len<q.w*.55); }
+      if(q.to){ show=false; if(now>=q.at2){ q.a=q.to; q.to=null; g=judge(lie(q,q.a),b,used); show=true; } }
+      if(q.hid||g.x<b.L-20||g.x>b.R+20||g.y<b.T-20||g.y>b.B+20) show=false; }
+    else { const [x,y]=project(...(q.at||q.l.l.p)),wd=q.w/2+4; g={x:Math.max(b.L+wd,Math.min(b.R-wd,x)),y:y-(q.at?0:30),an:0,hx:wd,hy:12}; show=!(g.y<b.T-20||g.y>b.B+20); }
+    q.s.style.opacity=show?1:0; q.s.style.transform=`translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px) rotate(${g.an.toFixed(3)}rad) translate(-50%,-50%) translateY(${q.kind==="tag"&&q.o?-23:0}px)`; if(show)used.push([g.x,g.y,g.hx,g.hy]); }
 }
 
 /* ---- switching a street on ---- */
@@ -233,7 +243,7 @@ function init(canvas,lab){
   requestAnimationFrame(frame);
 }
 const hullPts=()=>{const o=[];for(let i=0;i<CITY.hull.length;i+=2)o.push([CITY.hull[i],CITY.hull[i+1]]);return o;};
-return { init,size,flash,tag,untag(){ drop(()=>true); },keep,kept,forget,area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
+return { init,size,flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
   setGlow(n,v,now){ const s=S[n]; if(s){glowTo[s.i]=v; if(now)glow[s.i]=v;} else if(LMK[n]) LMK[n].to=v; },
   mark(n,mode){ const s=S[n]; if(s){ if(mode==="sel"){ over(s.lines,"sel",!s.m); hlFor=n; } else if(hlFor===n){ over(null); hlFor=null; } } if(s){good[s.i]=mode==="good"?1:0;bad[s.i]=mode==="bad"?1:0;} else if(LMK[n]) LMK[n].mode=mode||""; },
   clear(){ if(hlFor){ over(null); hlFor=null; } sel.fill(0);if(!fl.length)good.fill(0);bad.fill(0); for(const n in LMK)LMK[n].mode=""; },

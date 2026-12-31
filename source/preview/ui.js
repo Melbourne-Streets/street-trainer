@@ -51,7 +51,8 @@ function keyboard(){ if(!coarse||!document.activeElement||document.activeElement
 function insets(){ const wide=wideScreen(), open=!panel.classList.contains("hide"), up=panel.classList.contains("up"); City.ins.t=78+(open&&up&&!wide?panel.offsetHeight:0); City.ins.b=open&&!wide&&!up?panel.offsetHeight-10:Math.max(14,wide?0:keyboard()); City.ins.l=open&&wide?400:0; City.ins.r=0; }
 function show(html,up){ panel.innerHTML=html; panel.classList.toggle("up",!!up); panel.classList.remove("hide"); panel.scrollTop=0; panel.classList.remove("in"); void panel.offsetWidth; panel.classList.add("in"); }
 const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
-function reglow(now){ for(const id of Learn.ORDER) City.setGlow(Learn.ITEMS[id].n,Learn.bright(id),now); }
+function reglow(now){ for(const id of Learn.ORDER) if(!Learn.ITEMS[id].rule&&!Learn.ITEMS[id].num) City.setGlow(Learn.ITEMS[id].n,Learn.known(id)?1:0,now); }   // home: green = known, nothing else
+function blankMap(){ for(const n in City.S) City.setGlow(n,0); for(const n in City.LMK) City.setGlow(n,0); }   // every round starts plain; colour only marks what was answered in it
 function homeCam(ms){ insets(); City.drag("spin"); const wide=wideScreen(); City.fly(City.fit(City.hullPts(),wide?-.16:.62,wide?.98:.92,wide?30:-26),ms); clearTimeout(homeCam.t); homeCam.t=setTimeout(()=>{ if(view==="home") City.spin(.03); },(ms||0)+400); }
 const FLAT=.42;
 /* move the map only when the question needs a different view */
@@ -64,12 +65,14 @@ const POOL={main:"Main streets",lane:"Laneways",lm:"Landmarks",num:"Street numbe
 function home(ms){
   view="home"; mode=""; Q=null; viewKey=""; if(document.activeElement) document.activeElement.blur(); City.clear(); City.stretch(null); City.lms(false); City.rules(false); City.heights(1); City.untag(); City.setLabels([]); City.tap(null); City.area(null); $("north").classList.add("hide"); reglow(); topHome();
   const c=Learn.count(), due=Learn.dueList().length, P=Learn.P;
+  if(!P.quiz.length){ show(`<h1>Know the CBD</h1><p>Start with a quick quiz: 10 main streets, no laneways. Type each name, or say you don't know. It gives you a score to beat.</p><button class="go big" id="quiz" style="width:100%">${ic("play")}Start the quiz</button><p class="dim" style="margin:10px 0 0">Free play, tests and Learn open up straight after.</p><div class="foot"><button class="txt" id="tools">Preview tools</button></div>`); on("quiz",quiz); on("tools",tools); homeCam(ms==null?700:ms); return; }
   show(`<h1>${c.c?`${c.c} of ${c.all} known`:"Know the CBD"}</h1>${c.c||c.p||c.i?`<div class="meter" style="margin:8px 0 14px"><i style="width:${100*c.c/c.all}%"></i></div>`:"<p>18 main streets, 239 laneways, 26 landmarks, street numbers and road rules.</p>"}
    <div class="modes"><button class="go big" id="free">${ic("play")}<span>Free play<small>Tap any street and name it</small></span></button>
    <div class="split"><button class="big" id="test">${ic("zap")}<span>Test me<small>${P.len==="all"?"The whole set":P.len+" questions"}</small></span></button><button class="set" id="set" aria-label="Change what you're tested on">${POOL[P.pool]}<br><span style="color:var(--ask)">Change</span></button></div>
    <button class="big" id="learn">${ic("rep")}<span>Learn<small>${due?`${due} to go over again`:"Shows new ones, then repeats them until they stick"}</small></span></button></div>
+   ${Learn.quizDue()?`<button class="big" id="quiz" style="width:100%;margin-top:8px;justify-content:flex-start;text-align:left">${ic("star")}<span>Quiz time<small>The 10 streets again. Last time you got ${P.quiz[P.quiz.length-1].s}</small></span></button>`:""}
    <div class="foot"><button class="txt" id="res">Results</button><button class="txt" id="tools">Preview tools${Learn.demo?" (example)":""}</button></div>`);
-  on("free",free); on("test",()=>test()); on("set",setup); on("learn",()=>learn()); on("res",results); on("tools",tools);
+  on("free",free); on("quiz",quiz); on("test",()=>test()); on("set",setup); on("learn",()=>learn()); on("res",results); on("tools",tools);
   homeCam(ms==null?700:ms);
 }
 const head=t=>`<div class="head"><h2>${t}</h2><button class="sq" id="back" aria-label="Close">${ic("x")}</button></div>`;
@@ -82,13 +85,13 @@ function setup(){ const P=Learn.P, chip=(k,v,cur)=>`<button data-k="${k}" aria-p
   if($("sec")) $("sec").onchange=e=>{ if(e.target.value){ P.lanes=e.target.value; Learn.save(); setup(); } }; }
 const label=id=>{ const it=Learn.ITEMS[id]; return it.num?`${it.n} numbers`:it.n; };
 function results(){ const c=Learn.count(), w=Learn.weak();
-  show(head("Results")+`<div class="nums"><div><b style="color:var(--ok)">${c.c}</b>correct</div><div><b style="color:var(--mid)">${c.p}</b>needs practice</div><div><b style="color:var(--bad)">${c.i}</b>incorrect</div></div>`+
+  const qz=Learn.P.quiz; show(head("Results")+(qz.length?`<h3 style="margin:0">10-street quiz</h3>${bars(qz)}<button id="quiz" style="width:100%;margin-bottom:14px">Take the quiz again</button>`:"")+`<div class="nums"><div><b style="color:var(--ok)">${c.c}</b>correct</div><div><b style="color:var(--mid)">${c.p}</b>needs practice</div><div><b style="color:var(--bad)">${c.i}</b>incorrect</div></div>`+
    Object.entries(Learn.GROUPS).map(([g,t])=>{ const k=Learn.count(g); return `<div class="ch"><b>${t}</b><span>${k.c} of ${k.all} known</span><div class="meter" style="display:flex"><i style="width:${100*k.c/k.all}%;background:var(--ok);border-radius:0"></i><i style="width:${100*k.p/k.all}%;background:#eda020;border-radius:0"></i><i style="width:${100*k.i/k.all}%;background:#dc4b45;border-radius:0"></i></div></div>`; }).join("")+
-   (w.length?`<h2 style="margin-top:14px">To work on</h2><ul class="list">${w.slice(0,40).map(id=>`<li>${esc(label(id))}</li>`).join("")}</ul>${w.length>40?`<p class="dim">and ${w.length-40} more</p>`:""}`:"")+`<p class="dim" style="margin:12px 0 0">Based on your latest answer for each one. Best run of days: ${Learn.P.best}.</p>`); on("back",()=>home(300)); }
+   (w.length?`<h2 style="margin-top:14px">To work on</h2><ul class="list">${w.slice(0,40).map(id=>`<li>${esc(label(id))}</li>`).join("")}</ul>${w.length>40?`<p class="dim">and ${w.length-40} more</p>`:""}`:"")+`<p class="dim" style="margin:12px 0 0">Based on your latest answer for each one. Best run of days: ${Learn.P.best}.</p>`); on("back",()=>home(300)); on("quiz",quiz); }
 function tools(){ const b=(id,t,s)=>`<button id="${id}">${t}<small>${s}</small></button>`;
-  show(head("Preview tools")+`<p>Only in this preview. See how the map looks later on, without changing your own progress.</p><div class="stack">${b("t-40","Main streets known","Plus some road rules, with a few to work on")}${b("t-170","Halfway","About half of everything")}${b("t-all","Everything known","Every street green")}${b("t-day","Jump ahead one day","Learn mode brings things back")}${Learn.demo?b("t-mine","Back to my own progress","Leaves the example"):b("t-reset","Start again","Clears your progress in this preview")}</div><p class="dim" style="margin:14px 0 0">Buildings: <a href="https://data.melbourne.vic.gov.au/explore/dataset/2023-building-footprints/" target="_blank" rel="noopener">City of Melbourne</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, simplified. Streets, road rules and map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>`);
+  show(head("Preview tools")+`<p>Only in this preview. See how the map looks later on, without changing your own progress.</p><div class="stack">${b("t-40","Main streets known","Plus some road rules, with a few to work on")}${b("t-170","Halfway","About half of everything")}${b("t-all","Everything known","Every street green")}${b("t-day","Jump ahead one week","The quiz and Learn mode come back")}${Learn.demo?b("t-mine","Back to my own progress","Leaves the example"):b("t-reset","Start again","Clears your progress and shows the first quiz")}</div><p class="dim" style="margin:14px 0 0">Buildings: <a href="https://data.melbourne.vic.gov.au/explore/dataset/2023-building-footprints/" target="_blank" rel="noopener">City of Melbourne</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, simplified. Streets, road rules and map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>`);
   on("back",()=>home(300)); const go=f=>()=>{ f(); home(500); };
-  on("t-40",go(()=>Learn.stage(40))); on("t-170",go(()=>Learn.stage(170))); on("t-all",go(()=>Learn.stage(Learn.ORDER.length))); on("t-day",go(()=>Learn.ahead(1))); on("t-mine",go(Learn.mine));
+  on("t-40",go(()=>Learn.stage(40))); on("t-170",go(()=>Learn.stage(170))); on("t-all",go(()=>Learn.stage(Learn.ORDER.length))); on("t-day",go(()=>Learn.ahead(7))); on("t-mine",go(Learn.mine));
   let sure=false; on("t-reset",()=>{ if(!sure){ sure=true; $("t-reset").innerHTML="Tap again to clear it<small>This can't be undone</small>"; return; } Learn.reset(); home(500); }); }
 
 /* ---- playing: shared by all three modes ---- */
@@ -100,7 +103,7 @@ function frameFor(it,wide){ if(it.lm) return [GRID18().concat(CITY.lms.map(l=>l.
   const m=130; return [[[x0-m,y0-m],[x1+m,y0-m],[x1+m,y1+m],[x0-m,y1+m]],10,420]; }
 function nearest(g,mpp,px,filter){ let best=null,bd=1e9; const lim=px*mpp; for(const n in City.S){ if(filter&&!filter(n)) continue; const s=City.S[n]; for(const l of s.lines) for(let i=1;i<l.length;i++){ const [ax,ay]=l[i-1],dx=l[i][0]-ax,dy=l[i][1]-ay,t=Math.max(0,Math.min(1,((g[0]-ax)*dx+(g[1]-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(g[0]-ax-dx*t,g[1]-ay-dy*t); if(d<bd){bd=d;best=n;} } } return bd<=lim?best:null; }
 const DOWN=()=>coarse&&!wideScreen();
-function begin(m){ const from=view; view="play"; mode=m; viewKey=""; clearTimeout(homeCam.t); City.spin(0); City.heights(.28); City.dim(m==="free"?0:.35); City.clear(); City.untag(); City.area(null); snd.tap(); if(from!=="play") Object.assign(begin,{turn:true});
+function begin(m){ const from=view; view="play"; mode=m; viewKey=""; clearTimeout(homeCam.t); City.spin(0); City.heights(.28); City.dim(m==="free"?0:.15); blankMap(); City.clear(); City.untag(); City.area(null); snd.tap(); if(from!=="play") Object.assign(begin,{turn:true});
   Z={c:0,p:0,i:0,combo:0,xp:0,miss:[],res:{},steps:null,list:null,marks:[],k:0,worst:{},fresh:[],known:0}; }
 function hud(){ const P=Learn.P, n=Z.steps?0:Z.list?Z.list.length:0; topb.innerHTML=`<button class="sq" id="quit" aria-label="Finish">${ic("x")}</button>${mode==="free"?["c","p","i"].map((k,i)=>`<span class="pill ${k}" id="n-${k}" title="${["Correct","Needs practice","Incorrect"][i]}">${ic(["ok","mid","bad"][i])}<span>0</span></span>`).join(""):`<span id="stp"></span>`}<span id="combo"></span><button id="rul" aria-pressed="${P.trams}">Tram tracks</button>${mode==="free"?"":`<div id="seg" role="progressbar" aria-label="Progress"></div>`}`;
   on("quit",finish); on("rul",()=>{ P.trams=!P.trams; Learn.save(); $("rul").setAttribute("aria-pressed",P.trams); rulesOn(); if($("name")&&!coarse) $("name").focus(); }); progress(); }
@@ -119,8 +122,8 @@ function floater(res,pts,it,at,note){ const f=document.createElement("div"); f.c
    more = {at, note, bonus, labels, why, view} for the questions scored by how close the tap was */
 function answer(res,got,more){ more=more||{}; const it=Q.it,id=Q.id,s=Q.s||{}, prox=Q.k==="near"||Q.k==="num"; Q.done=true; City.tap(null); City.area(null); let pts=0;
   if(res==="c"){ Z.combo++; pts=10+(more.bonus||0)+Math.min(10,Z.combo-1); snd.ok(Z.combo-1); } else { Z.combo=0; if(res==="p"){ pts=4+(more.bonus||0); snd.mid(); } else snd.bad(); Z.miss.push(id); }
-  Z.xp+=pts; Learn.P.xp+=pts; Z.res[id]=res; const was=Learn.bright(id); Learn.answered(id,res,mode==="learn"); if(mode==="learn") learned(id,res,s); count(res);
-  City.clear(); City.setLabels([]); if(!it.rule&&!it.num){ const b=Learn.bright(id); if(res==="c"&&b>was) City.ignite(it.n,b); else City.setGlow(it.n,b); }
+  Z.xp+=pts; Learn.P.xp+=pts; Z.res[id]=res; Learn.answered(id,res,mode==="learn"); if(mode==="learn") learned(id,res,s); count(res);
+  City.clear(); City.setLabels([]); if(!it.rule&&!it.num){ if(res==="c") City.ignite(it.n,1); else City.setGlow(it.n,res==="p"?.45:0); }
   $("live").textContent=(res==="c"?"Correct, ":res==="p"?"Needs practice, ":"Incorrect, ")+it.n;
   if(res==="c"||!prox) floater(res,pts,it,more.at,more.note);   // a near miss is explained in the panel instead
   const keep=()=>{ if(res!=="i"&&!it.rule&&!it.lm) City.keep(it.n,res); };
@@ -139,11 +142,11 @@ function typeBox(title,help){ if(!$("name")||!panel.classList.contains("typing")
   $("ask").textContent=title; const n=$("name"); n.value=""; n.className=""; $("fb").innerHTML=""; $("help").textContent=help||"Hint"; $("help").classList.toggle("hide",!help); }
 const focusBox=()=>{ const n=$("name"); if(n) n.focus({preventScroll:true}); };
 const what=it=>it.lm?"landmark":it.main?"street":"laneway";
-function askType(it){ Q.k="type"; Q.stage="type"; typeBox(`Name this ${what(it)}`,"Hint"); focusBox(); City.mark(it.n,"sel"); }
+function askType(it){ Q.k="type"; Q.stage="type"; typeBox(`Name this ${what(it)}`,Z.quiz?"Don't know":"Hint"); focusBox(); City.mark(it.n,"sel"); }
 function submit(){ if(!Q||Q.done||(Q.stage!=="type"&&Q.stage!=="hint")){ if($("name")) $("name").value=""; return; } const n=$("name"), t=n.value.trim(); if(!t) return;
-  if(right(t,Q.it)) return answer(Q.stage==="type"?"c":"p"); snd.bad(); n.classList.remove("no"); void n.offsetWidth; n.classList.add("no"); n.select(); Z.combo=0; $("combo").textContent=""; assist(); }
+  if(right(t,Q.it)) return answer(Q.stage==="type"?"c":"p"); if(Z.quiz) return answer("i",null,{why:`You typed ${esc(t)}.`}); snd.bad(); n.classList.remove("no"); void n.offsetWidth; n.classList.add("no"); n.select(); Z.combo=0; $("combo").textContent=""; assist(); }
 // first a hint, then four options
-function assist(){ if(!Q||Q.done) return; if(Q.stage==="type"){ Q.stage="hint"; $("fb").innerHTML=`<div class="hint">${pattern(Q.it)}</div>`; $("help").textContent="Show options"; focusBox(); insets(); return; }
+function assist(){ if(!Q||Q.done) return; if(Z.quiz) return answer("i",null,{why:"It's on your list to work on."}); if(Q.stage==="type"){ Q.stage="hint"; $("fb").innerHTML=`<div class="hint">${pattern(Q.it)}</div>`; $("help").textContent="Show options"; focusBox(); insets(); return; }
   if(Q.stage!=="hint") return; Q.stage="pick"; const o=options(Q.it); $("fb").innerHTML=optHtml(o); $("help").classList.add("hide"); if(coarse) $("name").blur(); insets(); wire(o,i=>o[i]===Q.it.n?answer("p"):answer("i",o[i])); }
 const optHtml=o=>`<div class="opts">${o.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join("")}</div>`;
 const wire=(o,f)=>panel.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{ if(Q&&!Q.done) f(+b.dataset.i); });
@@ -158,7 +161,6 @@ const plain=(h,up)=>{ panel.classList.remove("typing"); show(h,up); };
 function askPick(it){ Q.k="pick"; Q.stage="pick"; const o=options(it); plain(`<h2>Name this ${what(it)}</h2>${optHtml(o)}`); City.mark(it.n,"sel"); wire(o,i=>answer(o[i]===it.n?"c":"i",o[i]===it.n?null:o[i])); }
 function askRule(it){ Q.k="rule"; Q.stage="pick"; const r=it.rule; plain(`<h2>${esc(r.q)}</h2><div class="opts" ${r.opts.length>2?'style="grid-template-columns:1fr"':""}>${r.opts.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join("")}</div>`); City.stretch(r.l,"sel"); wire(r.opts,i=>answer(i===r.right?"c":"i")); }
 function askFind(it){ Q.k="find"; Q.stage="find"; const lane=!it.main&&!it.lm; let sel=null; plain(`<h2 style="margin:0">Tap ${esc(it.n)}</h2><p id="fh" style="margin:4px 0 0">${lane?`Between ${sh(City.S[it.n].b[0])} and ${sh(City.S[it.n].b[1])}.`:it.lm?"Tap its marker.":"Tap it on the map."}</p><button class="go hide" id="this" style="width:100%;margin-top:10px"></button>`);
-  if(lane) City.setLabels(ALLMAIN(it));
   const done=()=>{ if(Q&&!Q.done&&sel) answer(sel===it.n?"c":"i",sel===it.n?null:sel); }, q=Q;
   City.tap((g,mpp,xy)=>{ if(Q!==q||Q.done) return; const r=it.lm?nearLm(xy,46):near2(g,mpp,34,k=>it.main?City.S[k].m:!City.S[k].m); if(!r) return; if(sel) City.mark(sel,""); sel=r.n; City.mark(sel,"sel"); if(!coarse||r.gap>20) return done();
     snd.tap(); const b=$("this"); b.textContent="Yes, that one"; b.classList.remove("hide"); b.onclick=done; insets(); }); }   // on a crowded phone map, check the tap hit the right one
@@ -172,20 +174,18 @@ function aim(it,find){ if(find) return look(it.lm?"lm":"grid",[it.lm?lmPts():GRI
   if(it.rule) return look("r"+it.id,[around(it.rule.l.map(xyOf),90),14,900]); if(it.lm) return look("s"+it.n,[around([City.LMK[it.n].l.p],330),10,700]);
   if(it.main) return look("s"+it.n,[City.S[it.n].pts,wideScreen()?70:22,900]); look("s"+it.n,frameFor(it)); }
 const xyOf=c=>[(c[1]-144.9631)*88180,(c[0]+37.8136)*110574];
-function context(it){ if(it.main||it.lm||it.rule) return []; return [...new Set(City.S[it.n].b)].map(n=>[n,"ctx"]); }
-const ALLMAIN=()=>CITY.streets.filter(s=>s.m).map(s=>[s.n,"ctx"]);
 
-const LEG=`<div class="leg"><span><svg viewBox="0 0 26 14"><path d="M9 2l7 5-7 5" fill="none" stroke="#1b2b3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>One-way</span><span><svg viewBox="0 0 26 14"><path d="M0 4h26M0 10h26M4 1v12M10 1v12M16 1v12M22 1v12" stroke="#45474f" stroke-width="1.6"/></svg>Tram tracks</span><span><svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="6.6" fill="#dc2626"/><path d="M9.5 7h7" stroke="#fff" stroke-width="2.4"/></svg>Physically blocked</span></div>`;
+const LEG=`<div class="leg"><span><svg viewBox="0 0 26 14"><path d="M9 2l7 5-7 5" fill="none" stroke="#1b2b3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>One-way</span><span><svg viewBox="0 0 26 14"><path d="M0 4h26M0 10h26M4 1v12M10 1v12M16 1v12M22 1v12" stroke="#45474f" stroke-width="1.6"/></svg>Tram tracks</span><span><svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="6.6" fill="#dc2626"/><path d="M9.5 7h7" stroke="#fff" stroke-width="2.4"/></svg>Physically blocked</span><span><b class="sw" style="background:#14ab5f"></b>Right</span><span><b class="sw" style="background:#eda020"></b>Needed help</span></div>`;
 /* ---- scored by how close you tap ---- */
 const distTo=(g,n)=>{ let b=1e9,at=null; for(const l of City.S[n].lines) for(let i=1;i<l.length;i++){ const [ax,ay]=l[i-1],dx=l[i][0]-ax,dy=l[i][1]-ay,t=Math.max(0,Math.min(1,((g[0]-ax)*dx+(g[1]-ay)*dy)/(dx*dx+dy*dy||1))),x=ax+dx*t,y=ay+dy*t,d=Math.hypot(g[0]-x,g[1]-y); if(d<b){b=d;at=[x,y];} } return {d:b,at}; };
 const metres=d=>d<15?"spot on":`${Math.round(d/10)*10} m away`;
 // the block a laneway is in, stretched to cover all of it
 function blockOf(n){ const s=City.S[n],a=CITY.ang,ca=Math.cos(a),sa=Math.sin(a),U=p=>p[0]*ca+p[1]*sa,V=p=>-p[0]*sa+p[1]*ca,mean=(m,f)=>{const q=City.S[m].pts;return q.reduce((t,p)=>t+f(p),0)/q.length;}; const us=s.pts.map(U),vs=s.pts.map(V);
   const u0=Math.min(mean(s.b[0],U),...us.map(x=>x-8)),u1=Math.max(mean(s.b[1],U),...us.map(x=>x+8)),v0=Math.min(mean(s.b[2],V),...vs.map(x=>x-8)),v1=Math.max(mean(s.b[3],V),...vs.map(x=>x+8)); return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([p,q])=>[p*ca-q*sa,p*sa+q*ca]); }
-function askNear(it){ Q.k="near"; Q.stage="tap"; const q=Q; plain(`<div class="askrow" style="margin:0"><b style="font-size:20px">Where is ${esc(it.n)}?</b><button id="help">Hint</button></div><p id="fh" style="margin:2px 0 0">Tap as close as you can.</p>`); City.setLabels(ALLMAIN());
-  on("help",()=>{ if(Q!==q||Q.done) return; if(!Q.hint){ Q.hint=true; City.area(blockOf(it.n)); $("fh").textContent="It's in the blue block."; $("help").textContent="Show me"; look("h"+it.n,[around(blockOf(it.n),110),8,500]); } else answer("i",null,{why:where(it),view:frameFor(it)}); });
+function askNear(it){ Q.k="near"; Q.stage="tap"; const q=Q; plain(`<div class="askrow" style="margin:0"><b style="font-size:20px">Where is ${esc(it.n)}?</b><button id="help">Hint</button></div><p id="fh" style="margin:2px 0 0">Tap as close as you can.</p>`); 
+  on("help",()=>{ if(Q!==q||Q.done) return; if(!Q.hint){ Q.hint=true; City.area(blockOf(it.n)); { const b=City.S[it.n].b; $("fh").textContent=`In the blue block: ${sh(b[0])} to ${sh(b[1])}, ${sh(b[2])} to ${sh(b[3])}.`; } $("help").textContent="Show me"; look("h"+it.n,[around(blockOf(it.n),110),8,500]); } else answer("i",null,{why:where(it),view:frameFor(it)}); });
   City.tap((g,mpp)=>{ if(Q!==q||Q.done) return; const r=distTo(g,it.n), ok=Math.max(40,Math.min(70,14*mpp)), res=r.d<=ok?(Q.hint?"p":"c"):r.d<=170?"p":"i", miss=r.d>ok;
-    answer(res,null,{at:r.at,note:metres(r.d),bonus:Math.round(5*Math.max(0,1-r.d/ok)),head:miss?(res==="p"?`Close, ${metres(r.d)}`:`Not quite, ${metres(r.d)}`):"Got it with a hint",why:esc(where(it)),labels:[[it.n,"tag"],["You","pin","",g],...ALLMAIN()],view:[around(City.S[it.n].pts.concat(r.d<700?[g]:[]),70),10,420]}); }); }
+    answer(res,null,{at:r.at,note:metres(r.d),bonus:Math.round(5*Math.max(0,1-r.d/ok)),head:miss?(res==="p"?`Close, ${metres(r.d)}`:`Not quite, ${metres(r.d)}`):"Got it with a hint",why:esc(where(it)),labels:[[it.n,"tag"],["You","pin","",g]],view:[around(City.S[it.n].pts.concat(r.d<700?[g]:[]),70),10,420]}); }); }
 /* street numbers */
 const NM={}; for(const n in NUMBERS){ const N=NUMBERS[n]; NM[n]={...N,p:N.pts.map(xyOf)}; }
 const blockNo=(n,num)=>{ const N=NM[n]; for(let k=0;k<N.nums.length-1;k++) if(num<N.nums[k+1]) return k; return N.nums.length-2; };
@@ -200,7 +200,7 @@ function askNum(it){ Q.k="num"; Q.stage="tap"; const q=Q,N=NM[it.n],k=Math.floor
   City.tap((g,mpp)=>{ if(Q!==q||Q.done) return; const r=numberAt(it.n,g); if(r.d>(coarse?60:45)*mpp){ $("fh").textContent=`Tap along ${it.n}, the blue one.`; return; } const off=Math.abs(blockNo(it.n,r.num)-tb); end(off===0?(Q.hint?"p":"c"):off===1?"p":"i",r); }); }
 
 /* ---- free play: tap anything, name it ---- */
-function free(){ begin("free"); hud(); City.lms(true); for(const id in Learn.ITEMS) if(!Learn.ITEMS[id].rule) City.setGlow(Learn.ITEMS[id].n,Learn.bright(id)); idle(); look("free",[GRID18(),6,0],600); City.tap(freeTap); }
+function free(){ begin("free"); hud(); City.lms(true); idle(); look("free",[GRID18(),6,0],600); City.tap(freeTap); }
 function idle(msg,sub){ rulesOn(); City.tap(freeTap); const open=$("name")&&panel.classList.contains("typing");
   // the box stays open (and the phone keyboard with it) while you move from street to street
   if(open){ typeBox(msg||"Tap the next one",""); if(sub) $("fb").innerHTML=`<p style="margin:0">${esc(sub)}</p>`; }
@@ -215,16 +215,23 @@ function freeTap(g,mpp,xy){ const lm=nearLm(xy,24), r=near2(g,mpp,coarse?30:18,k
 let Tset=null;
 function test(redo){ const P=Learn.P, size=poolSize(); let list; if(redo) list=redo; else { const n=P.len==="all"?(P.pool==="all"?40:size):Math.min(P.len,size); list=Learn.testList(P.pool,P.lanes,n); Tset={key:[P.pool,P.pool==="lane"?P.lanes:"",P.pool==="lane"?P.howLane:["rule","num"].includes(P.pool)?"":P.how,list.length].join("|"),ids:P.pool==="all"?null:Learn.inPool(P.pool,P.lanes),name:P.pool==="lane"?(P.lanes==="fame"?"well-known laneways":P.lanes==="all"?"laneways":"laneways in this part"):POOL[P.pool].toLowerCase()}; }
   begin("test"); Z.list=list; Z.redo=!!redo; Z.before=Tset.ids?Learn.tally(Tset.ids).c:0; hud(); nextTest(); }
-function nextTest(){ if(Z.k>=Z.list.length) return finish(); const P=Learn.P,id=Z.list[Z.k++], it=Learn.ITEMS[id]; Q={id,it}; if(!it.rule&&!it.num) City.forget(it.n); City.lms(!!it.lm,!!it.lm); const how=it.g==="lane"?P.howLane:P.how, find=!it.rule&&!it.num&&how==="tap";
-  if(it.rule) askRule(it); else if(it.num) askNum(it); else if(find) it.g==="lane"?askNear(it):askFind(it); else { askType(it); City.setLabels(context(it)); } rulesOn(); aim(it,find); }
+function nextTest(){ if(Z.k>=Z.list.length) return finish(); const P=Z.quiz?{how:"type"}:Learn.P,id=Z.list[Z.k++], it=Learn.ITEMS[id]; Q={id,it}; if(!it.rule&&!it.num) City.forget(it.n); City.lms(!!it.lm,!!it.lm); const how=it.g==="lane"?P.howLane:P.how, find=!it.rule&&!it.num&&how==="tap";
+  if(it.rule) askRule(it); else if(it.num) askNum(it); else if(find) it.g==="lane"?askNear(it):askFind(it); else { askType(it); } rulesOn(); aim(it,find); }
+
+/* ---- the 10-street quiz: on the first visit, then whenever they like. One go at each street and no hints, so the score means something ---- */
+function quiz(){ begin("test"); Z.quiz=true; Z.t0=Date.now(); Z.list=Learn.quizList(); hud(); nextTest(); }
+const bars=q=>`<div class="qz" role="img" aria-label="Quiz scores: ${q.map(x=>x.s).join(", ")}">${q.slice(-8).map(x=>`<div>${x.s}<i style="height:${4+x.s*5}px"></i></div>`).join("")}</div>`;
+function quizDone(){ const s=Z.c, q=Learn.P.quiz, first=q[0], last=q[q.length-1]; q.push({d:Learn.today(),s,t:Math.round((Date.now()-Z.t0)/1000)}); if(q.length>60) q.splice(1,1); Learn.flush(); const miss=Z.miss.slice();
+  show(`<div class="score"><b>${s}</b><span>out of 10${s===10?", a perfect run":""}</span></div><p>${first?`${s>first.s?`Up ${s-first.s} from your first quiz.`:s===first.s?"The same as your first quiz.":`Your first quiz was ${first.s}.`}${s>Math.max(...q.slice(0,-1).map(x=>x.s))?" Your best yet.":""}`:s===10?"You already know the main streets. The laneways and road rules are waiting.":"That's your starting point. Take it again in a week and see how far you've come."}</p>${first?bars(q):""}${miss.length?`<h3>To work on</h3><ul class="list">${miss.map(id=>`<li>${esc(label(id))}</li>`).join("")}</ul>`:""}${miss.length?`<button id="redo" style="width:100%;margin-bottom:8px">Practise the ${miss.length===1?"one":miss.length} you missed</button>`:""}<button class="go" id="again" style="width:100%">${first?"Home":"Open the map"}</button>`);
+  on("redo",()=>test(miss)); on("again",()=>first?home(300):free()); if(s>=7||(first&&s>last.s)) snd.win(); }
 
 /* ---- learn: shows new ones, tests them, and brings them back on later days ---- */
 function learn(){ const pl=Learn.plan(); begin("learn"); Z.steps=pl.steps; hud(); nextLearn(); }
 const later=id=>Z.steps.slice(Z.k).some(s=>s.id===id);
 function nextLearn(){ if(Z.k>=Z.steps.length) return finish(); const s=Z.steps[Z.k++], it=Learn.ITEMS[s.id]; Q={id:s.id,it,s}; if(!it.rule) City.forget(it.n); City.lms(!!it.lm,!!it.lm); City.stretch(null);
-  if(Z.k-1>Z.marks.length) progress(); if(s.k==="teach") teach(it); else if(it.rule) askRule(it); else if(s.k==="find") it.g==="lane"?askNear(it):askFind(it); else if(s.k==="pick"){ askPick(it); City.setLabels(context(it)); } else { askType(it); City.setLabels(context(it)); } rulesOn(); aim(it,s.k==="find"); }
+  if(Z.k-1>Z.marks.length) progress(); if(s.k==="teach") teach(it); else if(it.rule) askRule(it); else if(s.k==="find") it.g==="lane"?askNear(it):askFind(it); else if(s.k==="pick"){ askPick(it); } else { askType(it); } rulesOn(); aim(it,s.k==="find"); }
 function teach(it){ Q.stage="teach"; const s=Q.s; if(it.rule){ Q.done=true; plain(`<p style="margin:0">New road rule</p><h2 style="margin:4px 0 12px">${esc(it.rule.why)}</h2><button class="go" id="got" style="width:100%">Got it</button>`); City.stretch(it.rule.l,"sel"); }
-  else { const rt=ruleText(it); plain(`<div class="sign">${esc(it.n)}</div><p>${esc(where(it))}${rt?` ${esc(rt)}`:""}</p><div class="row"><button id="know">I know this one</button><button class="go" id="got">Got it</button></div>`); City.mark(it.n,"sel"); City.setLabels([[it.n,"tag"],...context(it)]);
+  else { const rt=ruleText(it); plain(`<div class="sign">${esc(it.n)}</div><p>${esc(where(it))}${rt?` ${esc(rt)}`:""}</p><div class="row"><button id="know">I know this one</button><button class="go" id="got">Got it</button></div>`); City.mark(it.n,"sel"); City.setLabels([[it.n,"tag"]]);
     on("know",()=>{ Z.steps=Z.steps.filter((x,i)=>i<Z.k||x.id!==s.id); Z.steps.splice(Z.k,0,{k:"type",id:s.id,nw:true,knew:true}); Z.marks.push("c"); City.clear(); progress(); nextLearn(); }); }
   on("got",()=>{ City.clear(); Z.marks.push("c"); progress(); nextLearn(); }); if(!coarse) $("got").focus({preventScroll:true}); }
 function learned(id,res,s){ const W="cpi"; Z.worst[id]=W[Math.max(W.indexOf(res),W.indexOf(Z.worst[id]||"c"))]; const it=Q.it;
@@ -233,14 +240,16 @@ function learned(id,res,s){ const W="cpi"; Z.worst[id]=W[Math.max(W.indexOf(res)
   if(s.knew&&res!=="c") Z.steps.splice(Math.min(Z.steps.length,Z.k+1),0,{k:"teach",id},{k:"find",id,nw:true},{k:"type",id,nw:true});
   if(!later(id)){ const t=Learn.taught(id); Learn.settle(id,Z.worst[id],!!s.nw&&!t,s.knew); if(!t) Z.fresh.push(id); } }
 
+const homeView=()=>{ City.drag("spin"); const w=wideScreen(); City.fly(City.fit(City.hullPts(),w?-.16:.62,w?.98:.92,w?30:-26),600); };
 /* ---- finish: how you went, how that compares, and how much of the set you now know ---- */
-function finish(){ const z=Z, tot=z.c+z.p+z.i; Q=null; if(!tot) return home(400); const m=mode, whole=m==="test"&&z.marks.length===z.list.length; view="end"; if(document.activeElement) document.activeElement.blur(); City.tap(null); City.clear(); City.stretch(null); City.area(null); City.untag(); City.lms(false); City.rules(null); City.heights(1); City.dim(0); $("north").classList.add("hide"); topHome(); panel.classList.remove("typing");
+function finish(){ const z=Z, tot=z.c+z.p+z.i; Q=null; if(!tot||(z.quiz&&z.marks.length<z.list.length)) return home(400); const m=mode, whole=m==="test"&&z.marks.length===z.list.length; view="end"; if(document.activeElement) document.activeElement.blur(); City.tap(null); City.clear(); City.stretch(null); City.area(null); City.untag(); City.lms(false); City.rules(null); City.heights(1); City.dim(0); $("north").classList.add("hide"); topHome(); panel.classList.remove("typing");
+  if(z.quiz){ quizDone(); insets(); homeView(); return; }
   const t=Learn.today(), tm=Learn.ORDER.filter(id=>Learn.taught(id)&&!Learn.ITEMS[id].num&&Learn.st(id).due===t+1).length, perfect=z.c===tot&&(m!=="test"||whole); let note="", bar="";
   if(m==="test"&&whole&&!z.redo){ const T=Learn.P.tests, o=T[Tset.key]; if(!o) note="That's your first score to beat."; else if(z.c>o.b) note=`Your best yet. It was ${o.b}.`; else if(z.c===o.b) note="Equal to your best."; else note=z.c>o.l?`${z.c-o.l} better than last time. Your best is ${o.b}.`:`Your best is ${o.b}.`; T[Tset.key]={b:Math.max(z.c,o?o.b:0),l:z.c}; }
   if(m==="test"&&Tset.ids){ const n=Tset.ids.length,c=Learn.tally(Tset.ids).c; bar=`<h3 style="margin-bottom:4px">${c===n?`You know all ${n} ${Tset.name}`:`${c} of ${n} ${Tset.name} known`}${c>z.before?` <span style="color:var(--ok)">+${c-z.before}</span>`:""}</h3><div class="meter" style="margin:0 0 14px"><i id="grow" data-w="${100*c/n}" style="width:${100*z.before/n}%"></i></div>`; }
   if(m==="learn"&&tm) note=`${tm} to go over again tomorrow.`; Learn.flush(); const miss=[...new Set(z.miss)];
   show(`<div class="score"><b>${z.c}</b><span>out of ${tot}${perfect?", a perfect run":""}</span></div><p>${z.xp} points${z.p?`, with ${z.p} close or after a hint`:""}. ${note}</p>${bar}${miss.length?`<h3>To work on</h3><ul class="list">${miss.slice(0,10).map(id=>`<li>${esc(label(id))}</li>`).join("")}</ul>`:""}${m==="test"&&miss.length?`<button id="redo" style="width:100%;margin-bottom:8px">Redo the ${miss.length===1?"one":miss.length} you missed</button>`:""}<div class="row" style="margin-top:0"><button id="fin">Home</button><button class="go" id="again">${m==="learn"?"Learn more":"Go again"}</button></div>`);
-  on("fin",()=>home(300)); on("redo",()=>test(miss)); on("again",()=>m==="free"?free():m==="test"?test():learn()); setTimeout(()=>{ const g=$("grow"); if(g) g.style.width=g.dataset.w+"%"; },250); if(z.c>=tot*.8) snd.win(); insets(); City.drag("spin"); const w=wideScreen(); City.fly(City.fit(City.hullPts(),w?-.16:.62,w?.98:.92,w?30:-26),600); $("again").focus({preventScroll:true}); }
+  on("fin",()=>home(300)); on("redo",()=>test(miss)); on("again",()=>m==="free"?free():m==="test"?test():learn()); setTimeout(()=>{ const g=$("grow"); if(g) g.style.width=g.dataset.w+"%"; },250); if(z.c>=tot*.8) snd.win(); insets(); homeView(); $("again").focus({preventScroll:true}); }
 
 document.addEventListener("keydown",e=>{ if(view!=="play") return; if(e.key==="Escape"){ finish(); return; }
   if(Q&&!Q.done&&Q.stage==="pick"&&/^[1-4]$/.test(e.key)){ const b=panel.querySelector(`[data-i="${e.key-1}"]`); if(b){ e.preventDefault(); b.click(); } } });

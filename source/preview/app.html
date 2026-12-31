@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Street Trainer preview</title>
-<meta name="claude:search" content="A game for learning the streets, laneways and landmarks of Melbourne's CBD on a 3D night-time city. The lights are out; each street a player learns switches back on, along with the windows beside it. Short sessions show new streets, test them, and bring them back days later. Points, ranks, streaks and chapters.">
+<meta name="claude:search" content="A trainer for the streets, laneways, landmarks and road rules of Melbourne's CBD on a 3D night-time map. Tap a street and type its name in free play, get tested at speed, or use Learn mode, which repeats things until they stick. One-way arrows, tram tracks and physical barriers can be shown on the map. Points and streaks.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,interactive-widget=resizes-content">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
 <style>
@@ -28,7 +28,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .stat{display:flex;gap:6px;align-items:center;font-weight:700;padding-top:2px;font-variant-numeric:tabular-nums}.stat svg{color:var(--lamp);margin-top:-3px}
 .sq{width:46px;padding:0;display:grid;place-items:center;background:#101e2dd9}
 #bar{flex:1;height:10px;border-radius:9px;background:#22364a;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--lamp);transition:width .4s}
-#combo{min-width:64px;text-align:right;font-weight:800;color:var(--lamp);padding-top:3px}
+#combo{flex:1;text-align:center;font-weight:800;color:var(--lamp);padding-top:3px;white-space:nowrap;overflow:hidden}
+.pill{display:flex;gap:4px;align-items:center;font-weight:800;font-variant-numeric:tabular-nums;padding-top:2px}.pill svg{width:18px;height:18px;margin-top:-3px}.pill.c{color:var(--ok)}.pill.p{color:var(--mid)}.pill.i{color:var(--bad)}
+.pill.hit{animation:hit .3s}@keyframes hit{40%{transform:scale(1.45)}}
+#rul{padding:8px 10px 6px;font-size:14px;background:#101e2dd9;color:var(--soft)}#rul[aria-pressed=true]{border-color:#b18fff;color:#e3d8ff}
 #panel{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:78%;overflow:auto}
 #panel h1{font-size:33px;line-height:1.05;font-weight:800;margin:0 0 6px;text-wrap:balance}
 #panel h2{font-size:21px;line-height:1.2;font-weight:800;margin:0 0 10px;text-wrap:balance}
@@ -52,20 +55,32 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .stack{display:grid;gap:8px}.stack button{text-align:left}.stack small{display:block;font-weight:400;color:var(--soft);font-size:14px}
 .dim a{color:var(--ask)}
 .dim{font-size:14px;color:var(--soft)}
-#pop{position:absolute;z-index:6;left:50%;top:22%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;color:var(--lamp);text-shadow:0 2px 16px #0a1420,0 0 5px #0a1420;opacity:0;pointer-events:none;text-align:center;width:90%;line-height:1.1}
-#pop.on{animation:pop 1.9s ease-out}@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
-.in{animation:in .28s ease-out}@keyframes in{from{transform:translateY(16px);opacity:.3}}
+.fl{position:absolute;z-index:6;left:0;top:0;pointer-events:none;display:flex;align-items:center;gap:6px;font-weight:800;font-size:23px;text-shadow:0 0 5px #0a1420,0 2px 10px #0a1420;animation:fl .85s ease-out forwards}.fl svg{width:30px;height:30px;stroke-width:3}.fl.c{color:var(--ok)}.fl.p{color:var(--mid)}.fl.i{color:var(--bad)}
+@keyframes fl{0%{opacity:0;margin-top:8px}12%{opacity:1;margin-top:-4px}60%{opacity:1}100%{opacity:0;margin-top:-52px}}
+.line{display:flex;gap:8px}.line #name{flex:1}.line .go{width:64px;padding:0;display:grid;place-items:center;height:54px}.line svg{width:26px;height:26px}
+.askrow{display:flex;align-items:center;gap:8px;min-height:34px;margin-bottom:6px}.askrow b{flex:1;font-size:17px;line-height:1.2;padding-top:3px}.askrow button{min-height:40px;padding:6px 12px 4px;font-size:15px}
+#name.no{animation:no .28s;border-color:var(--bad)}@keyframes no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fb:empty{display:none}.fb{margin-top:10px}.fb .hint{margin:0}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--soft)}.leg span{display:flex;gap:6px;align-items:center}.leg svg{width:26px;height:14px;flex:none}
+.modes{display:grid;gap:8px}.modes .big{justify-content:flex-start;text-align:left;padding:8px 18px 6px;min-height:58px}.modes .big svg{width:24px;height:24px}.split{display:flex;gap:8px}.split .big{flex:1}.split .set{flex:0 0 116px;font-size:14px;line-height:1.2;padding:8px 8px 6px;border-radius:15px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.chips button[aria-pressed=true]{background:#0c5f93;border-color:#8fd4ff}
+.foot{display:flex;margin:4px 0 -10px}.foot button{flex:1;min-height:44px}
+.in{animation:in .16s ease-out}@keyframes in{from{transform:translateY(8px);opacity:.5}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .hide{display:none!important}
 #load{position:absolute;inset:0;display:grid;place-content:center;background:var(--bg);z-index:9;text-align:center;padding:24px;font-size:20px;font-weight:700}
+@media(max-width:759px){#panel.up{top:62px;bottom:auto;left:8px;right:8px;border:1px solid var(--line);border-radius:16px;padding:8px 10px 10px;max-height:60%}}
 @media(min-width:760px){#panel{left:20px;right:auto;bottom:20px;width:380px;border:1px solid var(--line);border-radius:20px;max-height:calc(100% - 110px)}#top{padding:18px 22px 30px}}
 @media(max-height:620px) and (max-width:759px){#panel{padding:12px 14px}#panel h1{font-size:26px}.big{min-height:54px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#pop.on{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="app"><canvas id="cv" tabindex="-1" aria-label="3D map of Melbourne's CBD"></canvas><div id="labs" aria-hidden="true"></div>
-<header id="top"></header><div id="pop" aria-live="polite"></div><section id="panel" class="hide"></section><div id="load">Building the city…</div></div>
+<header id="top"></header><div id="live" class="sr" aria-live="polite"></div><section id="panel" class="hide"></section><div id="load">Loading the map…</div></div>
 <script>/*THREE*/</script>
 <script>const CITY=/*CITY*/;</script>
+<script>const ROADS=/*ROADS*/;</script>
 <script>/*ANSWERS*/</script>
+<script>/*RULES*/</script>
 <script>/*CITY3D*/</script>
 <script>/*LEARN*/</script>
 <script>/*UI*/</script>

@@ -6,7 +6,9 @@ data/roads.min.json    built into the page: tram tracks, one-way streets, stretc
 data/road-graph.json   NOT built into the page: every road split at its junctions, with driving directions, tram
                        tracks and turn bans, so a route can be worked out (meant for a future drive mode)
 
-Only what OpenStreetMap records is written. It does not record raised strips beside tram tracks."""
+Rule from the app's owner (31 Dec 2026): a place is only marked as no-go where something physical blocks it. A street that is
+merely closed to general traffic (Swanston St, Bourke St Mall) is 'limited', which is never shown or asked as closed.
+OpenStreetMap does not record raised strips beside tram tracks."""
 import collections, json, math, sys
 raw = json.load(open(sys.argv[1])); W = raw['ways']; N = raw['nodes']
 LAT0, LON0, KX, KY = -37.8136, 144.9631, 88180, 110574
@@ -45,6 +47,23 @@ for i, w in W.items():
 main_trams = [x for x in trams if not x[1].get('service')]
 length = lambda q: sum(math.dist(a, b) for a, b in zip(q, q[1:]))
 
+# ---- physical barriers
+# Told to us by the owner, who knows the streets. 'block' = the stretch that can't be driven because of it.
+CONFIRMED = [{'n': 'Elizabeth Street', 'at': (932, 14), 'block': (0, 114)}]
+known = {s['n'] for s in json.load(open('data/streets.min.json'))['2']}
+def blocked_stretch(name, p):
+  ax = 0 if name in EW else 1
+  return any(b['n'] == name and b['block'][0] - 12 < p[ax] < b['block'][1] - 3 for b in CONFIRMED)
+barriers = [{'n': b['n'], 'c': unrot(b['at']), 'kind': 'confirmed', 'main': 1} for b in CONFIRMED]; unsure = []
+for j, node in N.items():
+  t = node['t']
+  if t.get('barrier') not in ('bollard', 'gate', 'block', 'jersey_barrier', 'chain', 'lift_gate') or not inside(rot(node['c']), 15): continue
+  names = sorted({r[3] for r in roads if r[3] in known and r[1]['highway'] not in NOT_ROADS and j in W[r[0]]['n']})
+  if not names: continue
+  b = {'n': names[0], 'c': [round(x, 5) for x in node['c']], 'kind': (t.get('bollard', '') + ' ' + t['barrier']).strip()}
+  # fixed posts count as blocked; anything that opens, folds or lifts out might not be
+  (barriers if t['barrier'] in ('bollard', 'block', 'jersey_barrier') and t.get('bollard') in (None, 'fixed') else unsure).append(b)
+
 # ---- the 18 main streets, block by block
 centre = {}
 for s in json.load(open('data/streets.min.json'))['1']:
@@ -53,6 +72,13 @@ for s in json.load(open('data/streets.min.json'))['1']:
     q = [rot(c) for c in line]
     for a, b in zip(q, q[1:]): d = math.dist(a, b); tot[0] += d * (a[ax] + b[ax]) / 2; tot[1] += d
 centre = {n: a / b for n, (a, b) in centre.items()}
+for b in barriers:   # a sign right at the mouth of a lane would look like it blocks the main street, so draw it 24 m down the lane
+  if b.get('main'): continue
+  p = list(rot(b['c']))
+  for st, mid in centre.items():
+    ax = 1 if st in EW else 0
+    if abs(p[ax] - mid) < 24: p[ax] = mid + math.copysign(24, p[ax] - mid)
+  b['c'] = unrot(p)
 def crossings(items, ew, along, lat, reach):
   x, y = (0, 1) if ew else (1, 0)
   for it in items:
@@ -111,7 +137,11 @@ way_runs, tram_runs = [], []
 for st in EW + NS:
   for pick, dest in ((lambda x: x[0], way_runs), (lambda x: x[1], tram_runs)):
     for n0, a, n1, b, g in runs(st, pick, dest is tram_runs):
-      dest.append({'n': st, 'from': n0, 'to': n1, 'v': g, 'l': middle(st, a, b)})
+      line = middle(st, a, b)
+      if dest is way_runs:
+        q = (( a + b) / 2, centre[st]) if st in EW else (centre[st], (a + b) / 2)
+        g = 'blocked' if blocked_stretch(st, q) else 'limited' if g == 'none' else g
+      dest.append({'n': st, 'from': n0, 'to': n1, 'v': g, 'l': line})
 
 # ---- one-way arrows: a road marked one-way with no road of the same name going the other way beside it
 def opposite_beside(r):
@@ -130,7 +160,6 @@ def opposite_beside(r):
       cosang = (dx * ex + dy * ey) / math.sqrt(l2 * (dx * dx + dy * dy) or 1)
       if math.dist(mx, (a[0] + t * ex, a[1] + t * ey)) < 35 and (cosang < -.7 or (abs(cosang) > .7 and ways_dir(o[1]) == (True, True))): return True
   return False
-known = {s['n'] for s in json.load(open('data/streets.min.json'))['2']}
 def clip(q, m):
   best, cur = [], []
   for p in q:
@@ -144,6 +173,7 @@ for r in roads:
   d = ways_dir(r[1])
   if r[3] not in known or d == (True, True) or not cars(r[1]) or r[1]['highway'].endswith('_link') or opposite_beside(r): continue
   q = clip(r[2], 45)
+  if q and blocked_stretch(r[3], q[len(q) // 2]): continue
   if len(q) < 2 or length(q) < 15: continue
   one[r[3]].append([unrot(p) for p in (q if d[0] else q[::-1])])
 def join(lines):
@@ -158,7 +188,7 @@ def join(lines):
   return lines
 tram_lines = [[unrot(p) for p in q] for q in (clip(x[2], 60) for x in trams) if len(q) > 1]
 out = {'date': raw['date'], 'tram': tram_lines, 'one': [{'n': n, 'l': join(l)} for n, l in sorted(one.items())],
-       'ways': way_runs, 'trams': tram_runs}
+       'ways': way_runs, 'trams': tram_runs, 'barriers': barriers}
 json.dump(out, open('data/roads.min.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 
 # ---- routing graph
@@ -180,19 +210,24 @@ for i, t, p, name in roads:
   if not any(inside(rot(N[j]['c']), 150) for j in ids): continue
   cut = [0] + [x for x in range(1, len(ids) - 1) if use[ids[x]] > 1] + [len(ids) - 1]
   for a, b in zip(cut, cut[1:]):
-    seg = ids[a:b + 1]; q = [rot(N[j]['c']) for j in seg]; d = ways_dir(t); c = cars(t)
+    seg = ids[a:b + 1]; q = [rot(N[j]['c']) for j in seg]; d = ways_dir(t)
+    limited = not cars(t)   # signs or permits keep general traffic out. Not a physical barrier.
+    blocked = any(blocked_stretch(name, x) for x in q[:-1]) and any(blocked_stretch(name, x) for x in q[1:])
+    c = not blocked and (not limited or name == 'Swanston Street')   # the owner confirmed Swanston St can be driven
     for j in (seg[0], seg[-1]): nodes[j] = [round(x, 6) for x in N[j]['c']]
     edges.append({'way': i, 'a': seg[0], 'b': seg[-1], 'name': name, 'type': t['highway'], 'm': round(length(q), 1), 'ab': c and d[0], 'ba': c and d[1],
-                  'cars': c, 'tram': near_tram(q), 'line': [[round(x, 6) for x in N[j]['c']] for j in seg]})
+                  'limited': limited, 'blocked': blocked, 'tram': near_tram(q), 'line': [[round(x, 6) for x in N[j]['c']] for j in seg]})
 known_ways = {e['way'] for e in edges}; bans = []
 for i, r in raw['rels'].items():
   part = lambda role: [ref for _, ref, ro in r['m'] if ro == role]
   if not set(part('from')) & known_ways: continue
   bans.append({'id': i, 'rule': r['t'].get('restriction'), 'when': r['t'].get('restriction:conditional'), 'except': r['t'].get('except'),
                'from': part('from'), 'via': [[ty, ref] for ty, ref, ro in r['m'] if ro == 'via'], 'to': part('to')})
-json.dump({'date': raw['date'], 'nodes': nodes, 'edges': edges, 'turns': bans}, open('data/road-graph.json', 'w'), separators=(',', ':'), ensure_ascii=False)
+json.dump({'date': raw['date'], 'nodes': nodes, 'edges': edges, 'turns': bans, 'barriers': barriers, 'unconfirmed_barriers': unsure}, open('data/road-graph.json', 'w'), separators=(',', ':'), ensure_ascii=False)
 for kind in ('ways', 'trams'):
   print('--', kind)
   for r in out[kind]: print(f"{r['n']}: {r['from']} > {r['to']}: {r['v']}")
 print(len(out['one']), 'one-way names', [o['n'] for o in out['one']])
 print(len(edges), 'edges', len(nodes), 'nodes', len(bans), 'turn rules')
+print('barriers shown:'); [print('  ', b) for b in barriers]
+print('not shown, need checking:'); [print('  ', b) for b in unsure]

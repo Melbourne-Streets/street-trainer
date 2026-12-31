@@ -14,8 +14,8 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   ok(await run('Little Lonsdale Street')==='fwd','Little Lonsdale St is one-way east');
   ok(await run('Little Collins Street','King Street')==='back','Little Collins St is one-way west from King St');
   ok(await run('Flinders Lane','Market Street')==='back','Flinders Ln is one-way west from Market St');
-  ok(await run('Elizabeth Street','Flinders Street')==='fwd','Elizabeth St is north only at Flinders St');
-  ok(await run('Swanston Street')==='none' && await run('Bourke Street','Elizabeth Street')==='none','Swanston St and Bourke St Mall are closed to cars');
+  ok(await run('Elizabeth Street','Flinders Street')==='blocked' && await p.evaluate(()=>ROADS.barriers.some(b=>b.main&&b.n==='Elizabeth Street') && !ROADS.one.some(o=>o.n==='Elizabeth Street')),'Elizabeth St: no-go sign at Flinders St and no arrows');
+  ok(await p.evaluate(()=>!ROADS.barriers.some(b=>/^(Swanston|Bourke) Street$/.test(b.n)) && !RULE_ITEMS.some(x=>x.t!=='tram'&&x.n==='Swanston Street') && !/closed/i.test(JSON.stringify(RULE_ITEMS)+rulesLegend())),'nothing says Swanston St or Bourke St Mall is closed');
   const items=await p.evaluate(()=>RULE_ITEMS.map(x=>({k:x.key,ok:x.right>=0&&x.right<x.opts.length&&x.l.length>1,a:x.opts[x.right]})));
   ok(items.every(x=>x.ok) && new Set(items.map(x=>x.k)).size===items.length && items.every(x=>x.k.length<=200),items.length+' questions, all with an answer and a unique key');
   ok(items.find(x=>x.k==='Elizabeth Street onto Flinders St').a==='No' && items.find(x=>x.k==='Russell Street onto Flinders St').a==='Yes','Elizabeth onto Flinders: no. Russell onto Flinders: yes.');

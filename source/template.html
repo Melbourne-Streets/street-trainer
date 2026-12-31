@@ -583,7 +583,7 @@ const GRID = /*GRID*/;
 const AREA3 = /*AREA3*/;
 const BASE = /*BASE*/;
 const NUMBERS = /*NUMBERS*/;
-const ROADS = /*ROADS*/;   // one-way streets, tram tracks, stretches closed to cars (scripts/roads.py)
+const ROADS = /*ROADS*/;   // one-way streets, tram tracks, physical barriers (scripts/roads.py)
 const CATS = {emergency:"Emergency services", court:"Courts", health:"Hospitals", transport:"Train stations", shop:"Shopping & dining", park:"Parks & gardens", civic:"Key sites"};
 const EW_STREETS = ["Flinders Street","Flinders Lane","Collins Street","Little Collins Street","Bourke Street","Little Bourke Street","Lonsdale Street","Little Lonsdale Street","La Trobe Street"];
 
@@ -2022,14 +2022,16 @@ function finishFind(ll){
   if(!coarse) setTimeout(()=>{ const x=$("nextBtn"); if(x) x.focus(); }, 30);
 }
 
-/* ---------------- road rules: one-way streets, tram tracks and stretches closed to cars (data: ROADS) ---------------- */
+/* ---------------- road rules: one-way streets, tram tracks and physical barriers (data: ROADS) ----------------
+   No-entry signs only go where something physical stops a car. Streets closed to general traffic only by signs
+   (v "limited", such as Swanston St) are not marked and not asked about. */
 let RULESL=null;
-const RULE_COL={tram:"#7c3aed", one:"#0f172a", shut:"#dc2626"};
+const RULE_COL={tram:"#7c3aed", one:"#0f172a"};
 const rulesKey=()=>"mst.rules."+(CUR?CUR.id:"x");
 function showRules(){ return store.get(rulesKey())!==false; }
 const isEW = n => EW_STREETS.includes(n);
 const abbr = n => n.replace(/ Street$/," St").replace(/ Lane$/," Ln");
-// v: "fwd" = east or north only, "back" = west or south only, "both", "none" = closed to cars
+// v: "fwd" = east or north only, "back" = west or south only, "both", "limited" = signs keep general traffic out, "blocked" = physical barrier
 const dirWord = (n,v) => isEW(n) ? (v==="fwd"?"east":"west") : (v==="fwd"?"north":"south");
 const dirEnd = (n,v) => isEW(n) ? (v==="fwd"?"Spring Street":"Spencer Street") : (v==="fwd"?"La Trobe Street":"Flinders Street");
 function runEnds(r){   // a run's ends in words; "" when it is the whole street. No name = the rule changes part-way along that block (Bourke St at Royal Lane)
@@ -2040,23 +2042,21 @@ const between = r => { const e=runEnds(r); return e ? ` between ${e.replace(" to
 const RULE_ITEMS=(()=>{
   const out=[], shortEnds=r=>{ const e=runEnds(r); return e?`, ${e.split(" to ").map(abbr).join(" to ")}`:""; };
   for(const r of ROADS.ways){
+    if(r.v==="limited" || r.v==="blocked") continue;
     const d=v=>{ const w=dirWord(r.n,v); return `${w[0].toUpperCase()+w.slice(1)} only, towards ${abbr(dirEnd(r.n,v))}`; };
-    const vals=["back","fwd","both","none"], opts=[d("back"), d("fwd"), "Both ways", "Closed to cars"];
+    const vals=["back","fwd","both"], opts=[d("back"), d("fwd"), "Both ways"];
     const why = r.v==="both" ? `Cars can go both ways on ${r.n}${between(r)}.`
-      : r.v==="none" ? `${r.n} is closed to general traffic${between(r)}.`
       : `${r.n} is one-way ${dirWord(r.n,r.v)}${between(r)}.`;
     out.push({t:"way", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: direction`, q:`Which way can cars go on the highlighted part of ${r.n}?`, opts, right:vals.indexOf(r.v), why});
   }
   for(const r of ROADS.trams) out.push({t:"tram", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: tram tracks`, q:`Are there tram tracks along the highlighted part of ${r.n}?`, opts:["Yes","No"], right:r.v?0:1,
     why:r.v?`Tram tracks run along ${r.n}${between(r)}. Signs, yellow lines and raised strips decide where they can be driven on.`:`There are no tram tracks along ${r.n}${between(r)}.`});
-  // Coming out onto Flinders St. William St is left out: turns there are restricted by signs, so yes/no would mislead.
-  for(const n of ["Queen Street","Elizabeth Street","Swanston Street","Russell Street","Exhibition Street"]){
-    const r=ROADS.ways.find(x=>x.n===n && x.from==="Flinders Street"); if(!r) continue;
-    const yes=r.v==="both"||r.v==="back";
-    out.push({t:"out", n, v:yes, l:r.v==="both"?r.l.slice(0,5):r.l, key:`${n} onto Flinders St`, q:`Can you drive down ${n} and come out onto Flinders Street?`, opts:["Yes","No"], right:yes?0:1,
-      why: yes?`${n} is open to cars all the way to Flinders Street.`
-        : r.v==="none"?`${n} is closed to general traffic here.`
-        : `${n} is one-way north between Flinders Street and Flinders Lane. You can turn into it from Flinders Street, but not come out.`});
+  // Getting to and from Flinders St. William St is left out (turns there are restricted by signs) and so is Swanston St.
+  for(const n of ["Queen Street","Elizabeth Street","Russell Street","Exhibition Street"]){
+    const r=ROADS.ways.find(x=>x.n===n && x.from==="Flinders Street"); if(!r || r.v==="limited") continue;
+    const yes=r.v==="both";
+    out.push({t:"out", n, v:yes, l:yes?r.l.slice(0,5):r.l, key:`${n} onto Flinders St`, q:`Can you drive from ${n} onto Flinders Street?`, opts:["Yes","No"], right:yes?0:1,
+      why: yes?`${n} is open all the way to Flinders Street.` : `${n} is physically blocked at Flinders Street.`});
   }
   return out;
 })();
@@ -2075,8 +2075,6 @@ function drawRules(){
   const tc=sat?"#c4b5fd":RULE_COL.tram;
   line(ROADS.tram,{color:tc, weight:z>=17?2:1.5, opacity:.9});
   if(z>=15) line(ROADS.tram,{color:tc, weight:z>=17?8:5, opacity:.75, dashArray:"1.5 7", lineCap:"butt"});
-  // closed to cars
-  for(const r of ROADS.ways) if(r.v==="none") line(r.l,{color:RULE_COL.shut, weight:z>=16?6:4, opacity:.75, dashArray:"9 7", lineCap:"butt"});
   // one-way arrows, evenly spaced on screen. Small lanes only once zoomed in.
   const main=new Set(prepLevel(1).names), arrows=[], size=z>=17?7:z>=16?6:4.5, gap=z>=16?85:60;
   for(const o of ROADS.one){
@@ -2100,14 +2098,13 @@ function drawRules(){
   const an={smoothFactor:0, lineCap:"round", lineJoin:"round"};
   line(arrows,Object.assign({color:"#ffffff", weight:z>=16?6:5, opacity:.95},an));
   line(arrows,Object.assign({color:RULE_COL.one, weight:z>=16?2.8:2.2, opacity:1},an));
-  // no-entry signs where a driver would run into the closure
-  const shut=[]; for(const r of ROADS.ways){ if(r.v==="none") shut.push(r.l[0], r.l[r.l.length-1]); else if(r.n==="Elizabeth Street" && r.v==="fwd") shut.push(r.l[r.l.length-1]); }
-  if(z>=15) for(const c of shut) L.marker(c,{pane:"rulesPane", interactive:false, keyboard:false, icon:L.divIcon({className:"", iconSize:[18,18], iconAnchor:[9,9], html:'<div class="noentry"></div>'})}).addTo(g);
+  // no-entry signs, only at physical barriers. The laneway ones appear once zoomed in.
+  for(const x of ROADS.barriers) if(x.main || z>=16) L.marker(x.c,{pane:"rulesPane", interactive:false, keyboard:false, icon:L.divIcon({className:"", iconSize:[18,18], iconAnchor:[9,9], html:'<div class="noentry"></div>'})}).addTo(g);
 }
 function rulesLegend(){
   return `<div class="rulesl"><span><svg viewBox="0 0 24 12"><path d="M7 2l6 4-6 4" fill="none" stroke="${RULE_COL.one}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>One-way</span>
     <span><svg viewBox="0 0 24 12"><path d="M0 6h24M4 2v8M10 2v8M16 2v8M22 2v8" stroke="${RULE_COL.tram}" stroke-width="1.6"/></svg>Tram tracks</span>
-    <span><svg viewBox="0 0 24 12"><path d="M0 6h24" stroke="${RULE_COL.shut}" stroke-width="5" stroke-dasharray="6 4"/></svg>Closed to cars</span></div>`;
+    <span><svg viewBox="0 0 24 12"><circle cx="12" cy="6" r="6" fill="#dc2626"/><path d="M8.5 6h7" stroke="#fff" stroke-width="2"/></svg>Physically blocked</span></div>`;
 }
 function rulesLine(st){
   let c=0,i=0; for(const x of RULE_ITEMS){ const z=st[itemKey("r",x.key)]; if(z){ if(z.last==="c") c++; else i++; } }

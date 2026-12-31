@@ -3,6 +3,6 @@ The answer checker comes straight from template.html, so the preview and the liv
 import re,sys
 rd=lambda f:open(f,encoding='utf-8').read()
 t=rd('template.html');a=t.index('/* ---------------- answer checking');b=t.index('/* ---------------- level data');
-parts={'THREE':rd('vendor/three-r160.min.js'),'CITY':rd('preview/city.json'),'ANSWERS':t[a:b],'ROADS':rd('preview/roads.json'),'RULES':rd('preview/roads.js'),'CITY3D':rd('preview/city3d.js'),'LEARN':rd('preview/learn.js'),'UI':rd('preview/ui.js')}
+parts={'THREE':rd('vendor/three-r160.min.js'),'CITY':rd('preview/city.json'),'ANSWERS':t[a:b],'NUMBERS':rd('data/numbers.json'),'ROADS':rd('preview/roads.json'),'RULES':rd('preview/roads.js'),'CITY3D':rd('preview/city3d.js'),'LEARN':rd('preview/learn.js'),'UI':rd('preview/ui.js')}
 out=re.sub(r'/\*(%s)\*/'%'|'.join(parts),lambda m:parts[m[1]],rd('preview/app.html'))
 open(sys.argv[1],'w',encoding='utf-8').write(out);print(sys.argv[1],len(out))

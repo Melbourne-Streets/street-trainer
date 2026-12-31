@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Street Trainer preview</title>
+<meta name="claude:search" content="A game for learning the streets, laneways and landmarks of Melbourne's CBD on a 3D night-time city. The lights are out; each street a player learns switches back on, along with the windows beside it. Short sessions show new streets, test them, and bring them back days later. Points, ranks, streaks and chapters.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,interactive-widget=resizes-content">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a1420;--card:#101e2d;--up:#182a3c;--line:#294056;--ink:#f1f5f8;--soft:#aabbca;--lamp:#ffc96b;--lampink:#2a1a00;--pink:#ff7fb4;--ask:#4cc3ff;--ok:#4be592;--mid:#ffc04d;--bad:#ff7b80}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Overpass,"Segoe UI",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{position:relative;height:100%;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#labs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform-origin:0 0;left:0;top:0;white-space:nowrap;font-weight:700;font-size:13px;color:#e8eef4;text-shadow:0 0 4px #0a1420,0 0 4px #0a1420,0 1px 6px #0a1420;transition:opacity .25s}
+.lab.tag{font-size:17px;color:#fff;background:#0c5f93;border:2px solid #d9f0ff;border-radius:5px;padding:3px 10px 1px;text-shadow:none}
+.lab.good{background:#0b7a45;border-color:#c9ffe1}.lab.bad{background:#a5252b;border-color:#ffd9da}
+button,input{font:inherit;color:inherit}
+button{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--up);padding:10px 16px 8px;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ask);outline-offset:2px}
+button:active{transform:translateY(1px)}
+button.go{background:var(--lamp);border-color:var(--lamp);color:var(--lampink)}
+button.txt{background:none;border-color:transparent;color:var(--soft);font-weight:600}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;flex:none}
+#top{position:absolute;left:0;right:0;top:0;padding:12px 14px 26px;display:flex;align-items:center;gap:10px;background:linear-gradient(#0a1420f0,#0a142000);pointer-events:none;z-index:3}
+#top>*{pointer-events:auto}
+#top b.nm{flex:1;font-size:18px;font-weight:800;padding-top:3px}
+.stat{display:flex;gap:6px;align-items:center;font-weight:700;padding-top:2px;font-variant-numeric:tabular-nums}.stat svg{color:var(--lamp);margin-top:-3px}
+.sq{width:46px;padding:0;display:grid;place-items:center;background:#101e2dd9}
+#bar{flex:1;height:10px;border-radius:9px;background:#22364a;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--lamp);transition:width .4s}
+#combo{min-width:64px;text-align:right;font-weight:800;color:var(--lamp);padding-top:3px}
+#panel{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);border-radius:20px 20px 0 0;padding:18px 18px max(18px,env(safe-area-inset-bottom));max-height:78%;overflow:auto}
+#panel h1{font-size:33px;line-height:1.05;font-weight:800;margin:0 0 6px;text-wrap:balance}
+#panel h2{font-size:21px;line-height:1.2;font-weight:800;margin:0 0 10px;text-wrap:balance}
+#panel p{margin:0 0 12px;color:var(--soft);text-wrap:pretty}
+.big{width:100%;min-height:62px;font-size:21px;border-radius:15px;display:flex;align-items:center;justify-content:center;gap:10px;line-height:1.1}
+.big small{display:block;font-size:14px;font-weight:600;margin-top:3px}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+.rank{display:grid;grid-template-columns:1fr auto;gap:0 10px;font-size:15px;margin:0 0 14px}.rank b{font-weight:700}.rank span{color:var(--soft)}
+.meter{grid-column:1/-1;margin-top:3px;height:8px;border-radius:8px;background:#22364a;overflow:hidden}.meter i{display:block;height:100%;background:var(--lamp);border-radius:8px}
+.sign{display:inline-block;background:#0c5f93;border:3px solid #e9f6ff;border-radius:8px;color:#fff;font-weight:800;font-size:27px;line-height:1.1;padding:10px 16px 6px;margin-bottom:12px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opts button{min-height:56px;line-height:1.15;padding:8px 10px 6px}
+.opts .ok{background:#0b7a45;border-color:var(--ok)}.opts .no{background:#8d2329;border-color:var(--bad)}.opts .off{opacity:.45}
+#name{width:100%;height:54px;font-size:18px;border-radius:12px;border:2px solid var(--line);background:#0a1624;padding:4px 14px 0}#name::placeholder{color:#8a9db0}
+.hint{font-size:22px;font-weight:800;letter-spacing:.06em;color:var(--lamp);margin:0 0 10px;overflow-wrap:anywhere}
+.res{display:flex;gap:10px;align-items:flex-start;font-size:18px;font-weight:700;line-height:1.25;margin-bottom:12px}.res small{display:block;font-size:15px;font-weight:400;color:var(--soft);margin-top:3px}
+.res svg{width:26px;height:26px}.res.c svg{color:var(--ok)}.res.p svg{color:var(--mid)}.res.i svg{color:var(--bad)}.res em{margin-left:auto;font-style:normal;color:var(--lamp);white-space:nowrap}
+.list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-wrap:wrap;gap:7px}.list li{background:var(--up);border:1px solid var(--line);border-radius:8px;padding:5px 10px 3px;font-weight:600;font-size:15px}.list .new{border-color:var(--lamp);color:var(--lamp)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}.nums div{font-size:14px;color:var(--soft)}.nums b{display:block;font-size:28px;line-height:1.1;color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.head h2{flex:1;margin:0!important}
+.ch{padding:10px 0;border-top:1px solid #20344a;display:grid;grid-template-columns:1fr auto;gap:4px 12px}.ch span{color:var(--soft);font-size:15px}.ch.done b{color:var(--lamp)}
+.stack{display:grid;gap:8px}.stack button{text-align:left}.stack small{display:block;font-weight:400;color:var(--soft);font-size:14px}
+.dim{font-size:14px;color:var(--soft)}
+#pop{position:absolute;z-index:6;left:50%;top:22%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;color:var(--lamp);text-shadow:0 2px 16px #0a1420,0 0 5px #0a1420;opacity:0;pointer-events:none;text-align:center;width:90%;line-height:1.1}
+#pop.on{animation:pop 1.9s ease-out}@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}25%{transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
+.in{animation:in .28s ease-out}@keyframes in{from{transform:translateY(16px);opacity:.3}}
+.hide{display:none!important}
+#load{position:absolute;inset:0;display:grid;place-content:center;background:var(--bg);z-index:9;text-align:center;padding:24px;font-size:20px;font-weight:700}
+@media(min-width:760px){#panel{left:20px;right:auto;bottom:20px;width:380px;border:1px solid var(--line);border-radius:20px;max-height:calc(100% - 110px)}#top{padding:18px 22px 30px}}
+@media(max-height:620px) and (max-width:759px){#panel{padding:12px 14px}#panel h1{font-size:26px}.big{min-height:54px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#pop.on{opacity:1}}
+</style></head><body>
+<div id="app"><canvas id="cv" tabindex="-1" aria-label="3D map of Melbourne's CBD"></canvas><div id="labs" aria-hidden="true"></div>
+<header id="top"></header><div id="pop" aria-live="polite"></div><section id="panel" class="hide"></section><div id="load">Building the city…</div></div>
+<script>/*THREE*/</script>
+<script>const CITY=/*CITY*/;</script>
+<script>/*ANSWERS*/</script>
+<script>/*CITY3D*/</script>
+<script>/*LEARN*/</script>
+<script>/*UI*/</script>
+</body></html>

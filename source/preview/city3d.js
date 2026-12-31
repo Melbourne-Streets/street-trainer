@@ -213,10 +213,11 @@ function roadFrame(mpp){ RU.uM.value=mpp; RW.g.visible=RW.on&&hs<.6; if(!RW.g.vi
   for(const o of ONE){ if(!near&&!(S[o.n]&&S[o.n].m)) continue; for(const l of o.l){ let len=0; for(let i=1;i<l.length;i++)len+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]); if(len<size*2) continue; const n=Math.max(1,Math.round(len/gap)); let nx=len/n/2,done=0;
       for(let i=1;i<l.length;i++){ const dx=l[i][0]-l[i-1][0],dy=l[i][1]-l[i-1][1],d=Math.hypot(dx,dy); if(!d) continue; while(nx<=done+d&&c<900){ const k=(nx-done)/d; Q.setFromAxisAngle(UP,Math.atan2(dy,dx)); V3.set(l[i-1][0]+dx*k,4,-(l[i-1][1]+dy*k)); arrows[0].setMatrixAt(c,M.compose(V3,Q,K.setScalar(size*1.55))); arrows[1].setMatrixAt(c,M.compose(V3,Q,K.setScalar(size))); c++; nx+=len/n; } done+=d; } } }
   for(const a of arrows){ a.count=c; a.instanceMatrix.needsUpdate=true; } }
-/* shade a block, for a hint */
-let patch=null; function area(q){ if(patch){ scene.remove(patch); patch=null; } if(!q) return; patch=new T.Group(); const p=[]; for(const k of [0,1,2,0,2,3]) p.push(q[k][0],2.5,-q[k][1]); const g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(p,3));
-  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x0b57e3,transparent:true,opacity:.2,depthTest:false,depthWrite:false,side:T.DoubleSide})); m.renderOrder=5;
-  const o=new T.Mesh(strip([[...q,q[0]]],2.6),new T.ShaderMaterial({uniforms:RU,transparent:true,depthTest:false,side:T.DoubleSide,vertexShader:VS("uM*1.6"),fragmentShader:"void main(){gl_FragColor=vec4(.04,.34,.89,1.);}"})); o.renderOrder=5.5; m.frustumCulled=o.frustumCulled=false; patch.add(m,o); scene.add(patch); }
+/* shade a block (for a hint, or the part of the city being tested), or draw a border round a rough area, or both */
+let patch=null; function area(q,border){ if(patch){ scene.remove(patch); patch.children.forEach(m=>{ m.geometry.dispose(); m.material.dispose(); }); patch=null; } if(!q&&!border) return; patch=new T.Group();
+  const fill=(q,o)=>{ const p=[]; for(const k of [0,1,2,0,2,3]) p.push(q[k][0],2.5,-q[k][1]); const g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(p,3)); const m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x0b57e3,transparent:true,opacity:o,depthTest:false,depthWrite:false,side:T.DoubleSide})); m.renderOrder=5; m.frustumCulled=false; patch.add(m); };
+  const line=(q,w,c,ro)=>{ const o=new T.Mesh(strip([[...q,q[0],q[1]]],2.6),new T.ShaderMaterial({uniforms:RU,transparent:true,depthTest:false,side:T.DoubleSide,vertexShader:VS(`uM*${w}`),fragmentShader:`void main(){gl_FragColor=vec4(${c},1.);}`})); o.renderOrder=ro; o.frustumCulled=false; patch.add(o); };
+  if(q){ fill(q,border?.10:.2); if(!border) line(q,"1.6",".04,.34,.89",6.2); } if(border){ fill(border,.07); line(border,"3.8","1.,1.,1.",6.2); line(border,"2.3",".04,.34,.89",6.3); } scene.add(patch); }
 /* light up part of a street */
 function stretch(line,mode){ hlFor=null; over(line&&[line.map(pj)],mode); }
 let hlFor=null;

@@ -170,8 +170,13 @@ function askPick(it){ Q.k="pick"; Q.stage="pick"; const o=options(it); plain(`<h
 function askRule(it){ Q.k="rule"; Q.stage="pick"; const r=it.rule; plain(`<h2>${esc(r.q)}</h2><div class="opts" ${r.opts.length>2?'style="grid-template-columns:1fr"':""}>${r.opts.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join("")}</div>${Z.quiz?`<button class="txt" id="dk" style="width:100%;margin-top:4px">Don't know</button>`:""}`); on("dk",()=>{ if(Q&&!Q.done) answer("i"); }); City.stretch(r.l,"sel"); wire(r.opts,i=>answer(i===r.right?"c":"i")); }
 function askFind(it){ Q.k="find"; Q.stage="find"; const lane=!it.main&&!it.lm; let sel=null; plain(`<h2 style="margin:0">Tap ${esc(it.n)}</h2><p id="fh" style="margin:4px 0 0">${lane?`Between ${sh(City.S[it.n].b[0])} and ${sh(City.S[it.n].b[1])}.`:it.lm?"Tap its marker.":"Tap it on the map."}</p><button class="go hide" id="this" style="width:100%;margin-top:10px"></button>`);
   const done=()=>{ if(Q&&!Q.done&&sel) answer(sel===it.n?"c":"i",sel===it.n?null:sel); }, q=Q;
-  City.tap((g,mpp,xy)=>{ if(Q!==q||Q.done) return; const r=it.lm?nearLm(xy,46):near2(g,mpp,34,k=>it.main?City.S[k].m:!City.S[k].m); if(!r) return; if(sel) City.mark(sel,""); sel=r.n; City.mark(sel,"sel"); if(!coarse||r.gap>20) return done();
+  City.tap((g,mpp,xy)=>{ if(Q!==q||Q.done) return; const r=findHit(it,g,mpp,xy); if(!r) return; if(sel) City.mark(sel,""); sel=r.n; City.mark(sel,"sel"); if(!coarse||r.gap>20) return done();
     snd.tap(); const b=$("this"); b.textContent="Yes, that one"; b.classList.remove("hide"); b.onclick=done; insets(); }); }   // on a crowded phone map, check the tap hit the right one
+/* What a tap means when one thing was asked for. Where streets meet, the tap belongs to all of them, so the one asked for gets the benefit of the doubt */
+function findHit(it,g,mpp,xy){ const slack=it.lm?12:Math.min(14,45/mpp),   /* never past 45 m, so the middle of a block still belongs to its own street */
+   close=(d,best)=>d<=slack||d-best<=slack*.6;
+  if(it.lm){ const r=nearLm(xy,46); if(!r||r.n===it.n) return r; const p=City.project(...City.LMK[it.n].l.p,6*City.mpp()), d=Math.hypot(p[0]-xy[0],p[1]-xy[1]); return d-r.d<=slack*.6?{...r,n:it.n,d}:r; }
+  const r=near2(g,mpp,34,k=>it.main?City.S[k].m:!City.S[k].m); if(!r||r.n===it.n) return r; const d=distTo(g,it.n).d/mpp; return close(d,r.d)?{...r,n:it.n,d}:r; }
 function nearLm(xy,px){ const d=[]; for(const k in City.LMK){ const p=City.project(...City.LMK[k].l.p,6*City.mpp()); d.push([Math.hypot(p[0]-xy[0],p[1]-xy[1]),k]); } d.sort((a,b)=>a[0]-b[0]); return d[0][0]<px?{n:d[0][1],d:d[0][0],gap:d[1][0]-d[0][0]}:null; }
 function near2(g,mpp,px,filter){ const a=nearest(g,mpp,px,filter); if(!a) return null; const D=n=>{ let b=1e9; for(const l of City.S[n].lines) for(let i=1;i<l.length;i++){ const [ax,ay]=l[i-1],dx=l[i][0]-ax,dy=l[i][1]-ay,t=Math.max(0,Math.min(1,((g[0]-ax)*dx+(g[1]-ay)*dy)/(dx*dx+dy*dy||1))); b=Math.min(b,Math.hypot(g[0]-ax-dx*t,g[1]-ay-dy*t)); } return b; };
   const b=nearest(g,mpp,1e4,k=>k!==a&&(!filter||filter(k))); return {n:a,d:D(a)/mpp,gap:b?(D(b)-D(a))/mpp:99}; }
@@ -190,12 +195,18 @@ const LEG=`<div class="leg"><span><svg viewBox="0 0 26 14"><path d="M9 2l7 5-7 5
 const distTo=(g,n)=>{ let b=1e9,at=null; for(const l of City.S[n].lines) for(let i=1;i<l.length;i++){ const [ax,ay]=l[i-1],dx=l[i][0]-ax,dy=l[i][1]-ay,t=Math.max(0,Math.min(1,((g[0]-ax)*dx+(g[1]-ay)*dy)/(dx*dx+dy*dy||1))),x=ax+dx*t,y=ay+dy*t,d=Math.hypot(g[0]-x,g[1]-y); if(d<b){b=d;at=[x,y];} } return {d:b,at}; };
 const metres=d=>d<15?"spot on":`${Math.round(d/10)*10} m away`;
 // the block a laneway is in, stretched to cover all of it
-function blockOf(n,sides){ const s=n?City.S[n]:{pts:[],b:sides},a=CITY.ang,ca=Math.cos(a),sa=Math.sin(a),U=p=>p[0]*ca+p[1]*sa,V=p=>-p[0]*sa+p[1]*ca,mean=(m,f)=>{const q=City.S[m].pts;return q.reduce((t,p)=>t+f(p),0)/q.length;}; const us=s.pts.map(U),vs=s.pts.map(V);
+function blockOf(n,sides){ const s={pts:n?City.S[n].pts:[],b:sides||City.S[n].b},a=CITY.ang,ca=Math.cos(a),sa=Math.sin(a),U=p=>p[0]*ca+p[1]*sa,V=p=>-p[0]*sa+p[1]*ca,mean=(m,f)=>{const q=City.S[m].pts;return q.reduce((t,p)=>t+f(p),0)/q.length;}; const us=s.pts.map(U),vs=s.pts.map(V);
   const u0=Math.min(mean(s.b[0],U),...us.map(x=>x-8)),u1=Math.max(mean(s.b[1],U),...us.map(x=>x+8)),v0=Math.min(mean(s.b[2],V),...vs.map(x=>x-8)),v1=Math.max(mean(s.b[3],V),...vs.map(x=>x+8)); return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([p,q])=>[p*ca-q*sa,p*sa+q*ca]); }
 const inArea=()=>mode==="test"&&!Z.quiz&&!Z.redo&&!!secArea();
-function askNear(it){ Q.k="near"; Q.stage="tap"; const q=Q; plain(`<div class="askrow" style="margin:0"><b style="font-size:20px">Where is ${esc(it.n)}?</b><button id="help">${Z.quiz?"Don't know":"Hint"}</button></div><p id="fh" style="margin:2px 0 0">${inArea()?"It's in the blue area. ":""}Tap as close as you can.</p>`); if(inArea()) City.area(secArea()); 
-  on("help",()=>{ if(Q!==q||Q.done) return; if(!Q.hint&&!Z.quiz){ Q.hint=true; City.area(blockOf(it.n)); { const b=City.S[it.n].b; $("fh").textContent=`In the ${inArea()?"smaller ":""}blue block: ${sh(b[0])} to ${sh(b[1])}, ${sh(b[2])} to ${sh(b[3])}.`; } $("help").textContent="Show me"; look("h"+it.n,[around(blockOf(it.n),110),8,500]); } else answer("i",null,{why:where(it),view:frameFor(it)}); });
-  City.tap((g,mpp)=>{ if(Q!==q||Q.done) return; const r=distTo(g,it.n), ok=Math.max(40,Math.min(70,14*mpp)), res=r.d<=ok?(Q.hint?"p":"c"):r.d<=170?"p":"i", miss=r.d>ok;
+/* The border drawn round the rough area on every laneway question: four times the hint block. Two blocks wide, between two big streets
+   (one block wide and two big streets deep when only one strip of the city is being tested). Which way it's stretched depends on the
+   name, so the laneway isn't always in the same spot inside it, and asking again doesn't give anything new away. */
+function roughArea(n){ const b=City.S[n].b, big=CITY.ew.filter((_,i)=>i%2===0), h=[...n].reduce((a,c)=>(a*31+c.charCodeAt(0))%997,7)%2; let x=CITY.ns.indexOf(b[0]), x2=x+1, y=CITY.ew.indexOf(b[2])>>1, y2=y+1;
+  if(inArea()){ if((h&&y>0)||y2>=big.length-1) y--; else y2++; } else if((h&&x>0)||x2>=CITY.ns.length-1) x--; else x2++;
+  return blockOf(n,[CITY.ns[x],CITY.ns[x2],big[y],big[y2]]); }
+function askNear(it){ Q.k="near"; Q.stage="tap"; const q=Q; plain(`<div class="askrow" style="margin:0"><b style="font-size:20px">Where is ${esc(it.n)}?</b><button id="help">${Z.quiz?"Don't know":"Hint"}</button></div><p id="fh" style="margin:2px 0 0">It's inside the blue border. Tap as close as you can.</p>`); City.area(inArea()?secArea():null,roughArea(it.n)); 
+  on("help",()=>{ if(Q!==q||Q.done) return; if(!Q.hint&&!Z.quiz){ Q.hint=true; City.area(blockOf(it.n)); { const b=City.S[it.n].b; $("fh").textContent=`In the smaller blue block: ${sh(b[0])} to ${sh(b[1])}, ${sh(b[2])} to ${sh(b[3])}.`; } $("help").textContent="Show me"; look("h"+it.n,[around(blockOf(it.n),110),8,500]); } else answer("i",null,{why:where(it),view:frameFor(it)}); });
+  City.tap((g,mpp)=>{ if(Q!==q||Q.done) return; const r=distTo(g,it.n), ok=Math.max(40,Math.min(70,14*mpp)), res=r.d<=ok?(Q.hint?"p":"c"):r.d<=120?"p":"i", miss=r.d>ok;
     answer(res,null,{at:r.at,note:metres(r.d),bonus:Math.round(5*Math.max(0,1-r.d/ok)),head:miss?(res==="p"?`Close, ${metres(r.d)}`:`Not quite, ${metres(r.d)}`):"Got it with a hint",why:esc(where(it)),labels:[[it.n,"tag"],["You","pin","",g]],view:[around(City.S[it.n].pts.concat(r.d<700?[g]:[]),70),10,420]}); }); }
 /* street numbers */
 const NM={}; for(const n in NUMBERS){ const N=NUMBERS[n]; NM[n]={...N,p:N.pts.map(xyOf)}; }
@@ -278,5 +289,5 @@ addEventListener("resize",refit); if(window.visualViewport) visualViewport.addEv
 addEventListener("scroll",()=>scrollTo(0,0));
 
 requestAnimationFrame(()=>setTimeout(()=>{ try{ City.init($("cv"),$("labs")); City.onFrame(v=>{ const b=$("north"),off=view==="play"&&(Math.abs(Math.sin(v.az/2))>.02||Math.abs(v.p-FLAT)>.06); if(off===b.classList.contains("hide")) b.classList.toggle("hide",!off); if(off){ const y=Math.max(84,City.ins.t+10)+"px"; if(b.style.top!==y) b.style.top=y; } if(off) b.firstChild.style.transform=`rotate(${-v.az}rad)`; }); $("north").onclick=()=>{ City.fly({az:0,p:FLAT},300); if($("name")&&!coarse) $("name").focus(); }; }catch(e){ console.warn(e); $("load").textContent="This device can't show the 3D map. The finished app would show the flat map here instead."; return; } $("load").remove(); reglow(true); home(0); },30));
-window.__preview={home,get Q(){return Q;},get Z(){return Z;},get view(){return view;},get mode(){return mode;},right};
+window.__preview={home,get Q(){return Q;},get Z(){return Z;},get view(){return view;},get mode(){return mode;},right,findHit,roughArea,blockOf};
 }

@@ -1,7 +1,7 @@
-"""Make preview/city.json (metres, x east / y north of 144.9631,-37.8136) from the game's data plus Overture building outlines.
-usage: python -I preview/prep_city.py <buildings.parquet>   (run from the source folder; needs pyarrow, shapely, numpy)"""
-import json,sys,math,random,numpy as np,pyarrow.parquet as pq
-from shapely import wkb
+"""Make preview/city.json (metres, x east / y north of 144.9631,-37.8136) from the game's data plus the City of Melbourne's 2023 Building Footprints (CC BY 4.0).
+usage: python -I preview/prep_city.py <footprints.geojson>   (run from the source folder; needs shapely, numpy).
+The geojson: data.melbourne.vic.gov.au dataset 2023-building-footprints, export/geojson, where=in_bbox(geo_point_2d,-37.8235,144.948,-37.8050,144.9765)"""
+import json,sys,math,numpy as np
 from shapely.geometry import shape,Polygon,LineString,MultiLineString,box,Point
 from shapely.ops import transform,unary_union
 from shapely.strtree import STRtree
@@ -52,22 +52,28 @@ L=[{"n":l['name'],"a":l['alias'],"c":l['cat'],"p":[round(c,1) for c in pj(l['lon
 # ---- buildings
 hull=unary_union([G[n] for n in MAIN]).convex_hull;area=hull.buffer(330)
 mainb=unary_union([G[n].buffer(8) for n in MAIN]);names=list(S);tree=STRtree([G[n] for n in names]);mg=[(names.index(n),G[n]) for n in MAIN]
-random.seed(7);B=[];real=0;tot=0
-for r in pq.read_table(sys.argv[1]).to_pylist():
-    g=transform(pj,wkb.loads(r['geometry']))
-    for p in (g.geoms if g.geom_type=='MultiPolygon' else [g]):
-        p=Polygon(p.exterior).simplify(1.2)
-        if p.is_empty or p.area<40 or not area.contains(p.centroid): continue
-        inside=hull.contains(p.centroid);h=r['height'] or (r['num_floors'] and r['num_floors']*3.4+2)
-        if r['min_height'] and r['min_height']>4: continue
-        tot+=inside;real+=bool(h) and inside
-        if not h: h=random.uniform(7,13) if p.area<220 else random.uniform(10,26) if p.area<900 else random.uniform(16,42) if inside else random.uniform(8,20)
-        q=p.exterior;near=int(tree.nearest(p));nm=min(mg,key=lambda t:t[1].distance(p))
-        nl=near if G[names[near]].distance(p)<60 else -1; mm=nm[0] if nm[1].distance(p)<140 else -1
-        c=list(p.exterior.coords)[:-1]
-        if not p.exterior.is_ccw:c=c[::-1]
-        B.append([round(h),nl,mm,[round(v) for xy in c for v in xy]])
-print('buildings',len(B),'inside',tot,'known height',real)
+B=[];C=[]
+for f in json.load(open(sys.argv[1]))['features']:
+    q=f['properties']
+    if q['footprint_type']!='Structure' or not f['geometry']: continue
+    g=transform(pj,shape(f['geometry'])).buffer(0);h=q['footprint_max_elevation']-q['structure_min_elevation']
+    for p in getattr(g,'geoms',[g]):
+        if p.geom_type=='Polygon' and p.area>=60 and h>=3 and area.contains(p.centroid): C.append((h,Polygon(p.exterior)))
+# drop anything hidden inside something at least as tall (repeats, plant rooms, lower tiers)
+C.sort(key=lambda c:-c[0]);ct=STRtree([c[1] for c in C]);tot=0
+for k,(h,p) in enumerate(C):
+    if any(j<k and C[j][1].intersection(p).area>.93*p.area for j in ct.query(p)): continue
+    # a small step on a roof makes no difference from here
+    if p.area<160 and any(j>k and h-C[j][0]<5 and C[j][1].intersection(p).area>.9*p.area for j in ct.query(p)): continue
+    p=p.simplify(1.3)
+    if p.geom_type!='Polygon' or p.is_empty: continue
+    tot+=hull.contains(p.centroid)
+    near=int(tree.nearest(p));nm=min(mg,key=lambda t:t[1].distance(p))
+    nl=near if G[names[near]].distance(p)<60 else -1; mm=nm[0] if nm[1].distance(p)<140 else -1
+    c=list(p.exterior.coords)[:-1]
+    if not p.exterior.is_ccw:c=c[::-1]
+    B.append([round(h),nl,mm,[round(v) for xy in c for v in xy]])
+print('buildings',len(B),'inside',tot)
 # ---- background
 clip=box(-2300,-1700,2300,1900);bg={}
 def lines(k,minl=0):

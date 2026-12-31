@@ -5,6 +5,7 @@ SRC = {
   'LEAFLET_CSS': 'vendor/leaflet.css', 'LEAFLET_JS': 'vendor/leaflet.js',
   'STREETS': 'data/streets.min.json', 'LANDMARKS': 'data/landmarks.min.json', 'GRID': 'data/grid.json',
   'AREA3': 'data/area3.json', 'BASE': 'data/base.json', 'NUMBERS': 'data/numbers.json',
+  'ROADS': 'data/roads.min.json',
 }
 t = open(sys.argv[1], encoding='utf-8').read()
 parts = {k: open(v, encoding='utf-8').read() for k, v in SRC.items()}

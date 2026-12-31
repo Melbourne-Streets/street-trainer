@@ -2048,6 +2048,21 @@ window.addEventListener("storage", e=>{
   if(st && st.user && st.user.id===CUR.id){ AUTH=st; if(SIGNED_OUT){ SIGNED_OUT=false; if(!$("homeScreen").classList.contains("hidden")) renderHome(); } scheduleFlush(0); }
 });
 
+// visitor counter (GoatCounter): one anonymous "someone opened the page" ping, sent once the game is up and running.
+// No outside code is loaded and nothing waits for the reply, so a network that blocks it only means the visit isn't counted.
+(function countVisit(){
+  try{
+    const code=(window.STREET_TRAINER_CONFIG||{}).visitorCounter;
+    if(!code || !/^[a-z0-9-]+$/i.test(code) || !/\.github\.io$/.test(location.hostname)) return;   // off, or a test/offline copy
+    const send=()=>{ try{
+      const q=new URLSearchParams({p:"/street-trainer/", t:"Street Trainer", s:screen.width, rnd:Math.random().toString(36).slice(2,8)});
+      const stop=new AbortController(); setTimeout(()=>stop.abort(), 10000);
+      fetch("https://"+code+".goatcounter.com/count?"+q, {mode:"no-cors", credentials:"omit", referrerPolicy:"no-referrer", cache:"no-store", signal:stop.signal}).catch(()=>{});
+    }catch(e){} };
+    window.addEventListener("load", ()=>setTimeout(send, 2000));
+  }catch(e){}
+})();
+
 // installed app: lets it open with no connection. It always checks for a newer version first.
 if("serviceWorker" in navigator && (location.protocol==="https:" || location.hostname==="localhost")) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 (function init(){

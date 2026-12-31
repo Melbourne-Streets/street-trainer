@@ -5,7 +5,11 @@ const IC={x:'<path d="M6 6l12 12M18 6L6 18"/>',ok:'<circle cx="12" cy="12" r="9.
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const panel=$("panel"), topb=$("top"), coarse=matchMedia("(pointer:coarse)").matches;
 const VARS=buildVariants(CITY.streets.map(s=>({key:s.n,kind:"s",names:[s.n].concat(s.n==="Bourke Street"?["Bourke Street Mall","Bourke St Mall"]:[])})).concat(CITY.lms.map(l=>({key:l.n,kind:"l",names:[l.n].concat(l.a)}))));
-const right=(text,it)=>checkAnswer(text,it.n,VARS);
+// train stations: the name without "Station" is enough (Flagstaff, Parliament, Melbourne Central), or just its first word, like the streets
+const TRAINS=new Set(CITY.lms.filter(l=>l.c==="transport").map(l=>l.n));
+function station(text,n){ const cut=s=>wordsOf(s).filter(w=>w!=="station"&&w!=="stn"), a=cut(text), b=cut(n), like=(x,y)=>x===y||lev(x,y)<=tol(y.length); if(!a.length) return false;
+  return like(a.join(" "),b.join(" "))||(a.length===1&&b[0]!=="melbourne"&&like(a[0],b[0])); }
+const right=(text,it)=>checkAnswer(text,it.n,VARS)||(!!it.lm&&TRAINS.has(it.n)&&station(text,it.n));
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 
 
@@ -66,9 +70,9 @@ function home(ms){
   view="home"; mode=""; Q=null; viewKey=""; if(document.activeElement) document.activeElement.blur(); City.clear(); City.stretch(null); City.lms(false); City.rules(false); City.heights(1); City.untag(); City.setLabels([]); City.tap(null); City.area(null); $("north").classList.add("hide"); reglow(); topHome();
   const c=Learn.count(), due=Learn.dueList().length, P=Learn.P;
   if(!P.quiz.length){ show(`<h1>Set your benchmark</h1><ol class="steps"><li><b>Answer ${Learn.QN} questions first</b>Main streets, laneways, landmarks, street numbers and road rules. One go at each, no hints. If you don't know, just say so.</li><li><b>Then practise however you like</b>Free play, tests and Learn all open up.</li><li><b>See how far you've come</b>Take the same kind of quiz again later and compare it with today's score.</li></ol><button class="go big" id="quiz" style="width:100%">${ic("play")}Start the ${Learn.QN} questions</button><div class="foot"><button class="txt" id="tools">Preview tools</button></div>`); on("quiz",quiz); on("tools",tools); homeCam(ms==null?700:ms); return; }
-  show(`<h1>${c.c?`${c.c} of ${c.all} known`:"Know the CBD"}</h1>${c.c||c.p||c.i?`<div class="meter" style="margin:8px 0 14px"><i style="width:${100*c.c/c.all}%"></i></div>`:"<p>18 main streets, 239 laneways, 26 landmarks, street numbers and road rules.</p>"}
+  show(`<h1>${c.c?`${c.c} of ${c.all} known`:"Know the CBD"}</h1>${c.c||c.p||c.i?`<div class="meter" style="margin:8px 0 6px"><i style="width:${100*c.c/c.all}%"></i></div><p class="key"><b class="sw"></b>Streets turn green once you know them</p>`:"<p>18 main streets, 239 laneways, 26 landmarks, street numbers and road rules.</p>"}
    <div class="modes"><button class="go big" id="free">${ic("play")}<span>Free play<small>Tap any street and name it</small></span></button>
-   <div class="split"><button class="big" id="test">${ic("zap")}<span>Test me<small>${P.len==="all"?"The whole set":P.len+" questions"}</small></span></button><button class="set" id="set" aria-label="Change what you're tested on">${POOL[P.pool]}<br><span style="color:var(--ask)">Change</span></button></div>
+   <div class="split"><button class="big" id="test">${ic("zap")}<span>Test me<em>${testName()}</em><small>${plural(testLen(),"question")}</small></span></button><button class="set" id="set" aria-label="Change what you're tested on"><span style="color:var(--ask)">Change</span></button></div>
    <button class="big" id="learn">${ic("rep")}<span>Learn<small>${due?`${due} to go over again`:"Shows new ones, then repeats them until they stick"}</small></span></button></div>
    ${Learn.quizDue()?`<button class="big" id="quiz" style="width:100%;margin-top:8px;justify-content:flex-start;text-align:left">${ic("star")}<span>Check your progress<small>${Learn.QN} questions. Last time you got ${P.quiz[P.quiz.length-1].s}</small></span></button>`:""}
    <div class="foot"><button class="txt" id="res">Results</button><button class="txt" id="tools">Preview tools${Learn.demo?" (example)":""}</button></div>`);
@@ -78,9 +82,13 @@ function home(ms){
 const head=t=>`<div class="head"><h2>${t}</h2><button class="sq" id="back" aria-label="Close">${ic("x")}</button></div>`;
 const secs=CITY.ns.slice(0,-1).map((n,i)=>[n,`${sh(n)} to ${sh(CITY.ns[i+1])}`]);
 const poolSize=()=>Learn.P.pool==="all"?1e3:Learn.inPool(Learn.P.pool,Learn.P.lanes).length;
+const testLen=()=>{ const P=Learn.P, n=poolSize(); return P.pool==="all"?(P.len==="all"?40:P.len):P.len==="all"?n:Math.min(P.len,n); };
+const testName=()=>{ const P=Learn.P; return P.pool!=="lane"?POOL[P.pool]:P.lanes==="fame"?"Well-known laneways":P.lanes==="all"?"All laneways":`Laneways, ${sh(P.lanes)} to ${sh(CITY.ns[CITY.ns.indexOf(P.lanes)+1])}`; };
+/* the strip of the city between two cross streets, when laneways are tested one part at a time */
+const secArea=()=>{ const P=Learn.P; if(P.pool!=="lane"||["fame","all"].includes(P.lanes)) return null; const i=CITY.ns.indexOf(P.lanes); return blockOf(null,[P.lanes,CITY.ns[i+1],"Flinders Street","La Trobe Street"]); };
 function setup(){ const P=Learn.P, chip=(k,v,cur)=>`<button data-k="${k}" aria-pressed="${String(k)===String(cur)}">${v}</button>`, lane=P.pool==="lane", size=poolSize(), sec=!["fame","all"].includes(P.lanes);
   show(head("Test me on")+`<div class="chips" id="pools">${Object.entries(POOL).map(([k,v])=>chip(k,v,P.pool)).join("")}</div>${lane?`<h3>Which laneways</h3><div class="chips" id="lanes">${chip("fame","30 well-known ones",P.lanes)}${chip("all","All 239",P.lanes)}<select id="sec" class="${sec?"on":""}" aria-label="One part of the city"><option value="">One part of the city</option>${secs.map(([k,v])=>`<option value="${k}" ${k===P.lanes?"selected":""}>${v}</option>`).join("")}</select></div>`:""}${["rule","num"].includes(P.pool)?"":`<h3>Answer by</h3><div class="chips" id="hows">${lane?chip("tap","Tapping where it is",P.howLane)+chip("type","Typing the name",P.howLane):chip("type",HOW.type,P.how)+chip("tap",HOW.tap,P.how)}</div>`}
-   <h3>How many</h3><div class="chips" id="lens">${[10,20].filter(n=>n<size).map(n=>chip(n,n,P.len)).join("")}${P.pool==="all"?chip(40,40,P.len):chip("all",`All ${size}`,P.len>=size?"all":P.len)}</div><button class="go big" id="go">${ic("zap")}Start</button>`);
+   <h3>How many</h3><div class="chips" id="lens">${[10,20].filter(n=>n<size).map(n=>chip(n,n,P.len)).join("")}${P.pool==="all"?chip(40,40,P.len):chip("all",`All ${size}`,P.len>=size?"all":P.len)}</div><button class="go big" id="go">${ic("zap")}Start ${plural(testLen(),"question")}</button>`); City.area(secArea());
   on("back",()=>home(300)); on("go",()=>test()); for(const [box,key] of [["pools","pool"],["hows",lane?"howLane":"how"],["lanes","lanes"],["lens","len"]]) if($(box)) $(box).onclick=e=>{ const b=e.target.closest("[data-k]"); if(b){ P[key]=key==="len"&&b.dataset.k!=="all"?+b.dataset.k:b.dataset.k; if(P.pool==="all"&&P.len==="all") P.len=40; Learn.save(); const y=panel.scrollTop; setup(); panel.scrollTop=y; } };
   if($("sec")) $("sec").onchange=e=>{ if(e.target.value){ P.lanes=e.target.value; Learn.save(); setup(); } }; }
 const label=id=>{ const it=Learn.ITEMS[id]; return it.num?`${it.n} numbers`:it.n; };
@@ -126,13 +134,13 @@ function answer(res,got,more){ more=more||{}; const it=Q.it,id=Q.id,s=Q.s||{}, p
   City.clear(); City.setLabels([]); if(!it.rule&&!it.num){ if(res==="c") City.ignite(it.n,1); else City.setGlow(it.n,res==="p"?.45:0); }
   $("live").textContent=(res==="c"?"Correct, ":res==="p"?"Needs practice, ":"Incorrect, ")+it.n;
   if(res==="c"||!prox) floater(res,pts,it,more.at,more.note);   // a near miss is explained in the panel instead
-  const keep=()=>{ if(res!=="i"&&!it.rule&&!it.lm) City.keep(it.n,res); };
+  const keep=()=>{ if(res!=="i"&&!it.rule&&!it.lm&&!it.num) City.keep(it.n,res); };
   if(res==="c"||(res==="p"&&!prox)){ keep(); City.stretch(null); if(!it.rule) City.flash(it.n,"good",900); if(it.lm) City.tag(it.n,"good",1500); if(more.tag) City.tag(...more.tag); Q=null; return advance(); }
-  if(it.rule) City.stretch(it.rule.l,"sel"); else { City.mark(it.n,"sel"); const g=got&&(City.S[got]||City.LMK[got]); if(g) City.mark(got,"bad"); City.setLabels(more.labels||[[it.n,"tag"]].concat(g?[[got,"tag","bad"]]:[])); }
+  if(it.rule) City.stretch(it.rule.l,"sel"); else { City.mark(it.n,"sel"); const g=got&&(City.S[got]||City.LMK[got]); if(g) City.mark(got,"bad"); City.setLabels(more.labels||[[it.n,"tag"]].concat(g?[[got,"tag","bad"]]:[],it.lm&&mode!=="free"?GRID:[])); }
   rulesOn(); const why=more.why||(it.rule?esc(it.rule.why):got&&Q.k==="find"?`You tapped ${esc(got)}.`:got?`You picked ${esc(got)}.`:"");
   if(mode==="free"){ const n=it.n; Q=null; idle(`It's ${n}`); return; }
   plain(`<div class="res ${res}" style="margin-bottom:10px">${ic(res==="p"?"mid":"bad")}<div>${more.head||(it.rule?"Not quite":esc(it.n))}<small>${why||"That one goes on your list to work on."}</small></div></div><button class="go" id="nx" style="width:100%">Next</button>`,DOWN()&&Q.k==="type"); on("nx",()=>{ Q=null; City.clear(); City.stretch(null); City.setLabels([]); keep(); advance(); }); $("nx").focus({preventScroll:true});
-  if(more.view) look("a"+id,more.view); else if(!it.rule&&!it.main&&!it.lm&&got&&City.S[got]) look("w"+id,[boxPts([it.n,got],90),10,420]); }
+  insets(); if(more.view) look("a"+id,more.view); else if(!it.rule&&!it.main&&!it.lm&&got&&City.S[got]) look("w"+id,[boxPts([it.n,got],90),10,420]); }
 function boxPts(ns,m){ const o=[]; for(const n of ns){ const [a,b,c,d]=City.S[n].box; o.push([a-m,b-m],[c+m,b-m],[c+m,d+m],[a-m,d+m]); } return o; }
 const advance=()=>mode==="free"?idle():mode==="test"?nextTest():nextLearn();
 
@@ -170,9 +178,11 @@ function near2(g,mpp,px,filter){ const a=nearest(g,mpp,px,filter); if(!a) return
 /* put the map where this question needs it: centred on the street, or on the whole grid when you have to find it */
 function around(p,m){ const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]); return [[Math.min(...xs)-m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.max(...ys)+m],[Math.min(...xs)-m,Math.max(...ys)+m]]; }
 const lmPts=()=>GRID18().concat(CITY.lms.map(l=>l.p));
-function aim(it,find){ if(find) return look(it.lm?"lm":"grid",[it.lm?lmPts():GRID18(),it.lm?12:4,0]);
-  if(it.rule) return look("r"+it.id,[around(it.rule.l.map(xyOf),90),14,900]); if(it.lm) return look("s"+it.n,[around([City.LMK[it.n].l.p],330),10,700]);
+function aim(it,find){ if(find&&!it.lm&&!it.main&&inArea()) return look("sec",[around(secArea(),40),6,0]); if(find) return look(it.lm?"lm":"grid",[it.lm?lmPts():GRID18(),it.lm?12:4,0]);
+  if(it.rule) return look("r"+it.id,[around(it.rule.l.map(xyOf),90),14,900]); if(it.lm){ const p=City.LMK[it.n].l.p, by=CITY.streets.filter(s=>s.m).map(s=>distTo(p,s.n)).sort((a,b)=>a.d-b.d).slice(0,3).map(x=>x.at); return look("s"+it.n,[around([p,...by],200),10,620]); } /* with its three nearest main streets in view */
   if(it.main) return look("s"+it.n,[City.S[it.n].pts,wideScreen()?70:22,900]); look("s"+it.n,frameFor(it)); }
+// landmark questions name the main grid, so people can place a landmark by its streets. Big streets first; ones that don't fit are left out
+const GRID=[...CITY.ew.filter(n=>!/^Little|Lane$/.test(n)),...CITY.ns,...CITY.ew.filter(n=>/^Little|Lane$/.test(n))].map(n=>[n,"ctx"]);
 const xyOf=c=>[(c[1]-144.9631)*88180,(c[0]+37.8136)*110574];
 
 const LEG=`<div class="leg"><span><svg viewBox="0 0 26 14"><path d="M9 2l7 5-7 5" fill="none" stroke="#1b2b3c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>One-way</span><span><svg viewBox="0 0 26 14"><path d="M0 4h26M0 10h26M4 1v12M10 1v12M16 1v12M22 1v12" stroke="#45474f" stroke-width="1.6"/></svg>Tram tracks</span><span><svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="6.6" fill="#dc2626"/><path d="M9.5 7h7" stroke="#fff" stroke-width="2.4"/></svg>Physically blocked</span><span><b class="sw" style="background:#14ab5f"></b>Right</span><span><b class="sw" style="background:#eda020"></b>Needed help</span></div>`;
@@ -180,10 +190,11 @@ const LEG=`<div class="leg"><span><svg viewBox="0 0 26 14"><path d="M9 2l7 5-7 5
 const distTo=(g,n)=>{ let b=1e9,at=null; for(const l of City.S[n].lines) for(let i=1;i<l.length;i++){ const [ax,ay]=l[i-1],dx=l[i][0]-ax,dy=l[i][1]-ay,t=Math.max(0,Math.min(1,((g[0]-ax)*dx+(g[1]-ay)*dy)/(dx*dx+dy*dy||1))),x=ax+dx*t,y=ay+dy*t,d=Math.hypot(g[0]-x,g[1]-y); if(d<b){b=d;at=[x,y];} } return {d:b,at}; };
 const metres=d=>d<15?"spot on":`${Math.round(d/10)*10} m away`;
 // the block a laneway is in, stretched to cover all of it
-function blockOf(n){ const s=City.S[n],a=CITY.ang,ca=Math.cos(a),sa=Math.sin(a),U=p=>p[0]*ca+p[1]*sa,V=p=>-p[0]*sa+p[1]*ca,mean=(m,f)=>{const q=City.S[m].pts;return q.reduce((t,p)=>t+f(p),0)/q.length;}; const us=s.pts.map(U),vs=s.pts.map(V);
+function blockOf(n,sides){ const s=n?City.S[n]:{pts:[],b:sides},a=CITY.ang,ca=Math.cos(a),sa=Math.sin(a),U=p=>p[0]*ca+p[1]*sa,V=p=>-p[0]*sa+p[1]*ca,mean=(m,f)=>{const q=City.S[m].pts;return q.reduce((t,p)=>t+f(p),0)/q.length;}; const us=s.pts.map(U),vs=s.pts.map(V);
   const u0=Math.min(mean(s.b[0],U),...us.map(x=>x-8)),u1=Math.max(mean(s.b[1],U),...us.map(x=>x+8)),v0=Math.min(mean(s.b[2],V),...vs.map(x=>x-8)),v1=Math.max(mean(s.b[3],V),...vs.map(x=>x+8)); return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([p,q])=>[p*ca-q*sa,p*sa+q*ca]); }
-function askNear(it){ Q.k="near"; Q.stage="tap"; const q=Q; plain(`<div class="askrow" style="margin:0"><b style="font-size:20px">Where is ${esc(it.n)}?</b><button id="help">${Z.quiz?"Don't know":"Hint"}</button></div><p id="fh" style="margin:2px 0 0">Tap as close as you can.</p>`); 
-  on("help",()=>{ if(Q!==q||Q.done) return; if(!Q.hint&&!Z.quiz){ Q.hint=true; City.area(blockOf(it.n)); { const b=City.S[it.n].b; $("fh").textContent=`In the blue block: ${sh(b[0])} to ${sh(b[1])}, ${sh(b[2])} to ${sh(b[3])}.`; } $("help").textContent="Show me"; look("h"+it.n,[around(blockOf(it.n),110),8,500]); } else answer("i",null,{why:where(it),view:frameFor(it)}); });
+const inArea=()=>mode==="test"&&!Z.quiz&&!Z.redo&&!!secArea();
+function askNear(it){ Q.k="near"; Q.stage="tap"; const q=Q; plain(`<div class="askrow" style="margin:0"><b style="font-size:20px">Where is ${esc(it.n)}?</b><button id="help">${Z.quiz?"Don't know":"Hint"}</button></div><p id="fh" style="margin:2px 0 0">${inArea()?"It's in the blue area. ":""}Tap as close as you can.</p>`); if(inArea()) City.area(secArea()); 
+  on("help",()=>{ if(Q!==q||Q.done) return; if(!Q.hint&&!Z.quiz){ Q.hint=true; City.area(blockOf(it.n)); { const b=City.S[it.n].b; $("fh").textContent=`In the ${inArea()?"smaller ":""}blue block: ${sh(b[0])} to ${sh(b[1])}, ${sh(b[2])} to ${sh(b[3])}.`; } $("help").textContent="Show me"; look("h"+it.n,[around(blockOf(it.n),110),8,500]); } else answer("i",null,{why:where(it),view:frameFor(it)}); });
   City.tap((g,mpp)=>{ if(Q!==q||Q.done) return; const r=distTo(g,it.n), ok=Math.max(40,Math.min(70,14*mpp)), res=r.d<=ok?(Q.hint?"p":"c"):r.d<=170?"p":"i", miss=r.d>ok;
     answer(res,null,{at:r.at,note:metres(r.d),bonus:Math.round(5*Math.max(0,1-r.d/ok)),head:miss?(res==="p"?`Close, ${metres(r.d)}`:`Not quite, ${metres(r.d)}`):"Got it with a hint",why:esc(where(it)),labels:[[it.n,"tag"],["You","pin","",g]],view:[around(City.S[it.n].pts.concat(r.d<700?[g]:[]),70),10,420]}); }); }
 /* street numbers */
@@ -216,7 +227,7 @@ let Tset=null;
 function test(redo){ const P=Learn.P, size=poolSize(); let list; if(redo) list=redo; else { const n=P.len==="all"?(P.pool==="all"?40:size):Math.min(P.len,size); list=Learn.testList(P.pool,P.lanes,n); Tset={key:[P.pool,P.pool==="lane"?P.lanes:"",P.pool==="lane"?P.howLane:["rule","num"].includes(P.pool)?"":P.how,list.length].join("|"),ids:P.pool==="all"?null:Learn.inPool(P.pool,P.lanes),name:P.pool==="lane"?(P.lanes==="fame"?"well-known laneways":P.lanes==="all"?"laneways":"laneways in this part"):POOL[P.pool].toLowerCase()}; }
   begin("test"); Z.list=list; Z.redo=!!redo; Z.before=Tset.ids?Learn.tally(Tset.ids).c:0; hud(); nextTest(); }
 function nextTest(){ if(Z.k>=Z.list.length) return finish(); const P=Z.quiz?{how:"type",howLane:"tap"}:Learn.P,id=Z.list[Z.k++], it=Learn.ITEMS[id]; Q={id,it}; if(!it.rule&&!it.num) City.forget(it.n); City.lms(!!it.lm,!!it.lm); const how=it.g==="lane"?P.howLane:P.how, find=!it.rule&&!it.num&&how==="tap";
-  if(it.rule) askRule(it); else if(it.num) askNum(it); else if(find) it.g==="lane"?askNear(it):askFind(it); else { askType(it); } rulesOn(); aim(it,find); }
+  if(it.rule) askRule(it); else if(it.num) askNum(it); else if(find) it.g==="lane"?askNear(it):askFind(it); else { askType(it); } rulesOn(); if(it.lm) City.setLabels(GRID); aim(it,find); }
 
 /* ---- the benchmark quiz: on the first visit, then whenever they like. One go at each and no hints, so the score means something ---- */
 function quiz(){ begin("test"); Z.quiz=true; Z.t0=Date.now(); Z.list=Learn.quizList(); hud(); nextTest(); }
@@ -237,7 +248,7 @@ function quizDone(){ const s=Z.c, N=Learn.QN, q=Learn.P.quiz, first=q[0], last=q
 function learn(){ const pl=Learn.plan(); begin("learn"); Z.steps=pl.steps; hud(); nextLearn(); }
 const later=id=>Z.steps.slice(Z.k).some(s=>s.id===id);
 function nextLearn(){ if(Z.k>=Z.steps.length) return finish(); const s=Z.steps[Z.k++], it=Learn.ITEMS[s.id]; Q={id:s.id,it,s}; if(!it.rule) City.forget(it.n); City.lms(!!it.lm,!!it.lm); City.stretch(null);
-  if(Z.k-1>Z.marks.length) progress(); if(s.k==="teach") teach(it); else if(it.rule) askRule(it); else if(s.k==="find") it.g==="lane"?askNear(it):askFind(it); else if(s.k==="pick"){ askPick(it); } else { askType(it); } rulesOn(); aim(it,s.k==="find"); }
+  if(Z.k-1>Z.marks.length) progress(); if(s.k==="teach") teach(it); else if(it.rule) askRule(it); else if(s.k==="find") it.g==="lane"?askNear(it):askFind(it); else if(s.k==="pick"){ askPick(it); } else { askType(it); } rulesOn(); if(it.lm) City.setLabels(s.k==="teach"?[[it.n,"tag"],...GRID]:GRID); aim(it,s.k==="find"); }
 function teach(it){ Q.stage="teach"; const s=Q.s; if(it.rule){ Q.done=true; plain(`<p style="margin:0">New road rule</p><h2 style="margin:4px 0 12px">${esc(it.rule.why)}</h2><button class="go" id="got" style="width:100%">Got it</button>`); City.stretch(it.rule.l,"sel"); }
   else { const rt=ruleText(it); plain(`<div class="sign">${esc(it.n)}</div><p>${esc(where(it))}${rt?` ${esc(rt)}`:""}</p><div class="row"><button id="know">I know this one</button><button class="go" id="got">Got it</button></div>`); City.mark(it.n,"sel"); City.setLabels([[it.n,"tag"]]);
     on("know",()=>{ Z.steps=Z.steps.filter((x,i)=>i<Z.k||x.id!==s.id); Z.steps.splice(Z.k,0,{k:"type",id:s.id,nw:true,knew:true}); Z.marks.push("c"); City.clear(); progress(); nextLearn(); }); }

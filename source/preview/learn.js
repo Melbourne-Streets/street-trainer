@@ -48,7 +48,7 @@ function settle(id,worst,isNew,knew){ const s=P.items[id], was=s.b, t=today();
 const inPool=(pool,lanes)=>ORDER.filter(id=>{ const x=ITEMS[id]; return x.g===pool&&(pool!=="lane"||lanes==="all"||(lanes==="fame"?x.fame:x.sec===lanes)); });
 function testList(pool,lanes,n){ const w=id=>{ const s=st(id); return (!s?1:s.last==="i"?.3:s.last==="p"?.6:2+Math.min(2,s.c*.15))+Math.random()*1.3; };
   const top=(ids,k)=>ids.map(id=>[w(id),id]).sort((a,b)=>a[0]-b[0]).slice(0,k).map(x=>x[1]);
-  if(pool!=="all") return shuffle(top(inPool(pool,lanes),n));
+  if(pool!=="all") return shuffle(top(inPool(pool,lanes),n)); lanes="fame";
   const q={main:.3,rule:.2,num:.2,lm:.15,lane:.15}, o=[]; for(const g in q) o.push(...top(inPool(g,lanes),Math.round(n*q[g]))); while(o.length<n){ const id=top(inPool("main").concat(inPool("rule")).filter(i=>!o.includes(i)),1)[0]; if(!id) break; o.push(id); } return shuffle(o).slice(0,n); }
 /* ---- the benchmark quiz: 20 questions across everything, always the same mix, so scores can be compared. Laneways come from the well-known ones ---- */
 const MIX={main:6,lane:4,lm:4,num:3,rule:3}, QN=20;

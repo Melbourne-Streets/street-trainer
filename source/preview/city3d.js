@@ -32,14 +32,14 @@ function streets(){
     vertexShader:`attribute vec3 nrm;attribute float sid,side,mn,al;uniform sampler2D uS;uniform float uW;varying float vSide,vMn,vAl,vSid,vD;varying vec4 vS;
       void main(){vS=texture2D(uS,vec2((sid+.5)/${W}.,.5));vSide=side;vMn=mn;vAl=al;vSid=sid;float up=max(vS.b,vS.a);
       vec3 p=position+nrm*side*uW*(mn>.5?10.:4.6)*(1.+.7*up);vec4 v=modelViewMatrix*vec4(p,1.);vD=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:FOG+`varying float vSide,vMn,vAl,vSid;varying vec4 vS;uniform float uIgn,uIgnT,uDim;
+    fragmentShader:FOG+`varying float vSide,vMn,vAl,vSid;varying vec4 vS;uniform float uIgn,uIgnT,uDim,uH;
       void main(){float d=abs(vSide);float e=fwidth(vSide)*1.2;
       if(PASS==0){float a=1.-smoothstep(1.-e,1.,d);gl_FragColor=vec4(fog(vec3(.70,.74,.78)),a);return;}
       float a=1.-smoothstep(.76-e,.76,d);float g=vS.r;
       // green = known, amber = needs practice, red = got wrong
       vec3 st=g>.7?vec3(.11,.70,.40):g>.3?vec3(.96,.66,.13):vec3(.90,.36,.33);float on=step(.1,g);
       if(abs(uIgn-vSid)<.5){float k=uIgnT*1.1;on*=step(vAl,k);st=mix(st,vec3(.75,1.,.80),exp(-abs(vAl-k)*14.)*step(uIgnT,.999));}
-      vec3 c=mix(vec3(1.),st,on*(1.-uDim));
+      vec3 c=mix(mix(vec3(1.),vec3(.88,.90,.92),smoothstep(.6,1.,uH)),st,on*(1.-uDim));   // on the menu page, streets you don't know yet are quiet
       c=mix(c,vec3(.05,.76,.40),vS.b);c=mix(c,vec3(.90,.16,.16),vS.a);
       gl_FragColor=vec4(fog(c),a);}`});
     const m=new T.Mesh(g,mat); m.frustumCulled=false; m.renderOrder=3+pass; scene.add(m); }
@@ -168,13 +168,15 @@ function spot(q,b,used,mpp){ let best=null; for(const l of q.o.lines){ const c=c
 let camKey="",camAt=0;
 function labelFrame(){ if(!labels.length) return; const now=performance.now(), key=[V.x,V.y,V.d,V.az,V.p,ins.t,ins.b,ins.l,W0,H0].map(v=>v.toFixed(3)).join(); if(key!==camKey){ camKey=key; camAt=now; }
   const still=now-camAt>140, mpp=V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)), b={L:ins.l+6,R:W0-ins.r-6,T:ins.t+6,B:H0-ins.b-6}, used=[];
+  for(const n in LMK) if(LMK[n].mode==='sel'){ const [x,y]=project(...LMK[n].l.p); used.push([x,y-6,20,20]); }   // don't write over the asked marker
   for(const q of labels){ let g, show=true;
+    if(q.kind==="ctx"&&!q.a&&(tw||!still)) continue;   // wait until the map has arrived
     if(q.o){ if(!q.a) q.a=spot(q,b,used,mpp).a; g=judge(lie(q,q.a),b,used);
       if(!still) q.stuck=false; else if(!q.to){ if(g.bad&&!q.stuck){ const s=spot(q,b,used,mpp); if(s.bad) q.stuck=true; else { q.to=s.a; q.at2=now+(q.s.style.opacity==="0"?0:200); } }
-        const len=q.o.lines.reduce((m,l)=>m+cum(l)[l.length-1],0)/mpp; q.hid=q.kind==="kept"&&(g.bad&&q.stuck||q.age>1600&&len<q.w*.55); }
+        const len=q.o.lines.reduce((m,l)=>m+cum(l)[l.length-1],0)/mpp; q.hid=(q.kind==="kept"||q.kind==="ctx")&&(g.bad&&q.stuck||q.age>1600&&len<q.w*.55); }
       if(q.to){ show=false; if(now>=q.at2){ q.a=q.to; q.to=null; g=judge(lie(q,q.a),b,used); show=true; } }
       if(q.hid||g.x<b.L-20||g.x>b.R+20||g.y<b.T-20||g.y>b.B+20) show=false; }
-    else { const [x,y]=project(...(q.at||q.l.l.p)),wd=q.w/2+4; g={x:Math.max(b.L+wd,Math.min(b.R-wd,x)),y:y-(q.at?0:30),an:0,hx:wd,hy:12}; show=!(g.y<b.T-20||g.y>b.B+20); }
+    else { const [x,y]=project(...(q.at||q.l.l.p)),wd=q.w/2+4; g={x:Math.max(b.L+wd,Math.min(b.R-wd,x)),y:y-(q.at?0:30),an:0,hx:wd,hy:12}; show=!(g.y<b.T-20||g.y>b.B+20||(!q.at||q.ttl)&&(x<b.L-10||x>b.R+10)); }   // off the screen: say nothing rather than point at the wrong place
     q.s.style.opacity=show?1:0; q.s.style.transform=`translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px) rotate(${g.an.toFixed(3)}rad) translate(-50%,-50%) translateY(${q.kind==="tag"&&q.o?-23:0}px)`; if(show)used.push([g.x,g.y,g.hx,g.hy]); }
 }
 

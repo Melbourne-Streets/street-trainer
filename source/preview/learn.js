@@ -9,23 +9,36 @@ const FAME=["Hosier Lane","Degraves Street","Centre Place","AC/DC Lane","Hardwar
 CITY.chapters.forEach(([,all],c)=>{ if(c===6) FAME.forEach(n=>add("s:"+n,{n,g:"lane",fame:true,sec:CITY.streets.find(s=>s.n===n).b[0]})); all.filter(k=>!FAME.includes(k)).forEach(k=>{ const lm=k.startsWith("l:"),n=lm?k.slice(2):k, main=!lm&&!!CITY.streets.find(s=>s.n===n).m; add((lm?"l:":"s:")+n,{n,lm,main,g:lm?"lm":main?"main":"lane",sec:lm||main?"":CITY.streets.find(s=>s.n===n).b[0]}); });
   if(c===3) for(const r of RULE_ITEMS.slice().sort((a,b)=>useful(a)-useful(b))) add("r:"+r.key,{n:r.key,rule:r,g:"rule"}); });
 for(const n in NUMBERS) add("n:"+n,{n,num:true,g:"num"});
-const KEY="street-trainer.lights.v1"; const blank=()=>({v:1,items:{},xp:0,streak:0,day:0,off:0,snd:false,trams:true,pool:"main",how:"type",howLane:"tap",lanes:"fame",len:10,best:0,tests:{},quiz:[]});
+const KEY="street-trainer.lights.v1"; const blank=()=>({v:1,items:{},xp:0,streak:0,day:0,off:0,snd:false,trams:true,pool:"main",how:"type",howLane:"tap",lanes:"fame",len:10,best:0,tests:{},quiz:[],lv:0,lx:0,best60:0,best3:0});
 let P=blank(), demo=false, own=null;
 const load=()=>{ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.v===1&&o.items) { P=Object.assign(blank(),o); P.quiz=P.quiz.filter(q=>q.n===QN); } }catch(e){} };
 let sv=0; const write=()=>{ sv=0; if(demo) return; try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} };
 const save=()=>{ if(!sv) sv=setTimeout(write,200); }, flush=()=>{ clearTimeout(sv); write(); };   // never hold up an answer
 addEventListener("pagehide",flush); document.addEventListener("visibilitychange",()=>document.hidden&&flush());
+/* ---- levels. Each opens a part of the city and a way to play. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
+const LEVELS=[{n:"Main streets",ic:"grid",play:"Free play, Learn and Test me"},{n:"Tram tracks",ic:"tram",play:"60-second rush"},{n:"Landmarks",ic:"pin",play:"Three strikes"},{n:"Road rules",ic:"rules",play:"Test on everything so far"},{n:"Street numbers",ic:"hash",play:"Closest number"},{n:"Well-known laneways",ic:"lane",play:"Closest tap"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
+const levelOf=id=>{ const x=ITEMS[id]; return x.rule?(x.rule.t==="tram"?2:4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
+/* points go to the XP bar. Returns the level just reached, or 0 */
+function gain(n){ P.xp+=n; if(!P.lv||P.lv>=TOP) return 0; P.lx+=n; let up=0; while(P.lv<TOP&&P.lx>=need()){ P.lx-=need(); up=++P.lv; } if(P.lv>=TOP) P.lx=0; return up; }
+function levelUp(){ if(P.lv<TOP){ P.lv++; P.lx=0; save(); } return P.lv; }
+/* starting level from the 20 questions: the first topic that isn't solid yet. Later quizzes can lift you, never drop you */
+function placeBy(ok){ let l=1; for(const k of ["main","tram","lm","rule","num","lane"]){ if(!ok[k]) break; l++; } const was=P.lv; if(l>P.lv){ P.lv=l; P.lx=0; } save(); return P.lv>was?P.lv:0; }
+const placeFrom=(ids,res)=>{ const k={main:5,tram:1,lm:3,rule:2,num:2,lane:3}, c={}; for(const id of ids) if(res[id]==="c"){ const x=ITEMS[id], g=x.rule?(x.rule.t==="tram"?"tram":"rule"):x.g; c[g]=(c[g]||0)+1; } const ok={}; for(const g in k) ok[g]=(c[g]||0)>=k[g]; return placeBy(ok); };
+/* the level test: 15 questions, mostly on this level's own topic */
+const LT=15, LPASS=14, levelList=()=>{ const own=shuffle(ORDER.filter(id=>levelOf(id)===P.lv)).slice(0,LT), rest=shuffle(ORDER.filter(id=>levelOf(id)<P.lv)).slice(0,LT-own.length); return shuffle([...own,...rest]); };
+/* a long mixed run of everything unlocked, for the rush and three strikes */
+const run=(n,only)=>{ const o=[], all=ORDER.filter(id=>open(id)&&(!only||only(ITEMS[id]))); while(o.length<n){ const s=shuffle(all.slice()); if(s[0]===o[o.length-1]) s.push(s.shift()); o.push(...s); } return o.slice(0,n); };
 const today=()=>{ const d=new Date(); return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)+P.off; };
 const st=id=>P.items[id];
 const known=id=>{ const s=st(id); return !!s&&s.last==="c"; };
 
 const taught=id=>{ const s=st(id); return !!s&&s.b>0; };
 const isDue=id=>taught(id)&&!ITEMS[id].num&&st(id).due<=today();
-const dueList=()=>ORDER.filter(isDue).sort((a,b)=>st(a).due-st(b).due);
-const fresh=()=>ORDER.filter(id=>!taught(id)&&!ITEMS[id].num);   // street numbers have their own test
+const dueList=()=>ORDER.filter(id=>isDue(id)&&open(id)).sort((a,b)=>st(a).due-st(b).due);
+const fresh=()=>ORDER.filter(id=>!taught(id)&&!ITEMS[id].num&&open(id));   // street numbers have their own test
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 /* Record an answer: c = right first time, p = right after help, i = wrong. */
-function answered(id,res,learnMode){ const s=P.items[id]||(P.items[id]={b:0,due:0,n:0,c:0,p:0,i:0,t:0}), t=today(); s.n++; s[res]++; s.last=res; s.t=Date.now();
+function answered(id,res,learnMode){ const s=P.items[id]||(P.items[id]={b:0,due:0,n:0,c:0,p:0,i:0,t:0}), t=today(); s.n++; s[res]++; s.run=res==="c"?(s.run||0)+1:0; s.last=res; s.t=Date.now();
   if(!learnMode){ if(res==="c"){ if(!s.b){ s.b=2; s.due=t+GAP[2]; } } else if(s.b) s.due=Math.min(s.due,t); }   // already known: Learn needn't teach it. Slipped: Learn brings it back today
   if(P.day!==t){ P.streak=P.day===t-1?P.streak+1:1; P.day=t; P.best=Math.max(P.best,P.streak); } save(); }
 const streakNow=()=>P.day>=today()-1?P.streak:0;
@@ -33,7 +46,7 @@ const streakNow=()=>P.day>=today()-1?P.streak:0;
 function reviewKind(id){ if(ITEMS[id].rule) return "rule"; const s=st(id); if(ITEMS[id].g==="lane") return s.n%2?"find":"pick"; if(s.b<=1) return s.n%2?"find":"pick"; return (s.n+s.b)%3===0?"find":"type"; }
 function plan(){
   const due=dueList(), nNew=due.length>=8?1:due.length>=5?2:3, nw=fresh().slice(0,nNew), rv=due.slice(0,nw.length?6:12);
-  if(!nw.length&&!rv.length) rv.push(...ORDER.filter(taught).sort((a,b)=>st(a).t-st(b).t).slice(0,10));
+  if(!nw.length&&!rv.length) rv.push(...ORDER.filter(id=>taught(id)&&open(id)).sort((a,b)=>st(a).t-st(b).t).slice(0,10));
   const R=shuffle(rv.slice()).map(id=>({k:reviewKind(id),id})), [a,b,c]=nw, q=(k,id)=>{ if(!id) return []; const r=ITEMS[id].rule; if(r&&k==="find") return []; if(ITEMS[id].g==="lane"&&k==="type") k="find";   // laneways: knowing where is enough
      return [{k:r&&k!=="teach"?"rule":k,id,nw:true}]; }, r=()=>R.length?[R.shift()]:[];
   const s=[...r(),...r(),...q("teach",a),...q("teach",b),...q("find",a),...(b?q("pick",b):q("pick",a)),...r(),...q("teach",c),...q("find",c),...r(),...q("type",a),...q("find",b),...q("pick",c),...r(),...q("type",b),...q("type",c),...R];
@@ -45,11 +58,11 @@ function settle(id,worst,isNew,knew){ const s=P.items[id], was=s.b, t=today();
   else if(worst==="i") s.b=Math.max(1,s.b-2);
   s.due=t+(worst==="c"?GAP[s.b]:Math.max(1,Math.min(3,GAP[s.b-1]))); if(worst==="i") s.due=t+1; save(); }
 /* ---- Test me: a set number of different questions, weakest and untried first ---- */
-const inPool=(pool,lanes)=>ORDER.filter(id=>{ const x=ITEMS[id]; return x.g===pool&&(pool!=="lane"||lanes==="all"||(lanes==="fame"?x.fame:x.sec===lanes)); });
+const inPool=(pool,lanes)=>ORDER.filter(id=>{ const x=ITEMS[id]; return x.g===pool&&open(id)&&(pool!=="lane"||lanes==="all"||(lanes==="fame"?x.fame:x.sec===lanes)); });
 function testList(pool,lanes,n){ const w=id=>{ const s=st(id); return (!s?1:s.last==="i"?.3:s.last==="p"?.6:2+Math.min(2,s.c*.15))+Math.random()*1.3; };
   const top=(ids,k)=>ids.map(id=>[w(id),id]).sort((a,b)=>a[0]-b[0]).slice(0,k).map(x=>x[1]);
   if(pool!=="all") return shuffle(top(inPool(pool,lanes),n)); lanes="fame";
-  const q={main:.3,rule:.2,num:.2,lm:.15,lane:.15}, o=[]; for(const g in q) o.push(...top(inPool(g,lanes),Math.round(n*q[g]))); while(o.length<n){ const id=top(inPool("main").concat(inPool("rule")).filter(i=>!o.includes(i)),1)[0]; if(!id) break; o.push(id); } return shuffle(o).slice(0,n); }
+  const q={main:.3,rule:.2,num:.2,lm:.15,lane:.15}, o=[]; for(const g in q) o.push(...top(inPool(g,lanes),Math.round(n*q[g]))); for(const g in q) if(o.length<n) o.push(...top(inPool(g,lanes).filter(i=>!o.includes(i)),Math.round(n*q[g]*.5))); while(o.length<n){ const id=top(inPool("main").concat(inPool("rule")).filter(i=>!o.includes(i)),1)[0]; if(!id) break; o.push(id); } return shuffle(o).slice(0,n); }
 /* ---- the benchmark quiz: 20 questions across everything, always the same mix, so scores can be compared. Laneways come from the well-known ones ---- */
 const MIX={main:6,lane:4,lm:4,num:3,rule:3}, QN=20;
 const quizList=()=>{ const pick=(a,n)=>shuffle(a.slice()).slice(0,n), little=n=>/^Little|Lane$/.test(n), S=n=>"s:"+n, g=x=>ORDER.filter(id=>ITEMS[id].g===x), kind=k=>pick(g("rule").filter(id=>ITEMS[id].rule.t===k),1);
@@ -62,8 +75,8 @@ const weak=()=>ORDER.filter(id=>st(id)&&st(id).last!=="c").sort((a,b)=>(st(a).la
 /* preview only: jump to a later stage without touching the real progress */
 function stage(n){ if(!demo) own=P; flush(); demo=true; P=Object.assign(blank(),{quiz:[{d:today()-21,s:7,n:QN},{d:today()-13,s:12,n:QN},{d:today()-6,s:16,n:QN}],snd:own.snd,trams:own.trams,pool:own.pool,how:own.how,lanes:own.lanes}); const t=today(); let r=5; const rnd=()=>(r=r*16807%2147483647)/2147483647;
   ORDER.slice(0,n).forEach((id,i)=>{ const b=Math.min(6,Math.max(1,Math.round((1-i/n)*4.2+rnd()*1.6))),x=rnd(); P.items[id]={b,due:t+Math.round((rnd()*1.12-.12)*GAP[b]),n:b+2,c:b+1,p:1,i:0,t:Date.now(),last:n<ORDER.length&&x>.9?(x>.95?"i":"p"):"c"}; });
-  P.streak=P.best=Math.min(Math.ceil(n/4),23); P.day=t-1; P.xp=n*36; }
+  P.streak=P.best=Math.min(Math.ceil(n/4),23); P.day=t-1; P.xp=n*36; P.lv=n<100?2:n<ORDER.length?4:TOP; P.lx=Math.round(need()*.4); }
 function mine(){ if(demo){P=own;demo=false;} } function ahead(d){ P.off+=d; save(); } function reset(){ if(demo) mine(); P=Object.assign(blank(),{snd:P.snd,trams:P.trams}); flush(); }
-load();
-return {get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,fresh,plan,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
+load(); if(!P.lv&&P.quiz.length){ const g=P.quiz[P.quiz.length-1].g||{}; placeBy({main:g.main>=5,tram:g.rule>=2,lm:g.lm>=3,rule:g.rule>=3,num:g.num>=2,lane:g.lane>=3}); }   // people who did the quiz before there were levels
+return {LEVELS,NEED,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,fresh,plan,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
 })();

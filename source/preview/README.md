@@ -11,6 +11,7 @@ A separate try-out of a new design. Nothing here is part of the live page.
 - `drive.js`, `drive.json`: drive mode on the map, parked and not linked from the home page (`__preview.drive()` opens it). `drive_data.py` makes the json from the road graph. An earlier driver's seat view was dropped; it is in the git history (commit aa543f9).
 - `stories.txt`: the one-line laneway stories, with a source for each. Shown when learning a lane, after an answer and in the hint.
 - Phones and tablets: letters are drawn on the page (`KEYS` in ui.js) and the box is read-only, so the phone's keyboard never opens.
+- Levels (`LEVELS`, `NEED`, `gain`, `placeFrom` in learn.js): 7 levels, each opens a topic and a way to play. The 20 questions set the starting level, XP or a 14/15 level test moves up. Locked topics are left off the map, out of tests and out of Learn. Preview tools has "Go up a level".
 - Every round starts with plain streets and no names; colour and names only mark what was answered in that round. Names are pinned to a spot on their street (`labelFrame`).
 - Arrows and barriers always show; the Tram tracks button hides only the tracks. A marking hides while a question is about it.
 - Tests: `PREVIEW=/tmp/preview.html node preview/test.js <m|d> <free|test|find|rules|all|lanes|nums|learn|menus|turn|quiz|quiz2|names|area|lms|cross|stories|route>`.

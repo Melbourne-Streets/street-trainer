@@ -1,6 +1,6 @@
-"""Drive mode data -> drive.json: which way each city block of the 18 main streets can be driven, and the street trees.
-usage: python3 preview/drive_data.py <road-graph.json> <trees.csv or ->"""
-import json,sys,math,csv,collections
+"""Drive mode data -> drive.json: which way each city block of the 18 main streets can be driven.
+usage: python3 preview/drive_data.py <road-graph.json>"""
+import json,sys,math
 g=json.load(open(sys.argv[1])); N=json.load(open('data/numbers.json')); C=json.load(open('preview/city.json'))
 pj=lambda la,lo:((lo-144.9631)*88180,(la+37.8136)*110574)
 P={k:pj(*v[:2]) for k,v in g['nodes'].items()}
@@ -26,12 +26,4 @@ for n in C['ew']+C['ns']:
 print(C['ew'],C['ns'])
 out['Spring Street']='=====>=='   # north of Bourke Street the map data is patchy; this is the best reading of it, and no trial job relies on it
 out['Elizabeth Street']='x'+out['Elizabeth Street'][1:]   # barrier at Flinders Street (confirmed)
-# trees: City of Melbourne urban forest (CC BY), as x, y, size 0-9, with evergreens as size+10
-T=[]
-if sys.argv[2]!='-':
-    ever={'Corymbia','Eucalyptus','Angophora','Ficus','Syzygium','Lophostemon','Tristaniopsis','Allocasuarina','Agathis','Araucaria'}
-    for r in csv.DictReader(open(sys.argv[2],encoding='utf-8-sig')):
-        x,y=pj(float(r['latitude']),float(r['longitude'])); d=float(r['diameter_breast_height'] or 8)
-        a=C['ang']; u,v=x*math.cos(a)+y*math.sin(a),-x*math.sin(a)+y*math.cos(a)
-        if -1150<u<1250 and -620<v<620: T+=[round(x),round(y),min(9,int(d/9))+(10 if r['genus'] in ever else 0)]
-print(len(T)//3,'trees'); json.dump({'way':out,'trees':T},open('preview/drive.json','w'),separators=(',',':'))
+json.dump({'way':out},open('preview/drive.json','w'),separators=(',',':'))

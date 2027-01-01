@@ -5,7 +5,7 @@ const SKY=0xdfe9f0;
 let ren,scene,cam,el,W0=1,H0=1,dpr,labelsEl;
 const glow=new Float32Array(W), sel=new Float32Array(W), good=new Float32Array(W), bad=new Float32Array(W), glowTo=new Float32Array(W);
 const tex=new T.DataTexture(new Uint8Array(W*4),W,1,T.RGBAFormat); tex.minFilter=tex.magFilter=T.NearestFilter; tex.needsUpdate=true;
-const U={uS:{value:tex},uT:{value:0},uH:{value:1},uW:{value:1},uIgn:{value:-1},uIgnT:{value:0},uFog:{value:new T.Color(SKY)},uFar:{value:new T.Vector2(3200,7600)},uDim:{value:0}};
+const U={uS:{value:tex},uT:{value:0},uH:{value:1},uW:{value:1},uIgn:{value:-1},uIgnT:{value:0},uFog:{value:new T.Color(SKY)},uFar:{value:new T.Vector2(3200,7600)},uDim:{value:0},uDr:{value:0}}; const kit={};
 const S={}, names=[]; let LMK={}, hs=1, hsTo=1;
 const FOG=`uniform vec3 uFog;uniform vec2 uFar;varying float vD;vec3 fog(vec3 c){return mix(c,uFog,smoothstep(uFar.x,uFar.y,vD));}`;
 
@@ -42,7 +42,7 @@ function streets(){
       vec3 c=mix(mix(vec3(1.),vec3(.88,.90,.92),smoothstep(.6,1.,uH)),st,on*(1.-uDim));   // on the menu page, streets you don't know yet are quiet
       c=mix(c,vec3(.05,.76,.40),vS.b);c=mix(c,vec3(.90,.16,.16),vS.a);
       gl_FragColor=vec4(fog(c),a);}`});
-    const m=new T.Mesh(g,mat); m.frustumCulled=false; m.renderOrder=3+pass; scene.add(m); }
+    const m=new T.Mesh(g,mat); m.frustumCulled=false; m.renderOrder=3+pass; m.userData.map=1; scene.add(m); }
 }
 
 function buildings(){
@@ -59,16 +59,24 @@ function buildings(){
   const g=new T.BufferGeometry(); const A=(n,x,k)=>g.setAttribute(n,new T.Float32BufferAttribute(x,k)); A("position",pos,3);A("nrm",nor,3);A("sa",a,1);A("sb",b,1);A("wuv",uv,2);A("rn",rn,1);A("hh",hh,1);
   const sh=new T.Mesh(g,new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,
     vertexShader:`uniform float uH;varying float vD;void main(){float h=min(position.y,110.)*uH;vec3 p=vec3(position.x+h*.62,.35,position.z-h*.38);vec4 v=modelViewMatrix*vec4(p,1.);vD=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:FOG+`void main(){gl_FragColor=vec4(fog(vec3(.835,.845,.85)),1.);}`})); sh.frustumCulled=false; scene.add(sh);
+    fragmentShader:FOG+`void main(){gl_FragColor=vec4(fog(vec3(.835,.845,.85)),1.);}`})); sh.frustumCulled=false; sh.userData.map=1; scene.add(sh);
   const mat=new T.ShaderMaterial({uniforms:U,side:T.DoubleSide,
-    vertexShader:`attribute vec3 nrm;attribute float rn,hh;uniform float uH;varying vec3 vN;varying float vRn,vD,vY;
-      void main(){vN=nrm;vRn=rn;vY=position.y;vec3 p=position;p.y*=uH;vec4 v=modelViewMatrix*vec4(p,1.);vD=-v.z;gl_Position=projectionMatrix*v;}`,
-    fragmentShader:FOG+`varying vec3 vN;varying float vRn,vY;uniform float uH;
+    vertexShader:`attribute vec3 nrm;attribute vec2 wuv;attribute float rn,hh;uniform float uH,uDr;varying vec3 vN;varying float vRn,vD,vY,vHh;varying vec2 vW;
+      void main(){vN=nrm;vRn=rn;vY=position.y;vHh=hh;vW=wuv;vec3 p=position;p.y*=uH;vec4 v=modelViewMatrix*vec4(p,1.);vD=-v.z;gl_Position=projectionMatrix*v;/* walls that share a plane: one always wins, so they don't flicker */vec4 q=projectionMatrix*vec4(v.xyz*(1.-rn*.00003),1.);if(uDr>.5)gl_Position.z=q.z/q.w*gl_Position.w;}`,
+    fragmentShader:FOG+`varying vec3 vN;varying float vRn,vY,vHh;varying vec2 vW;uniform float uH,uDr;float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5);}
+      // from the driver's seat: windows, shopfronts and more varied walls
+      vec3 front(vec3 c){float id=floor(vRn*37.+.5);float k=fract(vRn*3.71),g=fract(vRn*5.33);vec3 w=k<.22?vec3(.74,.62,.54):k<.42?vec3(.83,.78,.69):k<.58?vec3(.66,.69,.72):k<.78?vec3(.86,.85,.82):vec3(.62,.70,.77);bool tower=vHh>45.;
+        float s=dot(vN,normalize(vec3(-.62,.0,.55)))*.5+.5;w*=.70+.36*s;vec3 gl=mix(vec3(.36,.47,.57),vec3(.62,.75,.86),clamp(vY/90.+.35*s,0.,1.));
+        vec2 sz=tower?vec2(1.6+g,3.7):vec2(2.6+g*1.6,3.8+g*.5);float y0=4.6;vec2 q=vec2(vW.x,vY-y0)/sz,f=fract(q),e=fwidth(q)*1.1;vec2 m=tower?vec2(.07,.13):vec2(.24+.08*g,.24);
+        vec2 a=smoothstep(m-e,m+e,f)*(1.-smoothstep(1.-m-e,1.-m+e,f));float in1=a.x*a.y,flat1=(1.-2.*m.x)*(1.-2.*m.y);in1=mix(in1,flat1,smoothstep(.35,.9,max(e.x,e.y)));
+        in1*=step(y0,vY)*smoothstep(vHh-.4,vHh-1.2,vY);float t=hs(floor(q)+id);vec3 r=mix(w,gl*(.86+.28*mix(t,.5,smoothstep(.3,.8,max(e.x,e.y)))),in1);
+        if(vY<y0){float b=vW.x/(4.5+3.*g),fb=fract(b),eb=fwidth(b);float h=hs(vec2(floor(b),id));float d=smoothstep(.06,.06+eb,fb)*(1.-smoothstep(.94-eb,.94,fb))*step(.35,vY)*step(vY,3.1);vec3 shop=mix(vec3(.24,.29,.34),vec3(.45,.50,.53),h);r=mix(w*.86,shop,mix(d,.7,smoothstep(.4,1.,eb)));if(vY>3.3&&vY<4.)r=mix(w*.7,mix(vec3(.30,.38,.44),vec3(.62,.36,.28),step(.7,h)),.55);}
+        return r;}
       void main(){float tone=fract(vRn*7.13);vec3 wall=mix(vec3(.80,.835,.87),vec3(.89,.87,.84),tone);
       float s=dot(vN,normalize(vec3(-.62,.0,.55)))*.5+.5;vec3 c=wall*(.76+.27*s)*(.90+.10*smoothstep(0.,40.,vY));
       if(vN.y>.5)c=mix(wall,vec3(.965),.62);
-      c=mix(c,vec3(.925,.925,.915),(1.-smoothstep(.1,1.,uH))*.45);gl_FragColor=vec4(fog(c),1.);}`});
-  const m=new T.Mesh(g,mat); m.frustumCulled=false; scene.add(m); return m;
+      c=mix(c,vec3(.925,.925,.915),(1.-smoothstep(.1,1.,uH))*.45);if(uDr>.5&&vN.y<.5)c=front(c);gl_FragColor=vec4(fog(c),1.);}`});
+  const m=new T.Mesh(g,mat); m.frustumCulled=false; scene.add(m); kit.bg=g; return m;
 }
 
 function ground(){
@@ -226,6 +234,12 @@ function over(lines,mode,thin){ if(hlMesh){ scene.remove(hlMesh); hlMesh.childre
   for(const core of [0,1]){ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:RU,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,vertexShader:VS(core?(thin?"max(5.,uM*5.6)":"max(11.,uM*6.8)"):(thin?"max(7.,uM*8.)":"max(14.,uM*9.8)")),
     fragmentShader:`uniform vec3 uC;uniform float uT;varying float vS,vD;void main(){float d=abs(vS),a=1.-smoothstep(1.-fwidth(vS),1.,d);gl_FragColor=vec4(${core?"mix(uC,vec3(.25,.62,1.),.35+.35*sin(uT*5.))":"vec3(1.)"},a);}`})); m.renderOrder=6.5+core*.1; m.frustumCulled=false; hlMesh.add(m); } scene.add(hlMesh); }
 
+/* the driver's seat: drive mode moves the camera itself while this is on */
+let eyeFn=null; function eye(f,group){ if(!!f===!!eyeFn&&f) { eyeFn=f; return; } eyeFn=f; U.uDr.value=f?1:0; labelsEl.style.visibility=f?"hidden":""; if(group) group.visible=!!f; if(!f){ for(const o of scene.children) if(o!==group) o.visible=true; cam.fov=32; cam.near=20; cam.far=14000; cam.updateProjectionMatrix(); camKey=""; } }
+/* ways driven, drawn on the map, and an arrow for where you are */
+let ways=null; function routes(list,me){ if(ways){ scene.remove(ways); ways=null; } if(!list) return; ways=new T.Group(); let k=0; const add=(g,w,c)=>{ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:Object.assign({uL:{value:new T.Color(c)}},RU),transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,vertexShader:VS(`uM*${w.toFixed(1)}`),fragmentShader:`uniform vec3 uL;void main(){gl_FragColor=vec4(uL,1.);}`})); m.renderOrder=6.6+k++*.01; m.frustumCulled=false; ways.add(m); };
+  for(const r of list){ const P=r.pts.filter((p,i)=>!i||Math.hypot(p[0]-r.pts[i-1][0],p[1]-r.pts[i-1][1])>.5); if(P.length<2) continue; const seg=P.slice(1).map((p,i)=>{ const a=P[i],L=Math.hypot(p[0]-a[0],p[1]-a[1]),e=4/L; return [[a[0]-(p[0]-a[0])*e,a[1]-(p[1]-a[1])*e],[p[0]+(p[0]-a[0])*e,p[1]+(p[1]-a[1])*e]]; }), g=strip(seg,3); add(g,r.w+2,0xffffff); add(g,r.w,r.col); }
+  if(me){ const [x,y]=me.p,[a,b]=me.u,q=(f,s)=>[x+a*f-b*s,y+b*f+a*s]; for(const [z,c] of [[1.35,0xffffff],[1,0x0b57e3]]){ const pos=[]; for(const p of [q(34*z,0),q(-20*z,22*z),q(-9*z,0),q(34*z,0),q(-9*z,0),q(-20*z,-22*z)]) pos.push(p[0],3,-p[1]); const g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(pos,3)); const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,side:T.DoubleSide})); m.renderOrder=6.9+(z<1.1?.05:0); m.frustumCulled=false; ways.add(m); } } scene.add(ways); }
 let hook=null, last=0, slow=0, frames=0, lite=0, running=true;
 function frame(now){
   requestAnimationFrame(frame); if(document.hidden||!running){last=now;return;}
@@ -235,6 +249,7 @@ function frame(now){
   U.uT.value+=dt; hs+=(hsTo-hs)*Math.min(1,dt*3.2); U.uH.value=hs;
   const d=tex.image.data; for(let i=0;i<names.length;i++){ glow[i]=glowTo[i]; d[i*4]=glow[i]*255; d[i*4+1]=sel[i]*255; d[i*4+2]=good[i]*255; d[i*4+3]=bad[i]*255; } tex.needsUpdate=true;
   if(tw){ tw.t+=dt*1000/tw.ms; const k=ease(Math.min(1,tw.t)); for(const q in tw.to) V[q]=tw.from[q]+(tw.to[q]-tw.from[q])*k; if(tw.t>=1)tw=null; } else if(spin&&!ptr.size&&!REDUCED) V.az+=spin*dt;
+  if(eyeFn){ for(const o of scene.children) o.visible=!o.userData.map&&!o.isSprite; RW.g.visible=false; U.uH.value=1; U.uFar.value.set(260,1500); eyeFn(dt,cam,W0,H0,ins); ren.render(scene,cam); return; }
   place(V); U.uFar.value.set(Math.max(3000,V.d*1.35),Math.max(7000,V.d*2.7)); const mpp=V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)); U.uW.value=Math.max(.42,Math.min(1.9,mpp*(W0<700?.36:.42)));
   ignFrame(dt); flashFrame(dt); roadFrame(mpp); lmFrame(dt,U.uT.value,mpp); ren.render(scene,cam); labelAge(dt); labelFrame(); if(hook) hook(V);
 }
@@ -242,11 +257,12 @@ function size(){ W0=el.clientWidth||1; H0=el.clientHeight||1; ren.setSize(W0,H0,
 function init(canvas,lab){
   el=canvas; labelsEl=lab; ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"}); if(!ren.capabilities.isWebGL2) throw new Error("no webgl2");
   dpr=Math.min(devicePixelRatio||1,2); ren.setPixelRatio(dpr); ren.setClearColor(SKY); ren.outputColorSpace=T.LinearSRGBColorSpace;
-  scene=new T.Scene(); cam=new T.PerspectiveCamera(32,1,20,14000); size(); ground(); streets(); buildings(); landmarks(); roads(); controls();
+  kit.scene=scene=new T.Scene(); cam=new T.PerspectiveCamera(32,1,20,14000); size(); ground(); streets(); buildings(); landmarks(); roads(); controls();
   requestAnimationFrame(frame);
 }
 const hullPts=()=>{const o=[];for(let i=0;i<CITY.hull.length;i+=2)o.push([CITY.hull[i],CITY.hull[i+1]]);return o;};
-return { init,size,flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
+Object.assign(kit,{strip,FOG,U});
+return { init,size,named:()=>labels.some(q=>q.kind==="ctx"),kit,eye,routes,mapView(){ hsTo=hs=.28; spin=0; tw=null; dragMode="pan"; },flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
   setGlow(n,v,now){ const s=S[n]; if(s){glowTo[s.i]=v; if(now)glow[s.i]=v;} else if(LMK[n]) LMK[n].to=v; },
   mark(n,mode){ const s=S[n]; if(s){ if(mode==="sel"){ over(s.lines,"sel",!s.m); hlFor=n; } else if(hlFor===n){ over(null); hlFor=null; } } if(s){good[s.i]=mode==="good"?1:0;bad[s.i]=mode==="bad"?1:0;} else if(LMK[n]) LMK[n].mode=mode||""; },
   clear(){ if(hlFor){ over(null); hlFor=null; } sel.fill(0);if(!fl.length)good.fill(0);bad.fill(0); for(const n in LMK)LMK[n].mode=""; },

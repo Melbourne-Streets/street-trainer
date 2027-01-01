@@ -10,6 +10,7 @@ A separate try-out of a new design. Nothing here is part of the live page.
 - First visit: a 20-question benchmark quiz (`MIX` in `learn.js`, same mix each time, one go, no hints), offered again a week after the last one. Scores are kept on the device in `P.quiz` as {d day, s score, n questions, p close ones, g right per type, t seconds}. `sendScore` sends the score to GoatCounter, without names, on the live site only (needs `visitorCounter` in config.js); test: `PREVIEW=... node preview/test-send.js`.
 - `drive.js`, `drive.json`: drive mode on the map, parked and not linked from the home page (`__preview.drive()` opens it). `drive_data.py` makes the json from the road graph. An earlier driver's seat view was dropped; it is in the git history (commit aa543f9).
 - `stories.txt`: the one-line laneway stories, with a source for each. Shown when learning a lane, after an answer and in the hint.
+- Phones and tablets: letters are drawn on the page (`KEYS` in ui.js) and the box is read-only, so the phone's keyboard never opens.
 - Every round starts with plain streets and no names; colour and names only mark what was answered in that round. Names are pinned to a spot on their street (`labelFrame`).
 - Arrows and barriers always show; the Tram tracks button hides only the tracks. A marking hides while a question is about it.
 - Tests: `PREVIEW=/tmp/preview.html node preview/test.js <m|d> <free|test|find|rules|all|lanes|nums|learn|menus|turn|quiz|quiz2|names|area|lms|cross|stories|route>`.

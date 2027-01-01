@@ -1,7 +1,7 @@
 /* Screens, questions, sounds. Rule one: a right answer never makes anyone wait. */
 {
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";"), wait=ms=>new Promise(r=>setTimeout(r,ms));
-const IC={x:'<path d="M6 6l12 12M18 6L6 18"/>',ok:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',mid:'<circle cx="12" cy="12" r="9.5"/><path d="M7 13c2-3 3.500-3 5-1s3 2 5-1"/>',bad:'<circle cx="12" cy="12" r="9.5"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>',flame:'<path d="M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .5 1.500 1 2 2 2.500C10.500 8.500 10.500 6 12 3z"/>',star:'<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>',rules:'<path d="M4 12h14M13 6l6 6-6 6"/>',list:'<path d="M5 7h14M5 12h14M5 17h9"/>',rep:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',zap:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',snd:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',mute:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 10l5 5M21 10l-5 5"/>',tick:'<path d="M5 12.5l5 5L19.500 7"/>',play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>'};
+const IC={del:'<path d="M8 6h12v12H8l-5-6zM11.500 9.500l5 5M16.500 9.500l-5 5"/>',down:'<path d="M6 9l6 6 6-6"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',ok:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',mid:'<circle cx="12" cy="12" r="9.5"/><path d="M7 13c2-3 3.500-3 5-1s3 2 5-1"/>',bad:'<circle cx="12" cy="12" r="9.5"/><path d="M8.500 8.500l7 7M15.500 8.500l-7 7"/>',flame:'<path d="M12 3c1 4 6 5.500 6 11a6 6 0 0 1-12 0c0-2.500 1.500-4 2.500-5 .5 1.500 1 2 2 2.500C10.500 8.500 10.500 6 12 3z"/>',star:'<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 16.900l-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>',rules:'<path d="M4 12h14M13 6l6 6-6 6"/>',list:'<path d="M5 7h14M5 12h14M5 17h9"/>',rep:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',zap:'<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',snd:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>',mute:'<path d="M4 9.500v5h3.500L12 19V5L7.500 9.500zM16 10l5 5M21 10l-5 5"/>',tick:'<path d="M5 12.5l5 5L19.500 7"/>',play:'<path d="M8 5l11 7-11 7z" fill="currentColor"/>'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
 const panel=$("panel"), topb=$("top"), coarse=matchMedia("(pointer:coarse)").matches;
 const VARS=buildVariants(CITY.streets.map(s=>({key:s.n,kind:"s",names:[s.n].concat(s.n==="Bourke Street"?["Bourke Street Mall","Bourke St Mall"]:[])})).concat(CITY.lms.map(l=>({key:l.n,kind:"l",names:[l.n].concat(l.a)}))));
@@ -53,10 +53,8 @@ const snd={win:()=>[0,4,7,12].forEach((s,i)=>tone(s,i*.09,.8,.1)),ok:c=>{const s
 
 /* ---- layout ---- */
 let view="load", mode="", viewKey="";
-const wideScreen=()=>$("app").clientWidth>=760, IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
-// how much of the screen the phone keyboard is covering
-function keyboard(){ if(!coarse||!document.activeElement||document.activeElement.id!=="name") return 0; const d=innerHeight-(window.visualViewport?visualViewport.height:innerHeight); return d>80?d:IOS?Math.round(innerHeight*.42):0; }
-function insets(){ const wide=wideScreen(), open=!panel.classList.contains("hide"), up=panel.classList.contains("up"); City.ins.t=78+(open&&up&&!wide?panel.offsetHeight:0); City.ins.b=open&&!wide&&!up?panel.offsetHeight-10:Math.max(14,wide?0:keyboard()); City.ins.l=open&&wide?400:0; City.ins.r=0; }
+const wideScreen=()=>$("app").clientWidth>=760;
+function insets(){ const wide=wideScreen(), open=!panel.classList.contains("hide"), up=panel.classList.contains("up"); City.ins.t=78+(open&&up&&!wide?panel.offsetHeight:0); City.ins.b=open&&!wide&&!up?panel.offsetHeight-10:14; City.ins.l=open&&wide?400:0; City.ins.r=0; }
 function show(html,up){ panel.innerHTML=html; panel.classList.toggle("up",!!up); panel.classList.remove("hide"); panel.scrollTop=0; panel.classList.remove("in"); void panel.offsetWidth; panel.classList.add("in"); }
 const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
 function reglow(now){ for(const id of Learn.ORDER) if(!Learn.ITEMS[id].rule&&!Learn.ITEMS[id].num) City.setGlow(Learn.ITEMS[id].n,Learn.known(id)?1:0,now); }   // home: green = known, nothing else
@@ -114,7 +112,6 @@ function frameFor(it,wide){ if(it.lm) return [GRID18().concat(CITY.lms.map(l=>l.
     const u0=mean(need[0],U)-25,u1=mean(need[1],U)+25,v0=mean("Flinders Street",Vv)-10,v1=mean("La Trobe Street",Vv)+30; for(const [p,q] of [[u0,v0],[u1,v0],[u1,v1],[u0,v1]]) pts.push([p*ca-q*sa,p*sa+q*ca]); return [pts,14,300]; }
   const m=130; return [[[x0-m,y0-m],[x1+m,y0-m],[x1+m,y1+m],[x0-m,y1+m]],10,420]; }
 function nearest(g,mpp,px,filter){ let best=null,bd=1e9; const lim=px*mpp; for(const n in City.S){ if(filter&&!filter(n)) continue; const s=City.S[n]; for(const l of s.lines) for(let i=1;i<l.length;i++){ const [ax,ay]=l[i-1],dx=l[i][0]-ax,dy=l[i][1]-ay,t=Math.max(0,Math.min(1,((g[0]-ax)*dx+(g[1]-ay)*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(g[0]-ax-dx*t,g[1]-ay-dy*t); if(d<bd){bd=d;best=n;} } } return bd<=lim?best:null; }
-const DOWN=()=>coarse&&!wideScreen();
 function begin(m){ const from=view; view="play"; mode=m; viewKey=""; clearTimeout(homeCam.t); City.spin(0); City.heights(.28); City.dim(m==="free"?0:.15); blankMap(); City.clear(); City.untag(); City.area(null); snd.tap(); if(from!=="play") Object.assign(begin,{turn:true});
   Z={c:0,p:0,i:0,combo:0,xp:0,miss:[],res:{},steps:null,list:null,marks:[],k:0,worst:{},fresh:[],known:0}; }
 function hud(){ const P=Learn.P, n=Z.steps?0:Z.list?Z.list.length:0; topb.innerHTML=`<button class="sq" id="quit" aria-label="Finish">${ic("x")}</button>${mode==="free"?["c","p","i"].map((k,i)=>`<span class="pill ${k}" id="n-${k}" title="${["Correct","Needs practice","Incorrect"][i]}">${ic(["ok","mid","bad"][i])}<span>0</span></span>`).join(""):`<span id="stp"></span>`}<span id="combo"></span><button id="rul" aria-pressed="${P.trams}">Tram tracks</button>${mode==="free"?"":`<div id="seg" role="progressbar" aria-label="Progress"></div>`}`;
@@ -144,23 +141,31 @@ function answer(res,got,more){ more=more||{}; const it=Q.it,id=Q.id,s=Q.s||{}, p
   rulesOn(); const why0=(more.why||(it.rule?esc(it.rule.why):got&&Q.k==="find"?`You tapped ${esc(got)}.`:got?`You picked ${esc(got)}.`:""))+(story(it)?"\u0001"+storyHtml(it):"");
   const why=why0.replace(/^\u0001/,"").replace("\u0001","<br>");
   if(mode==="free"){ const n=it.n; Q=null; idle(`It's ${n}`); return; }
-  plain(`<div class="res ${res}" style="margin-bottom:10px">${ic(res==="p"?"mid":"bad")}<div>${more.head||(it.rule?"Not quite":esc(it.n))}<small>${why||"That one goes on your list to work on."}</small></div></div><button class="go" id="nx" style="width:100%">Next</button>`,DOWN()&&Q.k==="type"); on("nx",()=>{ Q=null; City.clear(); City.stretch(null); City.setLabels([]); keep(); advance(); }); $("nx").focus({preventScroll:true});
+  plain(`<div class="res ${res}" style="margin-bottom:10px">${ic(res==="p"?"mid":"bad")}<div>${more.head||(it.rule?"Not quite":esc(it.n))}<small>${why||"That one goes on your list to work on."}</small></div></div><button class="go" id="nx" style="width:100%">Next</button>`,false); on("nx",()=>{ Q=null; City.clear(); City.stretch(null); City.setLabels([]); keep(); advance(); }); $("nx").focus({preventScroll:true});
   insets(); if(more.view) look("a"+id,more.view); else if(!it.rule&&!it.main&&!it.lm&&got&&City.S[got]) look("w"+id,[boxPts([it.n,got],90),10,420]); }
 function boxPts(ns,m){ const o=[]; for(const n of ns){ const [a,b,c,d]=City.S[n].box; o.push([a-m,b-m],[c+m,b-m],[c+m,d+m],[a-m,d+m]); } return o; }
 const advance=()=>mode==="free"?idle():mode==="test"?nextTest():nextLearn();
 
-/* ---- typing: the box stays put from one question to the next, so the keyboard never closes ---- */
-function typeBox(title,help){ if(!$("name")||!panel.classList.contains("typing")){ show(`<div class="askrow"><b id="ask"></b><button id="help"></button></div><div class="line"><input id="name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" maxlength="60" placeholder="Type the name" aria-labelledby="ask"><button class="go" id="check" aria-label="Check">${ic("tick")}</button></div><div class="fb" id="fb"></div>`,true); panel.classList.add("typing");
+/* ---- typing: the box stays put from one question to the next. On phones and tablets the letters are part of the page, because the
+   phone's own keyboard covers half the map: the box is read-only there, so that keyboard never opens ---- */
+const KEYS=["qwertyuiop","asdfghjkl"," zxcvbnm<"].map(w=>`<div>${[...w].map(k=>`<button type="button" tabindex="-1" data-c="${k}"${k===" "?' class="w" aria-label="Space">space':k==="<"?' class="w" aria-label="Delete">'+ic("del"):">"+k.toUpperCase()}</button>`).join("")}</div>`).join("");
+function typeKey(k){ const n=$("name"); if(!n) return; n.classList.remove("no"); const v=n.value; if(k==="<") n.value=v.slice(0,-1); else if(v.length<40&&!(k===" "&&(!v||v.endsWith(" ")))) n.value=v+(!v||v.endsWith(" ")?k.toUpperCase():k); }
+function wireKeys(){ const K=$("keys"); let hold=0; const up=()=>{ clearTimeout(hold); K.querySelectorAll(".hit").forEach(b=>b.classList.remove("hit")); };
+  K.onpointerdown=e=>{ e.preventDefault(); const b=e.target.closest("[data-c]"); if(!b) return; up(); b.classList.add("hit"); typeKey(b.dataset.c); if(b.dataset.c==="<") hold=setTimeout(()=>{ const n=$("name"); if(n) n.value=""; },450); }; K.onpointerup=K.onpointercancel=K.onpointerleave=up; }
+/* put the letters away: in free play that drops the question, elsewhere a tap on the box brings them back */
+function hideKeys(){ if(mode==="free"){ Q=null; City.clear(); City.setLabels([]); idle(); return; } keysShown(false); }
+function keysShown(v){ if(!coarse||!$("keys")) return; $("keys").classList.toggle("hide",!v); $("down").classList.toggle("hide",!v); insets(); }
+function typeBox(title,help){ if(!$("name")||!panel.classList.contains("typing")){ show(`<div class="askrow"><b id="ask"></b><button id="help"></button>${coarse?`<button id="down" aria-label="Hide the letters">${ic("down")}</button>`:""}</div><div class="line"><input id="name" ${coarse?'readonly inputmode="none"':""} autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="go" maxlength="60" placeholder="Type the name" aria-labelledby="ask"><button class="go" id="check" aria-label="Check">${ic("tick")}</button></div><div class="fb" id="fb"></div>${coarse?`<div id="keys">${KEYS}</div>`:""}`,!coarse); panel.classList.add("typing"); if(coarse){ wireKeys(); on("down",hideKeys); on("name",()=>{ if(Q&&(Q.stage==="type"||Q.stage==="hint")) keysShown(true); }); }
     $("name").onkeydown=e=>{ if(e.key==="Enter"){ e.preventDefault(); submit(); } }; $("check").onpointerdown=e=>e.preventDefault(); on("check",submit); $("help").onpointerdown=e=>e.preventDefault(); on("help",assist); }
-  $("ask").textContent=title; const n=$("name"); n.value=""; n.className=""; $("fb").innerHTML=""; $("help").textContent=help||"Hint"; $("help").classList.toggle("hide",!help); }
-const focusBox=()=>{ const n=$("name"); if(n) n.focus({preventScroll:true}); };
+  $("ask").textContent=title; const n=$("name"); n.value=""; n.className=""; $("fb").innerHTML=""; $("help").textContent=help||"Hint"; $("help").classList.toggle("hide",!help); panel.querySelector(".line").classList.remove("hide"); keysShown(true); }
+const focusBox=()=>{ const n=$("name"); if(n&&!coarse) n.focus({preventScroll:true}); };
 const what=it=>it.lm?"landmark":it.main?"street":"laneway";
 function askType(it){ Q.k="type"; Q.stage="type"; typeBox(`Name this ${what(it)}`,Z.quiz?"Don't know":"Hint"); focusBox(); City.mark(it.n,"sel"); }
 function submit(){ if(!Q||Q.done||(Q.stage!=="type"&&Q.stage!=="hint")){ if($("name")) $("name").value=""; return; } const n=$("name"), t=n.value.trim(); if(!t) return;
-  if(right(t,Q.it)) return answer(Q.stage==="type"?"c":"p"); if(Z.quiz) return answer("i",null,{why:`You typed ${esc(t)}.`}); snd.bad(); n.classList.remove("no"); void n.offsetWidth; n.classList.add("no"); n.select(); Z.combo=0; $("combo").textContent=""; assist(); }
+  if(right(t,Q.it)) return answer(Q.stage==="type"?"c":"p"); if(Z.quiz) return answer("i",null,{why:`You typed ${esc(t)}.`}); snd.bad(); n.classList.remove("no"); void n.offsetWidth; n.classList.add("no"); if(coarse) n.value=""; else n.select(); Z.combo=0; $("combo").textContent=""; assist(); }
 // first a hint, then four options
-function assist(){ if(!Q||Q.done) return; if(Z.quiz) return answer("i",null,{why:"It's on your list to work on."}); if(Q.stage==="type"){ Q.stage="hint"; $("fb").innerHTML=`<div class="hint">${pattern(Q.it)}</div>${storyHtml(Q.it,true)}`; $("help").textContent="Show options"; focusBox(); insets(); return; }
-  if(Q.stage!=="hint") return; Q.stage="pick"; const o=options(Q.it); $("fb").innerHTML=optHtml(o); $("help").classList.add("hide"); if(coarse) $("name").blur(); insets(); wire(o,i=>o[i]===Q.it.n?answer("p"):answer("i",o[i])); }
+function assist(){ if(!Q||Q.done) return; if(Z.quiz) return answer("i",null,{why:"It's on your list to work on."}); if(Q.stage==="type"){ Q.stage="hint"; $("fb").innerHTML=`<div class="hint">${pattern(Q.it)}</div>${storyHtml(Q.it,true)}`; $("help").textContent="Show options"; focusBox(); insets(); City.seen(Q.it.n); return; }
+  if(Q.stage!=="hint") return; Q.stage="pick"; const o=options(Q.it); $("fb").innerHTML=optHtml(o); $("help").classList.add("hide"); keysShown(false); if(coarse) panel.querySelector(".line").classList.add("hide"); insets(); City.seen(Q.it.n); wire(o,i=>o[i]===Q.it.n?answer("p"):answer("i",o[i])); }
 const optHtml=o=>`<div class="opts">${o.map((n,i)=>`<button data-i="${i}">${esc(n)}</button>`).join("")}</div>`;
 const wire=(o,f)=>panel.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{ if(Q&&!Q.done) f(+b.dataset.i); });
 function options(it){ const near=(list,p)=>list.map(n=>[Math.hypot(...[0,1].map(k=>p(n)[k]-p(it.n)[k])),n]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]); let pool;
@@ -189,7 +194,7 @@ function near2(g,mpp,px,filter){ const a=nearest(g,mpp,px,filter); if(!a) return
 function around(p,m){ const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]); return [[Math.min(...xs)-m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.min(...ys)-m],[Math.max(...xs)+m,Math.max(...ys)+m],[Math.min(...xs)-m,Math.max(...ys)+m]]; }
 const lmPts=()=>GRID18().concat(CITY.lms.map(l=>l.p));
 function aim(it,find){ if(find&&!it.lm&&!it.main&&inArea()) return look("sec",[around(secArea(),40),6,0]); if(find) return look(it.lm?"lm":"grid",[it.lm?lmPts():GRID18(),it.lm?12:4,0]);
-  if(it.rule) return look("r"+it.id,[around(it.rule.l.map(xyOf),90),14,900]); if(it.lm){ const p=City.LMK[it.n].l.p, by=CITY.streets.filter(s=>s.m).map(s=>distTo(p,s.n)).sort((a,b)=>a.d-b.d).slice(0,3).map(x=>x.at); return look("s"+it.n,[around([p,...by],200),10,620]); } /* with its three nearest main streets in view */
+  if(it.rule) return look("r"+it.id,[around(it.rule.l.map(xyOf),90),14,900]); if(it.lm){ const p=City.LMK[it.n].l.p, far=CITY.streets.filter(s=>s.m).map(s=>distTo(p,s.n)).sort((a,b)=>a.d-b.d)[2].d, r=Math.max(320,Math.min(480,far+120)); return look("s"+it.n,[[[p[0]-r,p[1]-r],[p[0]+r,p[1]-r],[p[0]+r,p[1]+r],[p[0]-r,p[1]+r]],10,620]); } /* in the middle, with its nearest main streets round it */
   if(it.main) return look("s"+it.n,[City.S[it.n].pts,wideScreen()?70:22,900]); look("s"+it.n,frameFor(it)); }
 // landmark questions name the main grid, so people can place a landmark by its streets. Big streets first; ones that don't fit are left out
 const GRID=[...CITY.ew.filter(n=>!/^Little|Lane$/.test(n)),...CITY.ns,...CITY.ew.filter(n=>/^Little|Lane$/.test(n))].map(n=>[n,"ctx"]);
@@ -228,10 +233,10 @@ function askNum(it){ Q.k="num"; Q.stage="tap"; const q=Q,N=NM[it.n],k=Math.floor
 
 /* ---- free play: tap anything, name it ---- */
 function free(){ begin("free"); hud(); City.lms(true); idle(); look("free",[GRID18(),6,0],600); City.tap(freeTap); }
-function idle(msg,sub){ rulesOn(); City.tap(freeTap); const open=$("name")&&panel.classList.contains("typing");
-  // the box stays open (and the phone keyboard with it) while you move from street to street
+function idle(msg,sub){ rulesOn(); City.tap(freeTap); const open=!coarse&&$("name")&&panel.classList.contains("typing");
+  // with a real keyboard the box stays open from street to street. On a phone the letters go away after each answer, so the map is clear
   if(open){ typeBox(msg||"Tap the next one",""); if(sub) $("fb").innerHTML=`<p style="margin:0">${esc(sub)}</p>`; }
-  else plain(`<b>${esc(msg||"Tap a street or a marker to name it")}</b><p style="margin:3px 0 8px">${esc(sub||"Zoom in for the laneways.")}</p>${LEG}`,true);
+  else plain(`<b>${esc(msg||"Tap a street or a marker to name it")}</b><p style="margin:3px 0 8px">${esc(sub||"Zoom in for the laneways.")}</p>${coarse&&Z.marks.length+Z.c+Z.p+Z.i?"":LEG}`,!coarse);
   insets(); }
 function freeTap(g,mpp,xy){ const lm=nearLm(xy,24), r=near2(g,mpp,coarse?30:18,k=>City.S[k].m||mpp<1.9); let n=null; if(lm&&(!r||lm.d<r.d+8)) n="l:"+lm.n; else if(r) n="s:"+r.n; if(!n) return; const it=Learn.ITEMS[n];
   if(Q&&Q.id===n){ focusBox(); return; } City.clear(); City.setLabels([]);
@@ -291,7 +296,8 @@ function finish(){ const z=Z, tot=z.c+z.p+z.i; Q=null; if(!tot||(z.quiz&&z.marks
   show(`<div class="score"><b>${z.c}</b><span>out of ${tot}${perfect?", a perfect run":""}</span></div><p>${z.xp} points${z.p?`, with ${z.p} close or after a hint`:""}. ${note}</p>${bar}${miss.length?`<h3>To work on</h3><ul class="list">${miss.slice(0,10).map(id=>`<li>${esc(label(id))}</li>`).join("")}</ul>`:""}${m==="test"&&miss.length?`<button id="redo" style="width:100%;margin-bottom:8px">Redo the ${miss.length===1?"one":miss.length} you missed</button>`:""}<div class="row" style="margin-top:0"><button id="fin">Home</button><button class="go" id="again">${m==="learn"?"Learn more":"Go again"}</button></div>`);
   on("fin",()=>home(300)); on("redo",()=>test(miss)); on("again",()=>m==="free"?free():m==="test"?test():learn()); setTimeout(()=>{ const g=$("grow"); if(g) g.style.width=g.dataset.w+"%"; },250); if(z.c>=tot*.8) snd.win(); insets(); homeView(); $("again").focus({preventScroll:true}); }
 
-document.addEventListener("keydown",e=>{ if(view==="drive"){ if(e.key==="Escape"){ Drive.stop(); home(300); } else Drive.key(e); return; } if(view!=="play") return; if(e.key==="Escape"){ finish(); return; }
+document.addEventListener("keydown",e=>{ if(view==="drive"){ if(e.key==="Escape"){ Drive.stop(); home(300); } else Drive.key(e); return; } if(view!=="play") return; if(coarse&&$("name")&&!$("keys").classList.contains("hide")&&!e.ctrlKey&&!e.metaKey){ if(/^[a-z ]$/i.test(e.key)){ e.preventDefault(); typeKey(e.key.toLowerCase()); return; } if(e.key==="Backspace"){ typeKey("<"); return; } if(e.key==="Enter"&&e.target===document.body){ e.preventDefault(); submit(); return; } }   /* a tablet with a real keyboard */
+  if(e.key==="Escape"){ finish(); return; }
   if(Q&&!Q.done&&Q.stage==="pick"&&/^[1-4]$/.test(e.key)){ const b=panel.querySelector(`[data-i="${e.key-1}"]`); if(b){ e.preventDefault(); b.click(); } } });
 let rz=0; const refit=()=>{ clearTimeout(rz); rz=setTimeout(()=>{ City.size(); insets(); if(view==="home") homeCam(0); else if(view==="play"){ if(mode==="free"){ if(Q) City.seen(Q.it.n); } else if(look.last) { const c=City.cur(); City.fly(City.fit(look.last[0],c.az,c.p,look.last[1],look.last[2]),180); }; } },90); };
 addEventListener("resize",refit); if(window.visualViewport) visualViewport.addEventListener("resize",refit);

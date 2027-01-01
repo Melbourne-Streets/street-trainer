@@ -251,7 +251,7 @@ function frame(now){
   const d=tex.image.data; for(let i=0;i<names.length;i++){ glow[i]=glowTo[i]; d[i*4]=glow[i]*255; d[i*4+1]=sel[i]*255; d[i*4+2]=good[i]*255; d[i*4+3]=bad[i]*255; } tex.needsUpdate=true;
   if(tw){ tw.t+=dt*1000/tw.ms; const k=ease(Math.max(0,Math.min(1,tw.t))); for(const q in tw.to) V[q]=tw.from[q]+(tw.to[q]-tw.from[q])*k; if(tw.t>=1)tw=null; } else if(spin&&!ptr.size&&!REDUCED) V.az+=spin*dt;
   place(V); U.uFar.value.set(Math.max(3000,V.d*1.35),Math.max(7000,V.d*2.7)); const mpp=V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)); U.uW.value=Math.max(.42,Math.min(1.9,mpp*(W0<700?.36:.42)));
-  ignFrame(dt); flashFrame(dt); runFrame(dt); roadFrame(mpp); lmFrame(dt,U.uT.value,mpp); ren.render(scene,cam); labelAge(dt); labelFrame(); if(hook) hook(V);
+  ignFrame(dt); flashFrame(dt); runFrame(Math.min(.2,raw||.016)); roadFrame(mpp); lmFrame(dt,U.uT.value,mpp); ren.render(scene,cam); labelAge(dt); labelFrame(); if(hook) hook(V);
 }
 function size(){ W0=el.clientWidth||1; H0=el.clientHeight||1; ren.setSize(W0,H0,false); cam.aspect=W0/H0; cam.updateProjectionMatrix(); }
 function init(canvas,lab){

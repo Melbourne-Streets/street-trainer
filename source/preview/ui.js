@@ -57,7 +57,7 @@ const wideScreen=()=>$("app").clientWidth>=760, IOS=/iPad|iPhone|iPod/.test(navi
 // how much of the screen the phone keyboard is covering
 function keyboard(){ if(!coarse||!document.activeElement||document.activeElement.id!=="name") return 0; const d=innerHeight-(window.visualViewport?visualViewport.height:innerHeight); return d>80?d:IOS?Math.round(innerHeight*.42):0; }
 function insets(){ const wide=wideScreen(), open=!panel.classList.contains("hide"), up=panel.classList.contains("up"); City.ins.t=78+(open&&up&&!wide?panel.offsetHeight:0); City.ins.b=open&&!wide&&!up?panel.offsetHeight-10:Math.max(14,wide?0:keyboard()); City.ins.l=open&&wide?400:0; if(open&&panel.classList.contains("drv")){ City.ins.b=panel.offsetHeight+(wide?8:-10); City.ins.l=0; } City.ins.r=0; }
-function show(html,up){ panel.innerHTML=html; panel.classList.toggle("up",!!up); panel.classList.toggle("drv",view==="drive"); panel.classList.remove("hide"); panel.scrollTop=0; panel.classList.remove("in"); void panel.offsetWidth; panel.classList.add("in"); }
+function show(html,up){ panel.innerHTML=html; panel.classList.toggle("up",!!up); panel.classList.toggle("drv",view==="drive"&&Drive.seat); panel.classList.remove("hide"); panel.scrollTop=0; panel.classList.remove("in"); void panel.offsetWidth; panel.classList.add("in"); }
 const on=(id,f)=>{ const e=$(id); if(e) e.onclick=f; };
 function reglow(now){ for(const id of Learn.ORDER) if(!Learn.ITEMS[id].rule&&!Learn.ITEMS[id].num) City.setGlow(Learn.ITEMS[id].n,Learn.known(id)?1:0,now); }   // home: green = known, nothing else
 function blankMap(){ for(const n in City.S) City.setGlow(n,0); for(const n in City.LMK) City.setGlow(n,0); }   // every round starts plain; colour only marks what was answered in it
@@ -78,7 +78,7 @@ function home(ms){ const tl=$("tale"); if(tl) tl.remove();
    <div class="modes"><button class="go big" id="free">${ic("play")}<span>Free play<small>Tap any street and name it</small></span></button>
    <div class="split"><button class="big" id="test">${ic("zap")}<span>Test me<em>${testName()}</em><small>${plural(testLen(),"question")}</small></span></button><button class="set" id="set" aria-label="Change what you're tested on"><span style="color:var(--ask)">Change</span></button></div>
    <button class="big" id="learn">${ic("rep")}<span>Learn<small>${due?`${due} to go over again`:"Shows new ones, then repeats them until they stick"}</small></span></button>
-   <button class="big" id="drive" >${ic("car")}<span>Drive<small>Trial: ${Drive.JOBS.length} jobs, find the quickest way with no map</small></span></button></div>
+   <button class="big" id="drive" >${ic("car")}<span>Drive<small>Trial: 10 addresses, find the quickest way</small></span></button></div>
    ${Learn.quizDue()?`<button class="big" id="quiz" style="width:100%;margin-top:8px;justify-content:flex-start;text-align:left">${ic("star")}<span>Check your progress<small>${Learn.QN} questions. Last time you got ${P.quiz[P.quiz.length-1].s}</small></span></button>`:""}
    <div class="foot"><button class="txt" id="res">Results</button><button class="txt" id="tools">Preview tools${Learn.demo?" (example)":""}</button></div>`);
   on("free",free); on("quiz",quiz); on("test",()=>test()); on("set",setup); on("learn",()=>learn()); on("drive",drive); on("res",results); on("tools",tools);
@@ -280,7 +280,7 @@ function learned(id,res,s){ const W="cpi"; Z.worst[id]=W[Math.max(W.indexOf(res)
 const homeView=()=>{ City.drag("spin"); const w=wideScreen(); City.fly(City.fit(City.hullPts(),w?-.16:.62,w?.98:.92,w?30:-26),600); };
 /* ---- finish: how you went, how that compares, and how much of the set you now know ---- */
 /* ---- drive mode (trial): the driving is in drive.js ---- */
-function drive(){ begin("drive"); view="drive"; City.heights(1); City.tap(null); City.lms(false); City.rules(false); Drive.start({show,on,ic,snd,$,panel,insets,grid:GRID,home:()=>{ Drive.stop(); home(0); },restart:drive,
+function drive(){ begin("drive"); view="drive"; City.lms(false); City.rules(false); Drive.start({show,on,ic,snd,$,panel,insets,grid:GRID,float:(res,pts,at,note)=>floater(res,pts,{},at,note),home:()=>{ Drive.stop(); home(0); },restart:drive,
   top(k,n,pts,R){ topb.innerHTML=`<button class="sq" id="quit" aria-label="Finish">${ic("x")}</button><span id="stp">Job ${Math.min(n,k+1)} of ${n}<small>${pts} pts</small></span><span style="flex:1"></span><div id="seg">${Array.from({length:n},(_,i)=>`<i class="${R[i]?(R[i].top?"c":"p"):i===k?"now":""}"></i>`).join("")}</div>`; on("quit",()=>{ Drive.stop(); home(300); }); },
   end(html){ Drive.stop(); view="end"; topHome(); City.rules(false); City.heights(1); show(html); insets(); homeView(); snd.win(); $("again").focus({preventScroll:true}); } }); }
 function finish(){ const z=Z, tot=z.c+z.p+z.i; Q=null; if(!tot||(z.quiz&&z.marks.length<z.list.length)) return home(400); const m=mode, whole=m==="test"&&z.marks.length===z.list.length; view="end"; if(document.activeElement) document.activeElement.blur(); City.tap(null); City.clear(); City.stretch(null); City.area(null); City.untag(); City.lms(false); City.rules(null); City.heights(1); City.dim(0); $("north").classList.add("hide"); topHome(); panel.classList.remove("typing");

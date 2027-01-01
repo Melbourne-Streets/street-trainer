@@ -120,8 +120,8 @@ function seen(n){ const L=ins.l+24,R=W0-ins.r-24,Tp=ins.t+24,B=H0-ins.b-24; plac
   let vis=0; for(const p of P){ const q=project(p[0],p[1]); const dx=Math.max(L-q[0],0,q[0]-R),dy=Math.max(Tp-q[1],0,q[1]-B),d=dx+dy; if(!d) vis++; if(d<bd){bd=d;bx=q[0]<L?L-q[0]:q[0]>R?R-q[0]:0;by=q[1]<Tp?Tp-q[1]:q[1]>B?B-q[1]:0;} } if(vis/P.length>.3) return;
   const cx=(L+R)/2,cy=(Tp+B)/2; if(!vis&&!S[n]||S[n]&&!S[n].m){ let sx=0,sy=0; for(const p of P){const q=project(p[0],p[1]);sx+=q[0]/P.length;sy+=q[1]/P.length;} bx=cx-sx;by=cy-sy; } else { bx*=1.6; by*=1.6; if(!bx&&!by) return; }
   const a=pick(cx,cy),b=pick(cx-bx,cy-by); if(a&&b) fly({x:V.x+b[0]-a[0],y:V.y+b[1]-a[1]},260); }
-function fly(v,ms){ spin=0; const from=Object.assign({},V); v=Object.assign({},V,v); let da=v.az-from.az; da=Math.atan2(Math.sin(da),Math.cos(da)); v.az=from.az+da; if(REDUCED)ms=0;
-  if(!ms){ Object.assign(V,v); tw=null; return; } tw={from,to:v,t:0,ms}; }
+function fly(v,ms,hold){ spin=0; const from=Object.assign({},V); v=Object.assign({},V,v); let da=v.az-from.az; da=Math.atan2(Math.sin(da),Math.cos(da)); v.az=from.az+da; if(REDUCED)ms=0;
+  if(!ms){ Object.assign(V,v); tw=null; return; } tw={from,to:v,t:-(hold||0)/ms,ms}; }   // hold: wait a moment before moving, so the green run can be seen
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 
 /* ---- touch, mouse, wheel ---- */
@@ -188,6 +188,15 @@ function ignFrame(dt){ if(!ign) return; ign.t+=dt*1000/ign.ms; U.uIgnT.value=Mat
 const fl=[]; function flash(n,mode,ms){ const s=S[n]; if(s) fl.push({a:mode==="good"?good:bad,i:s.i,t:1,ms:ms||900}); else if(LMK[n]){ const o=LMK[n]; o.fm=mode; o.ft=(ms||900)/1000; } }
 function flashFrame(dt){ for(let k=fl.length-1;k>=0;k--){ const f=fl[k]; f.t-=dt*1000/f.ms; f.a[f.i]=Math.max(0,Math.min(1,f.t*1.6)); if(f.t<=0){ f.a[f.i]=0; fl.splice(k,1); } } }
 
+/* a right answer: green runs along the street from one end to the other, then fades. It lies under the next question, so nothing waits for it */
+const runs=[]; function run(what){ const L=typeof what==="string"?S[what]&&S[what].lines:[what.map(pj)]; if(!L) return; const g=strip(L,2.4), P=g.attributes.position.array, D=g.attributes.dist.array, far=(a)=>{ let b=0,m=-1; for(let i=0;i<P.length;i+=3){ const d=Math.hypot(P[i]-P[a],P[i+2]-P[a+2]); if(d>m){ m=d; b=i; } } return b; };
+  let a=far(0), b=far(a); if(P[a]>P[b]) [a,b]=[b,a]; const dx=P[b]-P[a], dz=P[b+2]-P[a+2], q=dx*dx+dz*dz||1; for(let i=0;i<D.length;i++) D[i]=((P[i*3]-P[a])*dx+(P[i*3+2]-P[a+2])*dz)/q;
+  const u={uM:RU.uM,uK:{value:0},uA:{value:1}}, m=new T.Group(); for(const c of [0,1]){ const o=new T.Mesh(g,new T.ShaderMaterial({uniforms:u,transparent:true,depthTest:false,depthWrite:false,side:T.DoubleSide,vertexShader:VS(c?"max(11.,uM*6.8)":"max(14.,uM*9.8)"),
+    fragmentShader:`uniform float uK,uA;varying float vS,vD;void main(){if(vD>uK)discard;float a=1.-smoothstep(1.-fwidth(vS),1.,abs(vS));vec3 c=${c?"mix(vec3(.04,.66,.35),vec3(.72,1.,.80),exp((vD-uK)*13.)*step(uK,1.02))":"vec3(1.)"};gl_FragColor=vec4(c,a*uA);}`})); o.renderOrder=6.3+c*.1; o.frustumCulled=false; m.add(o); }
+  scene.add(m); runs.push({m,u,t:REDUCED?RUNMS:0}); if(runs.length>3) endRun(0); }
+const RUNMS=420, FADE=300; function endRun(k){ const r=runs.splice(k,1)[0]; scene.remove(r.m); r.m.children.forEach(o=>{ o.geometry.dispose(); o.material.dispose(); }); }
+function runFrame(dt){ for(let k=runs.length-1;k>=0;k--){ const r=runs[k]; r.t+=dt*1000; const e=Math.min(1,r.t/RUNMS); r.u.uK.value=1.04*(1-(1-e)*(1-e)); r.u.uA.value=Math.max(0,1-Math.max(0,r.t-RUNMS)/FADE); if(r.t>=RUNMS+FADE) endRun(k); } }
+
 /* ---- road rules: tram tracks, one-way arrows, physical barriers ---- */
 const RW={g:null,tram:null,on:false,trams:true,one:true,sign:true}; const pj=c=>[(c[1]-144.9631)*88180,(c[0]+37.8136)*110574];
 function strip(lines,y){ const pos=[],nor=[],side=[],dist=[],idx=[]; for(const l of lines){ const base=pos.length/3; let D=0;
@@ -234,15 +243,15 @@ let ways=null; function routes(list,me){ if(ways){ scene.remove(ways); ways.chil
 let quiet=0; const hush=(ms=260)=>{ quiet=performance.now()+ms; };   // the map holds still while letters are being typed, so the phone has time for the keys
 let hook=null, last=0, slow=0, frames=0, lite=0, running=true;
 function frame(now){
-  requestAnimationFrame(frame); if(document.hidden||!running||(now<quiet&&!tw&&!ptr.size)){last=now;return;}
+  requestAnimationFrame(frame); if(document.hidden||!running||(now<quiet&&!tw&&!ptr.size&&!runs.length)){last=now;return;}
   const raw=(now-last)/1000; last=now; const dt=Math.min(.05,raw||.016);
   // keep it smooth: drop the sharpness, step by step, on slower phones
   if(raw<.5){ slow=slow*.95+raw*.05; if(++frames>70&&slow>.030&&lite<4){ lite++; frames=0; dpr=[dpr,Math.min(dpr,1.5),1.15,.9,.75][lite]; ren.setPixelRatio(dpr); ren.setSize(W0,H0,false); } }
   U.uT.value+=dt; hs+=(hsTo-hs)*Math.min(1,dt*3.2); U.uH.value=hs;
   const d=tex.image.data; for(let i=0;i<names.length;i++){ glow[i]=glowTo[i]; d[i*4]=glow[i]*255; d[i*4+1]=sel[i]*255; d[i*4+2]=good[i]*255; d[i*4+3]=bad[i]*255; } tex.needsUpdate=true;
-  if(tw){ tw.t+=dt*1000/tw.ms; const k=ease(Math.min(1,tw.t)); for(const q in tw.to) V[q]=tw.from[q]+(tw.to[q]-tw.from[q])*k; if(tw.t>=1)tw=null; } else if(spin&&!ptr.size&&!REDUCED) V.az+=spin*dt;
+  if(tw){ tw.t+=dt*1000/tw.ms; const k=ease(Math.max(0,Math.min(1,tw.t))); for(const q in tw.to) V[q]=tw.from[q]+(tw.to[q]-tw.from[q])*k; if(tw.t>=1)tw=null; } else if(spin&&!ptr.size&&!REDUCED) V.az+=spin*dt;
   place(V); U.uFar.value.set(Math.max(3000,V.d*1.35),Math.max(7000,V.d*2.7)); const mpp=V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)); U.uW.value=Math.max(.42,Math.min(1.9,mpp*(W0<700?.36:.42)));
-  ignFrame(dt); flashFrame(dt); roadFrame(mpp); lmFrame(dt,U.uT.value,mpp); ren.render(scene,cam); labelAge(dt); labelFrame(); if(hook) hook(V);
+  ignFrame(dt); flashFrame(dt); runFrame(dt); roadFrame(mpp); lmFrame(dt,U.uT.value,mpp); ren.render(scene,cam); labelAge(dt); labelFrame(); if(hook) hook(V);
 }
 function size(){ W0=el.clientWidth||1; H0=el.clientHeight||1; ren.setSize(W0,H0,false); cam.aspect=W0/H0; cam.updateProjectionMatrix(); }
 function init(canvas,lab){
@@ -252,10 +261,10 @@ function init(canvas,lab){
   requestAnimationFrame(frame);
 }
 const hullPts=()=>{const o=[];for(let i=0;i<CITY.hull.length;i+=2)o.push([CITY.hull[i],CITY.hull[i+1]]);return o;};
-return { init,size,hush,named:()=>labels.some(q=>q.kind==="ctx"),routes,mapView(){ hsTo=hs=.28; spin=0; tw=null; dragMode="pan"; },flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
+return { init,size,hush,run,runs:()=>runs.map(r=>+r.u.uK.value.toFixed(2)),named:()=>labels.some(q=>q.kind==="ctx"),routes,mapView(){ hsTo=hs=.28; spin=0; tw=null; dragMode="pan"; },flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
   setGlow(n,v,now){ const s=S[n]; if(s){glowTo[s.i]=v; if(now)glow[s.i]=v;} else if(LMK[n]) LMK[n].to=v; },
   mark(n,mode){ const s=S[n]; if(s){ if(mode==="sel"){ over(s.lines,"sel",!s.m); hlFor=n; } else if(hlFor===n){ over(null); hlFor=null; } } if(s){good[s.i]=mode==="good"?1:0;bad[s.i]=mode==="bad"?1:0;} else if(LMK[n]) LMK[n].mode=mode||""; },
   clear(){ if(hlFor){ over(null); hlFor=null; } sel.fill(0);if(!fl.length)good.fill(0);bad.fill(0); for(const n in LMK)LMK[n].mode=""; },
   heights(v){ hsTo=v; if(REDUCED)hs=v; }, lms(show,only){ lmShow=show; lmOnly=!!only; }, spin(v){ spin=v; }, drag(m){ dragMode=m; }, tap(f){ onTap=f; },
-  stats:()=>({slow,lite,dpr,busy:!!tw}), settle(){ if(tw){Object.assign(V,tw.to);tw=null;} hs=hsTo; glow.set(glowTo); } };
+  stats:()=>({slow,lite,dpr,busy:!!tw}), settle(){ if(tw){Object.assign(V,tw.to);tw=null;} hs=hsTo; glow.set(glowTo); place(V); }   /* for the tests: positions are right at once, not a frame later */ };
 })();

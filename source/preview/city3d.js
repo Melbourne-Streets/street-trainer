@@ -231,9 +231,10 @@ let ways=null; function routes(list,me){ if(ways){ scene.remove(ways); ways.chil
   for(const r of list){ const P=r.pts.filter((p,i)=>!i||Math.hypot(p[0]-r.pts[i-1][0],p[1]-r.pts[i-1][1])>.5); if(P.length<2) continue; const seg=P.slice(1).map((p,i)=>{ const a=P[i],L=Math.hypot(p[0]-a[0],p[1]-a[1]),e=4/L; return [[a[0]-(p[0]-a[0])*e,a[1]-(p[1]-a[1])*e],[p[0]+(p[0]-a[0])*e,p[1]+(p[1]-a[1])*e]]; }), g=strip(seg,3); add(g,r.w+2,0xffffff); add(g,r.w,r.col); }
   if(me&&me.dot){ const [x,y]=me.p; for(const [z,c] of [[1.45,0xffffff],[1,0x0b57e3]]){ const g=new T.CircleGeometry(me.dot*z,28); g.rotateX(-Math.PI/2); g.translate(x,3,-y); const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true})); m.renderOrder=6.9+(z<1.1?.05:0); m.frustumCulled=false; ways.add(m); } }
   else if(me){ const [x,y]=me.p,[a,b]=me.u,k=me.s||1,q=(f,s)=>[x+(a*f-b*s)*k,y+(b*f+a*s)*k]; for(const [z,c] of [[1.35,0xffffff],[1,0x0b57e3]]){ const pos=[]; for(const p of [q(34*z,0),q(-20*z,22*z),q(-9*z,0),q(34*z,0),q(-9*z,0),q(-20*z,-22*z)]) pos.push(p[0],3,-p[1]); const g=new T.BufferGeometry(); g.setAttribute("position",new T.Float32BufferAttribute(pos,3)); const m=new T.Mesh(g,new T.MeshBasicMaterial({color:c,depthTest:false,transparent:true,side:T.DoubleSide})); m.renderOrder=6.9+(z<1.1?.05:0); m.frustumCulled=false; ways.add(m); } } scene.add(ways); }
+let quiet=0; const hush=(ms=260)=>{ quiet=performance.now()+ms; };   // the map holds still while letters are being typed, so the phone has time for the keys
 let hook=null, last=0, slow=0, frames=0, lite=0, running=true;
 function frame(now){
-  requestAnimationFrame(frame); if(document.hidden||!running){last=now;return;}
+  requestAnimationFrame(frame); if(document.hidden||!running||(now<quiet&&!tw&&!ptr.size)){last=now;return;}
   const raw=(now-last)/1000; last=now; const dt=Math.min(.05,raw||.016);
   // keep it smooth: drop the sharpness, step by step, on slower phones
   if(raw<.5){ slow=slow*.95+raw*.05; if(++frames>70&&slow>.030&&lite<4){ lite++; frames=0; dpr=[dpr,Math.min(dpr,1.5),1.15,.9,.75][lite]; ren.setPixelRatio(dpr); ren.setSize(W0,H0,false); } }
@@ -251,7 +252,7 @@ function init(canvas,lab){
   requestAnimationFrame(frame);
 }
 const hullPts=()=>{const o=[];for(let i=0;i<CITY.hull.length;i+=2)o.push([CITY.hull[i],CITY.hull[i+1]]);return o;};
-return { init,size,named:()=>labels.some(q=>q.kind==="ctx"),routes,mapView(){ hsTo=hs=.28; spin=0; tw=null; dragMode="pan"; },flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
+return { init,size,hush,named:()=>labels.some(q=>q.kind==="ctx"),routes,mapView(){ hsTo=hs=.28; spin=0; tw=null; dragMode="pan"; },flash,tag,untag(){ drop(()=>true); },keep,kept,forget,lit:()=>names.map((n,i)=>[n,+glowTo[i].toFixed(2)]).filter(q=>q[1]>0),area,cur:()=>tw?tw.to:V,onFrame(f){ hook=f; },stretch,seen,rules(v){ Object.assign(RW,v||{on:false}); builtM=0; },dim(v){U.uDim.value=v;},mpp:()=>V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),fit,fly,project,pick,ignite,setLabels,S,names,get LMK(){return LMK;},V,ins,hullPts,REDUCED,
   setGlow(n,v,now){ const s=S[n]; if(s){glowTo[s.i]=v; if(now)glow[s.i]=v;} else if(LMK[n]) LMK[n].to=v; },
   mark(n,mode){ const s=S[n]; if(s){ if(mode==="sel"){ over(s.lines,"sel",!s.m); hlFor=n; } else if(hlFor===n){ over(null); hlFor=null; } } if(s){good[s.i]=mode==="good"?1:0;bad[s.i]=mode==="bad"?1:0;} else if(LMK[n]) LMK[n].mode=mode||""; },
   clear(){ if(hlFor){ over(null); hlFor=null; } sel.fill(0);if(!fl.length)good.fill(0);bad.fill(0); for(const n in LMK)LMK[n].mode=""; },

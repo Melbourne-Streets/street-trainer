@@ -24,8 +24,9 @@ function levelUp(){ if(P.lv<TOP){ P.lv++; P.lx=0; save(); } return P.lv; }
 /* starting level from the 20 questions: the first topic that isn't solid yet. Later quizzes can lift you, never drop you */
 function placeBy(ok){ let l=1; for(const k of ["main","tram","lm","rule","num","lane"]){ if(!ok[k]) break; l++; } const was=P.lv; if(l>P.lv){ P.lv=l; P.lx=0; } save(); return P.lv>was?P.lv:0; }
 const placeFrom=(ids,res)=>{ const k={main:5,tram:1,lm:3,rule:2,num:2,lane:3}, c={}; for(const id of ids) if(res[id]==="c"){ const x=ITEMS[id], g=x.rule?(x.rule.t==="tram"?"tram":"rule"):x.g; c[g]=(c[g]||0)+1; } const ok={}; for(const g in k) ok[g]=(c[g]||0)>=k[g]; return placeBy(ok); };
-/* the level test: 15 questions, mostly on this level's own topic */
-const LT=15, LPASS=14, levelList=()=>{ const own=shuffle(ORDER.filter(id=>levelOf(id)===P.lv)).slice(0,LT), rest=shuffle(ORDER.filter(id=>levelOf(id)<P.lv)).slice(0,LT-own.length); return shuffle([...own,...rest]); };
+/* the level test: 15 questions, 4 of them from earlier levels to keep those fresh: one from each level in turn, missed ones first, then the longest ago */
+const LT=15, LPASS=14, LOLD=4, levelList=()=>{ const of=n=>shuffle(ORDER.filter(id=>levelOf(id)===n)), own=of(P.lv).slice(0,P.lv>1?LT-LOLD:LT), old=[], rank=id=>{ const s=st(id); return s&&s.last!=="c"?-1:s?s.t||0:0; };
+  const by=shuffle(Array.from({length:P.lv-1},(_,i)=>i+1)).map(n=>of(n).sort((a,b)=>rank(a)-rank(b))).sort((a,b)=>(rank(b[0])<0)-(rank(a[0])<0)); while(own.length+old.length<LT&&by.some(q=>q.length)) for(const q of by) if(q.length&&own.length+old.length<LT) old.push(q.shift()); return shuffle([...own,...old]); };
 /* a long mixed run of everything unlocked, for the rush and three strikes */
 const run=(n,only)=>{ const o=[], all=ORDER.filter(id=>open(id)&&(!only||only(ITEMS[id]))); while(o.length<n){ const s=shuffle(all.slice()); if(s[0]===o[o.length-1]) s.push(s.shift()); o.push(...s); } return o.slice(0,n); };
 const today=()=>{ const d=new Date(); return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)+P.off; };
@@ -44,12 +45,20 @@ function answered(id,res,learnMode){ const s=P.items[id]||(P.items[id]={b:0,due:
 const streakNow=()=>P.day>=today()-1?P.streak:0;
 /* ---- Learn mode ---- */
 function reviewKind(id){ if(ITEMS[id].rule) return "rule"; const s=st(id); if(ITEMS[id].g==="lane") return s.n%2?"find":"pick"; if(s.b<=1) return s.n%2?"find":"pick"; return (s.n+s.b)%3===0?"find":"type"; }
+const GAPQ=2, extras=not=>ORDER.filter(id=>taught(id)&&open(id)&&!ITEMS[id].num&&!not.has(id)).sort((a,b)=>st(a).t-st(b).t);
+/* the next step: at least two other things come between seeing a street and being asked about it. Returns where it is in the list, or an old one to ask in between */
+function nextStep(steps,k,seen){ const no=seen.slice(-GAPQ), free=s=>!no.includes(ITEMS[s.id].n); for(let i=k;i<steps.length;i++) if(free(steps[i])) return {at:i}; const ids=new Set(steps.map(s=>s.id)), e=extras(ids).find(id=>free({id})); if(e) return {add:{k:reviewKind(e),id:e}};
+  const old=steps.slice(0,k).find(s=>free(s)&&!steps.slice(k).some(z=>z.id===s.id)); if(old) return {add:{k:ITEMS[old.id].rule?"rule":ITEMS[old.id].g==="lane"?"pick":"type",id:old.id,extra:true}};   // one from earlier in this session
+  let best=k, far=-1; for(let i=k;i<steps.length;i++){ const d=seen.length-seen.lastIndexOf(ITEMS[steps[i].id].n); if(d>far){ far=d; best=i; } } return {at:best}; }
 function plan(){
   const due=dueList(), nNew=due.length>=8?1:due.length>=5?2:3, nw=fresh().slice(0,nNew), rv=due.slice(0,nw.length?6:12);
   if(!nw.length&&!rv.length) rv.push(...ORDER.filter(id=>taught(id)&&open(id)).sort((a,b)=>st(a).t-st(b).t).slice(0,10));
-  const R=shuffle(rv.slice()).map(id=>({k:reviewKind(id),id})), [a,b,c]=nw, q=(k,id)=>{ if(!id) return []; const r=ITEMS[id].rule; if(r&&k==="find") return []; if(ITEMS[id].g==="lane"&&k==="type") k="find";   // laneways: knowing where is enough
-     return [{k:r&&k!=="teach"?"rule":k,id,nw:true}]; }, r=()=>R.length?[R.shift()]:[];
-  const s=[...r(),...r(),...q("teach",a),...q("teach",b),...q("find",a),...(b?q("pick",b):q("pick",a)),...r(),...q("teach",c),...q("find",c),...r(),...q("type",a),...q("find",b),...q("pick",c),...r(),...q("type",b),...q("type",c),...R];
+  if(nw.length&&rv.length<4) rv.push(...extras(new Set([...nw,...rv])).slice(0,4-rv.length));   // old ones to break up the new ones
+  const q=(k,id)=>{ const x=ITEMS[id]; return {k:x.rule?"rule":x.g==="lane"&&k==="type"?"find":k,id,nw:true}; };   // laneways: knowing where is enough
+  const left=nw.map((id,i)=>ITEMS[id].rule?[q("pick",id),q("type",id)]:(i%2?["pick","find","type"]:["find","pick","type"]).map(k=>q(k,id))), R=shuffle(rv.slice()).map(id=>[{k:reviewKind(id),id}]);
+  const s=[]; if(R.length>1) s.push(R.pop()[0]); nw.forEach((id,i)=>{ s.push({k:"teach",id}); if(i===1&&R.length>2) s.push(R.pop()[0]); });
+  /* then mixed up: never something shown or asked in the last two turns, and no fixed order to guess from */
+  for(const pool=left.concat(R);;){ const on=pool.filter(p=>p.length); if(!on.length) break; const no=s.slice(-GAPQ).map(x=>ITEMS[x.id].n), ok=on.filter(p=>!no.includes(ITEMS[p[0].id].n)), most=Math.max(...on.map(p=>p.length)), from=ok.length?ok:on, big=from.filter(p=>p.length===most); s.push((big.length&&Math.random()<.6?shuffle(big):shuffle(from))[0].shift()); }
   return {steps:s,nw,rv};
 }
 function settle(id,worst,isNew,knew){ const s=P.items[id], was=s.b, t=today();
@@ -78,5 +87,5 @@ function stage(n){ if(!demo) own=P; flush(); demo=true; P=Object.assign(blank(),
   P.streak=P.best=Math.min(Math.ceil(n/4),23); P.day=t-1; P.xp=n*36; P.lv=n<100?2:n<ORDER.length?4:TOP; P.lx=Math.round(need()*.4); }
 function mine(){ if(demo){P=own;demo=false;} } function ahead(d){ P.off+=d; save(); } function reset(){ if(demo) mine(); P=Object.assign(blank(),{snd:P.snd,trams:P.trams}); flush(); }
 load(); if(!P.lv&&P.quiz.length){ const g=P.quiz[P.quiz.length-1].g||{}; placeBy({main:g.main>=5,tram:g.rule>=2,lm:g.lm>=3,rule:g.rule>=3,num:g.num>=2,lane:g.lane>=3}); }   // people who did the quiz before there were levels
-return {LEVELS,NEED,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,fresh,plan,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
+return {LEVELS,NEED,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,fresh,plan,nextStep,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
 })();

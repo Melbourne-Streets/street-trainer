@@ -129,7 +129,7 @@ let onTap=null, dragMode="pan"; const ptr=new Map(); let down=null, moved=0;
 function controls(){
   const xy=e=>{const r=el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top];};
   let turn=false; el.addEventListener("contextmenu",e=>e.preventDefault());
-  el.addEventListener("pointerdown",e=>{ try{el.setPointerCapture(e.pointerId);}catch(_){} ptr.set(e.pointerId,xy(e)); turn=e.button===1||e.button===2||e.ctrlKey; if(ptr.size===1){down={t:performance.now(),p:xy(e)};moved=turn?99:0;} else moved=99; });
+  el.addEventListener("pointerdown",e=>{ try{el.setPointerCapture(e.pointerId);}catch(_){} ptr.set(e.pointerId,xy(e)); turn=e.button===1||e.button===2||e.ctrlKey; if(ptr.size===1){down={t:e.timeStamp,p:xy(e)};moved=turn?99:0;} else moved=99; });
   const tilt=v=>Math.min(1.15,Math.max(0,v));
   el.addEventListener("pointermove",e=>{ const o=ptr.get(e.pointerId); if(!o)return; const n=xy(e);
     if(ptr.size===1){ moved=Math.max(moved,Math.hypot(n[0]-down.p[0],n[1]-down.p[1])); if(moved>8){ if(tw){ tw=null; } if(turn||dragMode==="spin"){ spin=0; const k=turn?.006:.005; V.az-=(n[0]-o[0])*k; V.p=tilt(V.p-(n[1]-o[1])*.004); } else { place(V); const a=pick(...o),b=pick(...n); if(a&&b){V.x+=a[0]-b[0];V.y+=a[1]-b[1];clampV();} } } }
@@ -137,7 +137,7 @@ function controls(){
       place(V); const a=pick((o[0]+q[0])/2,(o[1]+q[1])/2); V.d*=d0/d1; V.az-=da; clampV(); place(V); const b=pick((n[0]+q[0])/2,(n[1]+q[1])/2); if(a&&b&&dragMode==="pan"){V.x+=a[0]-b[0];V.y+=a[1]-b[1];clampV();} }
     ptr.set(e.pointerId,n); });
   const up=e=>{ ptr.delete(e.pointerId); };
-  el.addEventListener("click",e=>{ if(!down||moved>8||performance.now()-down.t>900||!onTap) return; place(V); const g=pick(...xy(e)); if(g) onTap(g,V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),xy(e)); });
+  el.addEventListener("click",e=>{ if(!down||moved>8||e.timeStamp-down.t>900||!onTap) return; place(V); const g=pick(...xy(e)); if(g) onTap(g,V.d/((H0/2)/Math.tan(cam.fov*Math.PI/360)),xy(e)); });
   el.addEventListener("mousedown",e=>e.preventDefault());
   el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
   el.addEventListener("wheel",e=>{ e.preventDefault(); tw=null; zoomAt(...xy(e),Math.exp(Math.max(-60,Math.min(60,e.deltaY))*.004)); },{passive:false});

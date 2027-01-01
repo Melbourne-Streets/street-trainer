@@ -44,28 +44,27 @@ function answered(id,res,learnMode){ const s=P.items[id]||(P.items[id]={b:0,due:
   if(P.day!==t){ P.streak=P.day===t-1?P.streak+1:1; P.day=t; P.best=Math.max(P.best,P.streak); } save(); }
 const streakNow=()=>P.day>=today()-1?P.streak:0;
 /* ---- Learn mode ---- */
-function reviewKind(id){ if(ITEMS[id].rule) return "rule"; const s=st(id); if(ITEMS[id].g==="lane") return s.n%2?"find":"pick"; if(s.b<=1) return s.n%2?"find":"pick"; return (s.n+s.b)%3===0?"find":"type"; }
-const GAPQ=2, extras=not=>ORDER.filter(id=>taught(id)&&open(id)&&!ITEMS[id].num&&!not.has(id)).sort((a,b)=>st(a).t-st(b).t);
+function reviewKind(id){ if(ITEMS[id].rule) return "rule"; const s=st(id); if(ITEMS[id].g==="lane") return s.n%2?"find":"pick"; if(s.e) return "type"; if(s.b<=1) return s.n%2?"find":"type"; return (s.n+s.b)%3===0?"find":"type"; }
+const firstKind=(id,i)=>ITEMS[id].rule?"rule":i%2?"find":"pick", GAPQ=2, extras=not=>ORDER.filter(id=>taught(id)&&open(id)&&!ITEMS[id].num&&!not.has(id)).sort((a,b)=>st(a).t-st(b).t);
 /* the next step: at least two other things come between seeing a street and being asked about it. Returns where it is in the list, or an old one to ask in between */
 function nextStep(steps,k,seen){ const no=seen.slice(-GAPQ), free=s=>!no.includes(ITEMS[s.id].n); for(let i=k;i<steps.length;i++) if(free(steps[i])) return {at:i}; const ids=new Set(steps.map(s=>s.id)), e=extras(ids).find(id=>free({id})); if(e) return {add:{k:reviewKind(e),id:e}};
-  const old=steps.slice(0,k).find(s=>free(s)&&!steps.slice(k).some(z=>z.id===s.id)); if(old) return {add:{k:ITEMS[old.id].rule?"rule":ITEMS[old.id].g==="lane"?"pick":"type",id:old.id,extra:true}};   // one from earlier in this session
-  let best=k, far=-1; for(let i=k;i<steps.length;i++){ const d=seen.length-seen.lastIndexOf(ITEMS[steps[i].id].n); if(d>far){ far=d; best=i; } } return {at:best}; }
+  const nw=steps.length<20&&fresh().find(id=>!ids.has(id)&&free({id})); if(nw){ steps.push({k:firstKind(nw,0),id:nw,nw:true}); return {add:{k:"teach",id:nw}}; }   // nothing old to ask: show one more new one
+  return {end:true}; }   // a long round with only a just-shown one left: stop here, it comes back next round
 function plan(){
-  const due=dueList(), nNew=due.length>=8?1:due.length>=5?2:3, nw=fresh().slice(0,nNew), rv=due.slice(0,nw.length?6:12);
+  const due=dueList(), nNew=due.length>=8?1:due.length>=5?2:4, nw=fresh().slice(0,nNew), rv=due.slice(0,nw.length?6:12);
   if(!nw.length&&!rv.length) rv.push(...ORDER.filter(id=>taught(id)&&open(id)).sort((a,b)=>st(a).t-st(b).t).slice(0,10));
   if(nw.length&&rv.length<4) rv.push(...extras(new Set([...nw,...rv])).slice(0,4-rv.length));   // old ones to break up the new ones
-  const q=(k,id)=>{ const x=ITEMS[id]; return {k:x.rule?"rule":x.g==="lane"&&k==="type"?"find":k,id,nw:true}; };   // laneways: knowing where is enough
-  const left=nw.map((id,i)=>ITEMS[id].rule?[q("pick",id),q("type",id)]:(i%2?["pick","find","type"]:["find","pick","type"]).map(k=>q(k,id))), R=shuffle(rv.slice()).map(id=>[{k:reviewKind(id),id}]);
+  /* each one is asked until it's right once, then it's finished for this round. New ones come back in the next round, then on later days */
+  const left=nw.map((id,i)=>[{k:firstKind(id,i),id,nw:true}]), R=shuffle(rv.slice()).map(id=>[{k:reviewKind(id),id}]);
   const s=[]; if(R.length>1) s.push(R.pop()[0]); nw.forEach((id,i)=>{ s.push({k:"teach",id}); if(i===1&&R.length>2) s.push(R.pop()[0]); });
   /* then mixed up: never something shown or asked in the last two turns, and no fixed order to guess from */
   for(const pool=left.concat(R);;){ const on=pool.filter(p=>p.length); if(!on.length) break; const no=s.slice(-GAPQ).map(x=>ITEMS[x.id].n), ok=on.filter(p=>!no.includes(ITEMS[p[0].id].n)), most=Math.max(...on.map(p=>p.length)), from=ok.length?ok:on, big=from.filter(p=>p.length===most); s.push((big.length&&Math.random()<.6?shuffle(big):shuffle(from))[0].shift()); }
   return {steps:s,nw,rv};
 }
-function settle(id,worst,isNew,knew){ const s=P.items[id], was=s.b, t=today();
-  if(knew&&worst==="c") s.b=Math.max(2,s.b); else if(isNew||!was) s.b=Math.max(1,s.b);
-  else if(worst==="c"){ if(s.due<=t) s.b=Math.min(6,s.b+1); else { save(); return; } }
-  else if(worst==="i") s.b=Math.max(1,s.b-2);
-  s.due=t+(worst==="c"?GAP[s.b]:Math.max(1,Math.min(3,GAP[s.b-1]))); if(worst==="i") s.due=t+1; save(); }
+/* end of a round for one item. s.e is 1 while a new one still has to be remembered once more the same day */
+function settle(id,worst){ const s=P.items[id], t=today(); if(!s.b){ s.b=1; s.e=1; s.due=t; save(); return; }
+  if(s.e){ if(worst==="c"){ s.e=0; s.due=t+1; } else s.due=t; save(); return; }
+  if(worst==="c"){ if(s.due>t){ save(); return; } s.b=Math.min(6,s.b+1); s.due=t+GAP[s.b]; } else { if(worst==="i") s.b=Math.max(1,s.b-2); s.due=t+(worst==="i"?1:Math.max(1,Math.min(3,GAP[s.b-1]))); } save(); }
 /* ---- Test me: a set number of different questions, weakest and untried first ---- */
 const inPool=(pool,lanes)=>ORDER.filter(id=>{ const x=ITEMS[id]; return x.g===pool&&open(id)&&(pool!=="lane"||lanes==="all"||(lanes==="fame"?x.fame:x.sec===lanes)); });
 function testList(pool,lanes,n){ const w=id=>{ const s=st(id); return (!s?1:s.last==="i"?.3:s.last==="p"?.6:2+Math.min(2,s.c*.15))+Math.random()*1.3; };

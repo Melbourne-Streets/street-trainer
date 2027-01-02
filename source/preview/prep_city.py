@@ -93,6 +93,10 @@ def polys(k,mina):
     return o
 bg={"road":lines('major',20)+lines('mid',20),"minor":lines('minor',40),"rail":lines('rail',30),"water":polys('water',200),"green":polys('green',900)}
 gh=[round(c) for xy in hull.exterior.coords[:-1] for c in xy]
+# the station and the shops above it are one place to everyone (Jack, 2027-01-02): one landmark with two markers
+mc=next(l for l in L if l['n']=='Melbourne Central'); ms=next(l for l in L if l['n']=='Melbourne Central Station')
+ms['a']+=['Melbourne Central']+mc['a']; ms['also']=[mc['p']]; L.remove(mc)
+for c in CH: c[1]=[k for k in c[1] if k!='l:Melbourne Central']
 json.dump({"ang":A,"ew":EWs,"ns":NS,"streets":streets,"lms":L,"chapters":CH,"b":B,"bg":bg,"hull":gh},open('preview/city.json','w'),separators=(',',':'))
 import os;print(os.path.getsize('preview/city.json'),{k:len(v) for k,v in bg.items()},[(c[0],len(c[1])) for c in CH])
 print(streets[60:64])

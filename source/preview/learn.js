@@ -9,16 +9,16 @@ const FAME=["Hosier Lane","Degraves Street","Centre Place","AC/DC Lane","Hardwar
 CITY.chapters.forEach(([,all],c)=>{ if(c===6) FAME.forEach(n=>add("s:"+n,{n,g:"lane",fame:true,sec:CITY.streets.find(s=>s.n===n).b[0]})); all.filter(k=>!FAME.includes(k)).forEach(k=>{ const lm=k.startsWith("l:"),n=lm?k.slice(2):k, main=!lm&&!!CITY.streets.find(s=>s.n===n).m; add((lm?"l:":"s:")+n,{n,lm,main,g:lm?"lm":main?"main":"lane",sec:lm||main?"":CITY.streets.find(s=>s.n===n).b[0]}); });
   if(c===3) for(const r of RULE_ITEMS.slice().sort((a,b)=>useful(a)-useful(b))) add("r:"+r.key,{n:r.key,rule:r,g:"rule"}); });
 for(const n in NUMBERS) add("n:"+n,{n,num:true,g:"num"});
-for(const r of ODD_ITEMS) add("o:"+r.key,{n:r.key,rule:r,g:"num"});
+for(const r of NUM_RULES) add("o:"+r.key,{n:r.key,rule:r,g:"num"});
 const KEY="street-trainer.lights.v1"; const blank=()=>({v:1,items:{},xp:0,streak:0,day:0,off:0,snd:false,trams:true,pool:"main",how:"type",howLane:"tap",lanes:"fame",len:10,best:0,tests:{},quiz:[],lv:0,lx:0,best60:0,best3:0});
 let P=blank(), demo=false, own=null;
-const load=()=>{ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.v===1&&o.items) { P=Object.assign(blank(),o); P.quiz=P.quiz.filter(q=>q.n===QN); } }catch(e){} };
+const load=()=>{ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.v===1&&o.items) { P=Object.assign(blank(),o); P.quiz=P.quiz.filter(q=>q.n===QN); const a="l:Melbourne Central", b=a+" Station"; if(P.items[a]){ if(!P.items[b]) P.items[b]=P.items[a]; delete P.items[a]; }   /* these two are one place now */ } }catch(e){} };
 let sv=0; const write=()=>{ sv=0; if(demo) return; try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} };
 const save=()=>{ if(!sv) sv=setTimeout(write,200); }, flush=()=>{ clearTimeout(sv); write(); };   // never hold up an answer
 addEventListener("pagehide",flush); document.addEventListener("visibilitychange",()=>document.hidden&&flush());
 /* ---- levels. Each opens a part of the city. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
 const LEVELS=[{n:"Main streets",ic:"grid",play:"The 18 streets of the main grid"},{n:"Tram tracks",ic:"tram",play:"Which streets have them"},{n:"Landmarks",ic:"pin",play:"Stations, parks and buildings"},{n:"Road rules",ic:"rules",play:"One-way streets and dead ends"},{n:"Street numbers",ic:"hash",play:"Where a number falls along a street"},{n:"Well-known laneways",ic:"lane",play:"30 of them, closest tap counts"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
-const levelOf=id=>{ const x=ITEMS[id]; return x.rule?({tram:2,odd:5}[x.rule.t]||4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
+const levelOf=id=>{ const x=ITEMS[id]; return x.rule?({tram:2,odd:5,up:5}[x.rule.t]||4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
 /* Moving up takes the XP and 60% of the level right (Jack, 2027-01-02, "somewhere in the middle" of XP alone and 80%): XP alone got people to the top before most streets had come up. Each level starts its XP from 0 */
 const GATE=.6, goal=()=>{ const a=ORDER.filter(id=>levelOf(id)===P.lv), n=Math.ceil(GATE*a.length); return {need:n,got:Math.min(n,a.filter(known).length)}; };
 /* points go to the XP bar. Call it after the answer is recorded. Returns the level just reached, or 0 */
@@ -42,7 +42,7 @@ const known=id=>{ const s=st(id); return !!s&&s.last==="c"; };
 const taught=id=>{ const s=st(id); return !!s&&s.b>0; };
 const isDue=id=>taught(id)&&!ITEMS[id].num&&st(id).due<=today();
 const dueList=()=>ORDER.filter(id=>isDue(id)&&open(id)).sort((a,b)=>st(a).due-st(b).due);
-const fresh=()=>ORDER.filter(id=>!taught(id)&&!ITEMS[id].num&&open(id));   // street numbers have their own test
+const fresh=()=>ORDER.filter(id=>!taught(id)&&!ITEMS[id].num&&open(id));   // the 18 street number streets aren't shown first, only the number rules are
 const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 /* Record an answer: c = right first time, p = right after help, i = wrong. */
 function answered(id,res,learnMode){ const s=P.items[id]||(P.items[id]={b:0,due:0,n:0,c:0,p:0,i:0,t:0}), t=today(); s.n++; s[res]++; s.run=res==="c"?(s.run||0)+1:0; s.last=res; s.t=Date.now();
@@ -61,8 +61,9 @@ function plan(){
   const all=ORDER.filter(open), had=new Set(), take=(a,n)=>{ const o=a.filter(id=>!had.has(id)).slice(0,Math.max(0,n)); o.forEach(id=>had.add(id)); return o; };
   const due=all.filter(late).sort((a,b)=>slipped(b)-slipped(a)||st(a).due-st(b).due), old=all.filter(id=>st(id)&&st(id).b>0&&!late(id)).sort((a,b)=>slipped(b)-slipped(a)||st(a).t-st(b).t);
   const good=old.concat(due).filter(id=>st(id).last==="c"&&!ITEMS[id].num).sort((a,b)=>(st(b).run||0)-(st(a).run||0)||st(b).b-st(a).b), last0=due.length+old.length>4?take(good,1):[];
-  const f=fresh(), nNew=due.length>=8?1:due.length+old.length>=6?2:due.length+old.length?3:4;
-  const nw=take(f.filter(slipped),nNew-1); if(nw.length<nNew) nw.push(...take(f.filter(id=>levelOf(id)===P.lv),1)); nw.push(...take(f,nNew-nw.length));   // the newest topic shows up straight away
+  const all0=fresh(), les=all0.filter(id=>ITEMS[id].rule&&ITEMS[id].rule.lesson), f=les.slice(0,2).concat(all0.filter(id=>!les.includes(id))), nNew=due.length>=8?1:due.length+old.length>=6?2:due.length+old.length?3:4;
+  const nw=take(f.filter(slipped),nNew-1); if(les.length) nw.push(...take(les,Math.min(2,nNew-nw.length)));   /* the number rules come early, two a round at most */
+  if(nw.length<nNew) nw.push(...take(f.filter(id=>levelOf(id)===P.lv),1)); nw.push(...take(f,nNew-nw.length));   // the newest topic shows up straight away
   const rv=take(due,9); rv.push(...take(all.filter(id=>ITEMS[id].num&&!st(id)),P.lv===5?2:1)); rv.push(...take(old,7-rv.length));   // street numbers need no showing first
   const names=new Set([...nw,...rv].map(id=>ITEMS[id].n)), last=last0.length&&names.has(ITEMS[last0[0]].n)?take(good.filter(id=>!names.has(ITEMS[id].n)),1):last0;   // not the street whose numbers were just asked
   return {steps:mix(nw,rv).concat(last.map(id=>({k:reviewKind(id),id,last:true}))),nw,rv,last};

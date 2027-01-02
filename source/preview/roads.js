@@ -32,7 +32,10 @@ const RULE_ITEMS=(()=>{
   }
   return out;
 })();
-/* Which side the odd numbers are on. It's the same on all nine streets going each way, so there are two things to know, asked about a different street each time (Jack, 2027-01-02) */
-const ODD_ITEMS=[true,false].map(ew=>{ const S=Object.keys(NUMBERS).filter(n=>isEW(n)===ew), sides=ew?["North","South"]:["West","East"], r={t:"odd",key:`Odd numbers, ${ew?"east to west":"north to south"} streets`,opts:sides.map(s=>s+" side")}; let last="";
-  r.deal=()=>{ const a=S.filter(n=>n!==last), n=last=a[Math.floor(Math.random()*a.length)], side=ew?(NUMBERS[n].oddLeft?"South":"North"):(NUMBERS[n].oddLeft?"West":"East"), same=S.every(k=>NUMBERS[k].oddLeft===NUMBERS[n].oddLeft);
-    Object.assign(r,{n,l:NUMBERS[n].pts,right:sides.indexOf(side),q:`Which side of ${n} are the odd numbers on?`,why:`Odd numbers are on the *${side.toLowerCase()} side* of ${n}.${same?` It's the same on every ${ew?"east to west":"north to south"} street.`:""}`}); return r; }; return r.deal(); });
+/* The rules of street numbers: four short lessons, then a question about a different street each time (Jack, 2027-01-02).
+   Checked against all City of Melbourne addresses on the 18 main streets (data.melbourne.vic.gov.au, street-addresses, 2 Jan 2027): no exceptions, Spring Street included */
+const NUM_RULES=[["odd",true],["odd",false],["up",true],["up",false]].map(([k,ew])=>{ const S=Object.keys(NUMBERS).filter(n=>isEW(n)===ew), run=ew?"running east to west":"running north to south", odd=k==="odd", right=odd?(ew?"South":"West"):(ew?"East to west":"South to north");
+  const r={t:k,all:S.map(n=>NUMBERS[n].pts),key:`${odd?"Odd numbers":"Which way numbers go up"}, ${ew?"east to west":"north to south"} streets`,opts:odd?(ew?["North side","South side"]:["West side","East side"]):(ew?["East to west","West to east"]:["South to north","North to south"])};
+  r.right=r.opts.findIndex(o=>o.startsWith(right)); r.why=odd?`Odd numbers are on the *${right.toLowerCase()} side* of every street ${run}.`:`Numbers start at *${ew?"Spring":"Flinders"} Street* and go up heading ${ew?"west":"north"}, on every street ${run}.`;
+  r.lesson=`In the CBD, on every street ${run}, ${odd?`odd numbers are on the *${right.toLowerCase()} side*. Even numbers are on the ${ew?"north":"east"}.`:`numbers start at *${ew?"Spring":"Flinders"} Street* and go up heading ${ew?"west":"north"}.`}`;
+  let last=""; r.deal=()=>{ const a=S.filter(n=>n!==last), n=last=a[Math.floor(Math.random()*a.length)]; r.n=n; r.l=NUMBERS[n].pts; r.q=odd?`Which side of ${n} are the odd numbers on?`:`Which way do the numbers go up on ${n}?`; return r; }; return r.deal(); });

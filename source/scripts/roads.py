@@ -2,7 +2,7 @@
 usage: python3 scripts/roads.py <raw.json from fetch_roads.py>   (run from the source folder)
 
 data/roads.min.json    built into the page: tram tracks, one-way streets, stretches closed to cars, and the
-                       stretches of the 18 main streets that the "Tracks, one-ways and dead ends" practice asks about
+                       stretches of the 18 main streets that the "Road rules" practice asks about
 data/road-graph.json   NOT built into the page: every road split at its junctions, with driving directions, tram
                        tracks and turn bans, so a route can be worked out (meant for a future drive mode)
 

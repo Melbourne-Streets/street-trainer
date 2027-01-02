@@ -599,7 +599,7 @@ const levelName = lvl => LEVELS[shownLevel(lvl)].name;
 const COL = {c:"#16a34a", p:"#f59e0b", i:"#dc2626", base:"#7d8799", sel:"#2563eb", hover:"#60a5fa"};
 const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
 const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
-const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", rules:"Tracks, one-ways and dead ends", quick:"Quick test"};
+const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", rules:"Road rules practice", quick:"Quick test"};
 const QUICK_N = 10;   // questions in a quick test
 
 /* ---------------- storage ---------------- */
@@ -1261,7 +1261,7 @@ function renderHome(){
       <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="quick">${icon("zap")}Quick test</button>
         <div class="acthead">Practice</div>
         <button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Streets</button><button class="btn" data-play="${n}" data-mode="landmarks">${icon("pin")}Landmarks</button>
-        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button><button class="btn wide" data-play="1" data-mode="rules">${icon("oneway")}Tracks, one-ways and dead ends</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
+        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button><button class="btn wide" data-play="1" data-mode="rules">${icon("oneway")}Road rules</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
   }).join("");
   $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
   renderInstall();
@@ -1353,7 +1353,7 @@ function renderStats(){
       <div class="stat"><b>${s.none}</b><span>Not tried</span></div></div>
       <p class="note statsintro">Status is your most recent answer for each street or landmark. Streets are shared between levels, so Collins Street counts wherever you answer it.</p></div>
     ${tried.length ? `<div class="card tablecard"><table><thead><tr><th>Name</th><th>Latest</th><th>Tries</th><th class="hide-sm">Typed right</th></tr></thead><tbody>${
-      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':r.kind==="r"?' <span class="note">(tracks and dead ends)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
+      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':r.kind==="r"?' <span class="note">(road rules)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">Nothing answered in this level yet.</p></div>'}`;
 }
 
@@ -1412,7 +1412,7 @@ function ensureMap(){
   RULESL={renderer:L.canvas({pane:"rulesPane", padding:0.5}), group:L.layerGroup().addTo(map)};
   const Rw=L.Control.extend({options:{position:"topright"}, onAdd(){
     const d=L.DomUtil.create("div","viewsw rulesw");
-    d.innerHTML=`<button type="button">${icon("oneway")}Tracks, one-ways and dead ends</button>`;
+    d.innerHTML=`<button type="button">${icon("oneway")}Road rules</button>`;
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
     d.querySelector("button").onclick=()=>{ store.set(rulesKey(), !showRules()); drawRules(); };
     return d; }});
@@ -1441,7 +1441,7 @@ function startGame(n, mode){
      lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
      sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
   $("mapTitle").textContent=`${LEVELS[n].name} · ${LEVELS[n].area}`;
-  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map", rules:"Tracks, one-ways and dead ends",
+  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map", rules:"Road rules: one-ways, tram tracks and dead ends",
     practice:"Street practice: name the highlighted street", landmarks:"Landmark practice: name the highlighted landmark"}[mode] || "Free play: tap a street or a landmark button";
   updateScore();
   map.setMinZoom(LEVELS[n].minZoom);
@@ -2108,7 +2108,7 @@ function rulesLegend(){
 }
 function rulesLine(st){
   let c=0,i=0; for(const x of RULE_ITEMS){ const z=st[itemKey("r",x.key)]; if(z){ if(z.last==="c") c++; else i++; } }
-  return `<p class="numline"><b>Tracks, one-ways and dead ends:</b> ${c} correct, ${i} wrong, ${RULE_ITEMS.length-c-i} not tried.</p>`;
+  return `<p class="numline"><b>Road rules:</b> ${c} correct, ${i} wrong, ${RULE_ITEMS.length-c-i} not tried.</p>`;
 }
 function nextRule(){
   const st=G.st, roll=Math.random(), type = roll<.5?"way":roll<.8?"tram":"out";

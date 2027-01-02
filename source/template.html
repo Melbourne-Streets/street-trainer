@@ -246,6 +246,11 @@ html:has(.screen.dark:not(.hidden)),html:has(.screen.dark:not(.hidden)) body{bac
 .viewsw button .ic{width:15px;height:15px}
 .viewsw button.on{background:var(--navy);color:#fff}
 .viewsw button:not(.on):hover{background:var(--bg2);color:var(--ink)}
+.rulesl{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:12px;color:var(--muted)}
+.rulesl span{display:inline-flex;align-items:center;gap:6px}
+.rulesl svg{width:24px;height:12px;flex:none}
+.noentry{width:18px;height:18px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-shadow:0 1px 4px rgba(15,26,46,.45);display:flex;align-items:center;justify-content:center}
+.noentry::after{content:"";width:8px;height:3px;border-radius:1px;background:#fff}
 .sat #map{background:#2b3427}
 .leaflet-control-attribution{background:rgba(255,255,255,.75) !important;border-radius:8px 0 0 0;font-size:11px;color:var(--muted)}
 .panel{position:absolute;left:16px;bottom:16px;width:392px;max-width:calc(100% - 32px);background:var(--card);border-radius:20px;box-shadow:var(--shadow-lg);border:1px solid rgba(15,26,46,.06);padding:18px;z-index:1000;max-height:calc(100% - 32px);overflow:auto;animation:panelIn .22s ease-out}
@@ -414,7 +419,7 @@ textarea.textin{min-height:120px;resize:vertical;line-height:1.45}
   <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><polygon points="7 4 19 12 7 20 7 4"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
-  <symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></symbol><symbol id="i-oneway" viewBox="0 0 24 24"><path d="M3 12h17M14 6l6 6-6 6"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></symbol>
@@ -578,6 +583,7 @@ const GRID = /*GRID*/;
 const AREA3 = /*AREA3*/;
 const BASE = /*BASE*/;
 const NUMBERS = /*NUMBERS*/;
+const ROADS = /*ROADS*/;   // one-way streets, tram tracks, physical barriers (scripts/roads.py)
 const CATS = {emergency:"Emergency services", court:"Courts", health:"Hospitals", transport:"Train stations", shop:"Shopping & dining", park:"Parks & gardens", civic:"Key sites"};
 const EW_STREETS = ["Flinders Street","Flinders Lane","Collins Street","Little Collins Street","Bourke Street","Little Bourke Street","Lonsdale Street","Little Lonsdale Street","La Trobe Street"];
 
@@ -593,7 +599,7 @@ const levelName = lvl => LEVELS[shownLevel(lvl)].name;
 const COL = {c:"#16a34a", p:"#f59e0b", i:"#dc2626", base:"#7d8799", sel:"#2563eb", hover:"#60a5fa"};
 const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
 const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
-const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", quick:"Quick test"};
+const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", rules:"Road rules practice", quick:"Quick test"};
 const QUICK_N = 10;   // questions in a quick test
 
 /* ---------------- storage ---------------- */
@@ -627,8 +633,8 @@ let OUT={a:[], s:{}};
 let SIGNED_OUT=false;   // the account's sign-in ran out while this person was playing
 const SYNC={state:"idle", msg:""};
 
-function validAttempt(a){ return Array.isArray(a) && typeof a[0]==="number" && isFinite(a[0]) && [1,2,3].includes(a[1]) && ["s","l","n","f"].includes(a[2]) && typeof a[3]==="string" && a[3].length>0 && a[3].length<=200 && ["c","p","i"].includes(a[4]); }
-function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","landmarks","numbers","find","quick"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
+function validAttempt(a){ return Array.isArray(a) && typeof a[0]==="number" && isFinite(a[0]) && [1,2,3].includes(a[1]) && ["s","l","n","f","r"].includes(a[2]) && typeof a[3]==="string" && a[3].length>0 && a[3].length<=200 && ["c","p","i"].includes(a[4]); }
+function validSession(s){ return s && typeof s.id==="string" && s.id.length>0 && s.id.length<=64 && [1,2,3].includes(s.lvl) && ["free","practice","landmarks","numbers","find","rules","quick"].includes(s.mode) && isFinite(s.start) && isFinite(s.end) && [s.c,s.p,s.i].every(x=>Number.isInteger(x)&&x>=0); }
 function cidOf(a){ return typeof a[6]==="string" && a[6] ? a[6] : "h"+hashStr(a.slice(0,6).join("|")); }
 function normAttempt(a){ return [a[0], a[1], a[2], a[3], a[4], String(a[5]==null?"":a[5]).slice(0,200), cidOf(a)]; }
 function loadLocal(id){
@@ -1251,11 +1257,11 @@ function renderHome(){
       <p class="desc">${LEVELS[n].desc}</p><div class="counts">${counts}</div>
       <div class="bar" aria-hidden="true"><span style="width:${pct(s.c)};background:var(--ok-line)"></span><span style="width:${pct(s.p)};background:var(--warn-line)"></span><span style="width:${pct(s.i)};background:var(--bad-line)"></span></div>
       <div class="legend"><span><i class="dot c-ok"></i><b>${s.c}</b> correct</span><span><i class="dot c-warn"></i><b>${s.p}</b> needs practice</span><span><i class="dot c-bad"></i><b>${s.i}</b> incorrect</span><span><i class="dot c-none"></i><b>${s.none}</b> not tried</span></div>
-      ${n===1?numbersLine(st):findLine(st)}
+      ${n===1?numbersLine(st)+rulesLine(st):findLine(st)}
       <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="quick">${icon("zap")}Quick test</button>
         <div class="acthead">Practice</div>
         <button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Streets</button><button class="btn" data-play="${n}" data-mode="landmarks">${icon("pin")}Landmarks</button>
-        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
+        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button><button class="btn wide" data-play="1" data-mode="rules">${icon("oneway")}Road rules</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
   }).join("");
   $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
   renderInstall();
@@ -1337,7 +1343,7 @@ function renderStats(){
     return;
   }
   const n=statsTab, L=prepLevel(n), s=levelSummary(n,st);
-  const rows=L.names.map(x=>({kind:"s",key:x})).concat(L.quizLms.map(l=>({kind:"l",key:l.name}))).concat(n===1?Object.keys(NUMBERS).map(x=>({kind:"n",key:x})):findNames().map(x=>({kind:"f",key:x}))).map(r=>{ const z=st[itemKey(r.kind,r.key)]; return Object.assign(r,{z}); });
+  const rows=L.names.map(x=>({kind:"s",key:x})).concat(L.quizLms.map(l=>({kind:"l",key:l.name}))).concat(n===1?Object.keys(NUMBERS).map(x=>({kind:"n",key:x})).concat(RULE_ITEMS.map(x=>({kind:"r",key:x.key}))):findNames().map(x=>({kind:"f",key:x}))).map(r=>{ const z=st[itemKey(r.kind,r.key)]; return Object.assign(r,{z}); });
   const order={i:0,p:1,c:3}; rows.sort((a,b)=>{ const oa=a.z?order[a.z.last]:2, ob=b.z?order[b.z.last]:2; return oa-ob || a.key.localeCompare(b.key); });
   const tried=rows.filter(r=>r.z);
   $("statsBody").innerHTML = `<div class="card"><div class="stats3">
@@ -1347,7 +1353,7 @@ function renderStats(){
       <div class="stat"><b>${s.none}</b><span>Not tried</span></div></div>
       <p class="note statsintro">Status is your most recent answer for each street or landmark. Streets are shared between levels, so Collins Street counts wherever you answer it.</p></div>
     ${tried.length ? `<div class="card tablecard"><table><thead><tr><th>Name</th><th>Latest</th><th>Tries</th><th class="hide-sm">Typed right</th></tr></thead><tbody>${
-      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
+      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':r.kind==="r"?' <span class="note">(road rules)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">Nothing answered in this level yet.</p></div>'}`;
 }
 
@@ -1371,6 +1377,7 @@ function applyView(){
   $("mapScreen").classList.toggle("sat", on);
   document.querySelectorAll(".viewsw button").forEach(b=>{ const isOn=(b.dataset.v==="sat")===on; b.classList.toggle("on", isOn); b.setAttribute("aria-pressed", String(isOn)); });
   if(G) restyleAll();
+  drawRules();
 }
 const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
 
@@ -1400,7 +1407,17 @@ function ensureMap(){
     d.querySelectorAll("button").forEach(b=>b.onclick=()=>setSat(b.dataset.v==="sat"));
     return d; }});
   new Sw().addTo(map);
-  map.on("zoomend", ()=>{ projCache={}; styleBase(); restyleAll(); });
+  // one-ways, tram tracks and road blocks: drawn above the streets, never in the way of a tap
+  map.createPane("rulesPane"); map.getPane("rulesPane").style.zIndex=450; map.getPane("rulesPane").style.pointerEvents="none";
+  RULESL={renderer:L.canvas({pane:"rulesPane", padding:0.5}), group:L.layerGroup().addTo(map)};
+  const Rw=L.Control.extend({options:{position:"topright"}, onAdd(){
+    const d=L.DomUtil.create("div","viewsw rulesw");
+    d.innerHTML=`<button type="button">${icon("oneway")}Road rules</button>`;
+    L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
+    d.querySelector("button").onclick=()=>{ store.set(rulesKey(), !showRules()); drawRules(); };
+    return d; }});
+  new Rw().addTo(map);
+  map.on("zoomend", ()=>{ projCache={}; styleBase(); restyleAll(); drawRules(); });
   if(!coarse) map.on("mousemove", onMouseMove);
   map.on("mouseout", ()=>setHover(null));
 }
@@ -1424,7 +1441,7 @@ function startGame(n, mode){
      lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
      sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
   $("mapTitle").textContent=`${LEVELS[n].name} · ${LEVELS[n].area}`;
-  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map",
+  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map", rules:"Road rules: one-ways, tram tracks and dead ends",
     practice:"Street practice: name the highlighted street", landmarks:"Landmark practice: name the highlighted landmark"}[mode] || "Free play: tap a street or a landmark button";
   updateScore();
   map.setMinZoom(LEVELS[n].minZoom);
@@ -1436,20 +1453,20 @@ function startGame(n, mode){
     G.lines[s.i]=pl;
   }
   for(const l of L0.lms){
-    if(mode==="numbers" || mode==="quick" || mode==="find" || mode==="practice") break;   // no landmark buttons in the way of taps
+    if(mode==="numbers" || mode==="quick" || mode==="find" || mode==="practice" || mode==="rules") break;   // no landmark buttons in the way of taps
     const icon=L.divIcon({className:"", html:`<div class="lm-btn cat-${l.cat}" role="button" aria-label="${esc(CATS[l.cat])} landmark">?</div>`, iconSize:[28,28], iconAnchor:[14,14]});
     const m=L.marker([l.lat,l.lon],{icon, interactive:true, keyboard:false, riseOnHover:true}).addTo(G.lmGroup);
     m.on("click", e=>{ L.DomEvent.stopPropagation(e); onLandmarkTap(l); });
     G.lmMarkers[l.name]=m;
   }
   map.fitBounds(n===2? b : L.latLngBounds(GRID).pad(0.05), {animate:false});
-  restyleAll();
+  restyleAll(); drawRules();
   $("panel").classList.add("hidden");
-  if(mode==="practice" || mode==="landmarks") nextPractice(); else if(mode==="find") nextFind(); else if(mode==="numbers") nextNumber(); else if(mode==="quick"){ G.quick={list:pickQuickList(L0, G.st), i:0}; nextQuick(); } else hint();
+  if(mode==="practice" || mode==="landmarks") nextPractice(); else if(mode==="find") nextFind(); else if(mode==="rules") nextRule(); else if(mode==="numbers") nextNumber(); else if(mode==="quick"){ G.quick={list:pickQuickList(L0, G.st), i:0}; nextQuick(); } else hint();
 }
 function hint(){
   const p=$("panel");
-  p.innerHTML=`<p class="q" style="margin:0">Tap any street or ? button to name it.</p><p class="hint">Zoom in for the small laneways. Answered streets turn green, orange or red. Tap a green street to see its numbers again.</p>${catLegend()}`;
+  p.innerHTML=`<p class="q" style="margin:0">Tap any street or ? button to name it.</p><p class="hint">Zoom in for the small laneways. Answered streets turn green, orange or red. Tap a green street to see its numbers again.</p>${catLegend()}${rulesLegend()}`;
   p.classList.remove("hidden");
 }
 function baseStyle(s){
@@ -1472,6 +1489,10 @@ function drawOverlay(){
   if(G.hover!=null && !(G.q && G.q.kind==="s" && G.q.si===G.hover)){
     const s=G.L.streets[G.hover];
     L.polyline(s.lines,{renderer:G.renderer, interactive:false, color:COL.hover, weight:w, opacity:0.55}).addTo(G.overlay);
+  }
+  if(G.q && G.q.kind==="r"){
+    for(const [color,x] of [["#ffffff",5],[COL.sel,0]]) L.polyline(G.q.item.l,{renderer:G.renderer, interactive:false, color, weight:w+x, opacity:1}).addTo(G.overlay);
+    return;
   }
   if(G.q && G.q.kind==="qk") drawQuick(w);
   if(G.q && G.q.kind==="f" && !G.q.done) return;   // nothing on the map gives the answer away
@@ -1531,7 +1552,7 @@ function setHover(i){
 function onMapClick(e){
   if(!G) return;
   if(G.mode==="numbers"){ onNumberTap(e.latlng); return; }
-  if(G.mode==="practice" || G.mode==="landmarks"){ return; }
+  if(G.mode==="practice" || G.mode==="landmarks" || G.mode==="rules"){ return; }
   if(G.mode==="find"){ onFindTap(e.latlng); return; }
   if(G.mode==="quick"){ const q=G.q; if(!q || q.kind!=="qk" || q.done) return; const s=nearestStreet(e.latlng, coarse?24:14, q.opts.flatMap(o=>o.comps)); if(s) pickQuick(q.opts.findIndex(o=>o.name===s.name)); return; }
   if(G.q && G.q.locked && !G.q.done){ toast("Finish this one first"); return; }
@@ -1665,6 +1686,7 @@ function nextAfter(){
   if(G.mode==="quick"){ nextQuick(); return; }
   if(G.mode==="practice" || G.mode==="landmarks"){ nextPractice(); return; }
   if(G.mode==="find"){ nextFind(); return; }
+  if(G.mode==="rules"){ nextRule(); return; }
   if(G.mode==="numbers"){ nextNumber(); return; }
   G.q=null; drawOverlay(); selectLm(null); hint();
 }
@@ -2000,6 +2022,133 @@ function finishFind(ll){
   if(!coarse) setTimeout(()=>{ const x=$("nextBtn"); if(x) x.focus(); }, 30);
 }
 
+/* ---------------- tracks, one-ways and dead ends: one-way streets, tram tracks and physical barriers (data: ROADS) ----------------
+   No-entry signs only go where something physical stops a car. Streets closed to general traffic only by signs
+   (v "limited", such as Swanston St) are not marked and not asked about. */
+let RULESL=null;
+const RULE_COL={tram:"#7c3aed", one:"#0f172a"};
+const rulesKey=()=>"mst.rules."+(CUR?CUR.id:"x");
+function showRules(){ return store.get(rulesKey())!==false; }
+const isEW = n => EW_STREETS.includes(n);
+const abbr = n => n.replace(/ Street$/," St").replace(/ Lane$/," Ln");
+// v: "fwd" = east or north only, "back" = west or south only, "both", "limited" = signs keep general traffic out, "blocked" = physical barrier
+const dirWord = (n,v) => isEW(n) ? (v==="fwd"?"east":"west") : (v==="fwd"?"north":"south");
+const dirEnd = (n,v) => isEW(n) ? (v==="fwd"?"Spring Street":"Spencer Street") : (v==="fwd"?"La Trobe Street":"Flinders Street");
+function runEnds(r){   // a run's ends in words; "" when it is the whole street. No name = the rule changes part-way along that block (Bourke St at Royal Lane)
+  if(r.from===dirEnd(r.n,"back") && r.to===dirEnd(r.n,"fwd")) return "";
+  return `${r.from||"just past Swanston Street"} to ${r.to||"just past Swanston Street"}`;
+}
+const between = r => { const e=runEnds(r); return e ? ` between ${e.replace(" to "," and ")}` : ""; };
+const RULE_ITEMS=(()=>{
+  const out=[], shortEnds=r=>{ const e=runEnds(r); return e?`, ${e.split(" to ").map(abbr).join(" to ")}`:""; };
+  for(const r of ROADS.ways){
+    if(r.v==="limited" || r.v==="blocked") continue;
+    const d=v=>{ const w=dirWord(r.n,v); return `${w[0].toUpperCase()+w.slice(1)} only, towards ${abbr(dirEnd(r.n,v))}`; };
+    const vals=["back","fwd","both"], opts=[d("back"), d("fwd"), "Both ways"];
+    const why = r.v==="both" ? `Cars can go both ways on ${r.n}${between(r)}.`
+      : `${r.n} is one-way ${dirWord(r.n,r.v)}${between(r)}.`;
+    out.push({t:"way", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: direction`, q:`Which way can cars go on the highlighted part of ${r.n}?`, opts, right:vals.indexOf(r.v), why});
+  }
+  for(const r of ROADS.trams) out.push({t:"tram", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: tram tracks`, q:`Are there tram tracks along the highlighted part of ${r.n}?`, opts:["Yes","No"], right:r.v?0:1,
+    why:r.v?`Tram tracks run along ${r.n}${between(r)}.`:`There are no tram tracks along ${r.n}${between(r)}.`});
+  // Getting to and from Flinders St. William St is left out (turns there are restricted by signs) and so is Swanston St.
+  for(const n of ["Queen Street","Elizabeth Street","Russell Street","Exhibition Street"]){
+    const r=ROADS.ways.find(x=>x.n===n && x.from==="Flinders Street"); if(!r || r.v==="limited") continue;
+    const yes=r.v==="both";
+    out.push({t:"out", n, v:yes, l:yes?r.l.slice(0,5):r.l, key:`${n} onto Flinders St`, q:`Can you drive from ${n} onto Flinders Street?`, opts:["Yes","No"], right:yes?0:1,
+      why: yes?`${n} is open all the way to Flinders Street.` : `${n} is physically blocked at Flinders Street.`});
+  }
+  return out;
+})();
+function drawRules(){
+  if(!map || !RULESL) return;
+  const asking = !!(G && G.q && G.q.kind==="r" && !G.q.done), on=showRules();
+  const btn=document.querySelector(".rulesw button"); if(btn){ btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", String(on)); }
+  // free play has the switch; the practice always shows them, but only once you've answered. Other modes stay uncluttered.
+  const free=!!(G && G.mode==="free"), prac=!!(G && G.mode==="rules");
+  if(btn) btn.parentNode.classList.toggle("hidden", !free);
+  const g=RULESL.group; g.clearLayers();
+  if(!(free && on) && !(prac && !asking)) return;
+  const z=map.getZoom(), sat=isSat(), base={renderer:RULESL.renderer, interactive:false, smoothFactor:0.5};
+  const line=(l,o)=>L.polyline(l,Object.assign({},base,o)).addTo(g);
+  // tram tracks: a rail with sleepers across it
+  const tc=sat?"#c4b5fd":RULE_COL.tram;
+  line(ROADS.tram,{color:tc, weight:z>=17?2:1.5, opacity:.9});
+  if(z>=15) line(ROADS.tram,{color:tc, weight:z>=17?8:5, opacity:.75, dashArray:"1.5 7", lineCap:"butt"});
+  // one-way arrows, evenly spaced on screen. Small lanes only once zoomed in.
+  const main=new Set(prepLevel(1).names), arrows=[], size=z>=17?7:z>=16?6:4.5, gap=z>=16?85:60;
+  for(const o of ROADS.one){
+    if(z<16 && !main.has(o.n)) continue;
+    for(const l of o.l){
+      const p=l.map(c=>map.project(c,z)); let len=0; for(let i=1;i<p.length;i++) len+=p[i].distanceTo(p[i-1]);
+      if(len<size*2.5) continue;
+      const n=Math.max(1,Math.round(len/gap)); let next=len/n/2, done=0;
+      for(let i=1;i<p.length;i++){
+        const a=p[i-1], b=p[i], d=b.distanceTo(a); if(!d) continue;
+        const ux=(b.x-a.x)/d, uy=(b.y-a.y)/d;
+        while(next<=done+d){
+          const x=a.x+ux*(next-done), y=a.y+uy*(next-done), tip=[x+ux*size,y+uy*size], back=[x-ux*size*.5,y-uy*size*.5];
+          arrows.push([[back[0]-uy*size*.8,back[1]+ux*size*.8], tip, [back[0]+uy*size*.8,back[1]-ux*size*.8]].map(q=>map.unproject(q,z)));
+          next+=len/n;
+        }
+        done+=d;
+      }
+    }
+  }
+  const an={smoothFactor:0, lineCap:"round", lineJoin:"round"};
+  line(arrows,Object.assign({color:"#ffffff", weight:z>=16?6:5, opacity:.95},an));
+  line(arrows,Object.assign({color:RULE_COL.one, weight:z>=16?2.8:2.2, opacity:1},an));
+  // no-entry signs, only at physical barriers. The laneway ones appear once zoomed in.
+  for(const x of ROADS.barriers) if(x.main || z>=16) L.marker(x.c,{pane:"rulesPane", interactive:false, keyboard:false, icon:L.divIcon({className:"", iconSize:[18,18], iconAnchor:[9,9], html:'<div class="noentry"></div>'})}).addTo(g);
+}
+function rulesLegend(){
+  return `<div class="rulesl"><span><svg viewBox="0 0 24 12"><path d="M7 2l6 4-6 4" fill="none" stroke="${RULE_COL.one}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>One-way</span>
+    <span><svg viewBox="0 0 24 12"><path d="M0 6h24M4 2v8M10 2v8M16 2v8M22 2v8" stroke="${RULE_COL.tram}" stroke-width="1.6"/></svg>Tram tracks</span>
+    <span><svg viewBox="0 0 24 12"><circle cx="12" cy="6" r="6" fill="#dc2626"/><path d="M8.5 6h7" stroke="#fff" stroke-width="2"/></svg>Dead end</span></div>`;
+}
+function rulesLine(st){
+  let c=0,i=0; for(const x of RULE_ITEMS){ const z=st[itemKey("r",x.key)]; if(z){ if(z.last==="c") c++; else i++; } }
+  return `<p class="numline"><b>Road rules:</b> ${c} correct, ${i} wrong, ${RULE_ITEMS.length-c-i} not tried.</p>`;
+}
+function nextRule(){
+  const st=G.st, roll=Math.random(), type = roll<.5?"way":roll<.8?"tram":"out";
+  const rank=x=>{ const z=st[itemKey("r",x.key)]; return !z?2 : z.last==="c"?3 : 0; };
+  let pool=RULE_ITEMS.filter(x=>x.t===type), fresh=pool.filter(x=>!G.recent.includes("r:"+x.key)); if(fresh.length) pool=fresh;
+  if(Math.random()<0.8){ const br=Math.min(...pool.map(rank)); pool=pool.filter(x=>rank(x)===br); }
+  askRule(pool[Math.floor(Math.random()*pool.length)]);
+}
+function askRule(item){
+  G.q={kind:"r", key:item.key, item, stage:"rule", locked:true, done:false, res:null, typed:""};
+  drawOverlay(); drawRules();
+  const p=$("panel"); p.classList.remove("hidden");
+  p.innerHTML=`<p class="q">${esc(item.q)}</p><div class="answers">${item.opts.map((o,i)=>`<button class="ans" data-i="${i}"><span class="k">${i+1}</span>${esc(o)}</button>`).join("")}</div>`;
+  p.querySelectorAll(".ans").forEach(b=>b.onclick=()=>finishRule(+b.dataset.i));
+  showStretch(item);
+}
+function showStretch(item){   // keep the highlighted stretch in the part of the map the panel doesn't cover
+  const small=window.innerWidth<=640, ph=$("panel").offsetHeight;
+  map.stop();
+  map.flyToBounds(L.latLngBounds(item.l), Object.assign({maxZoom:17, duration:0.5}, small ? {paddingTopLeft:[24,110], paddingBottomRight:[24,ph+20]} : {paddingTopLeft:[440,80], paddingBottomRight:[80,80]}));
+}
+function finishRule(i){
+  const q=G.q; if(!q || q.kind!=="r" || q.done) return;
+  const it=q.item, res = i===it.right ? "c" : "i";
+  q.done=true; q.res=res; q.stage="done"; q.typed=it.opts[i];
+  G.sess[res]++; G.sess.end=Date.now();
+  if(res!=="c" && !G.sess.miss.includes(q.key)) G.sess.miss.push(q.key);
+  recordAnswer([G.sess.end, G.n, "r", q.key, res, q.typed], {id:G.sess.id,lvl:G.n,mode:G.mode,start:G.sess.start,end:G.sess.end,c:G.sess.c,p:G.sess.p,i:G.sess.i});
+  G.st=itemStatus(PD.attempts);
+  G.recent.push("r:"+q.key); if(G.recent.length>6) G.recent.shift();
+  updateScore(); drawOverlay(); drawRules();
+  // only the right answer and your own pick, so the map stays in view on a phone
+  $("panel").innerHTML=`<div class="result ${RES_CHIP[res]}">${res==="c"?"Correct!":"Not quite."} <small>${esc(it.why)}</small></div>
+    <div class="answers">${it.opts.map((o,k)=>k!==it.right&&k!==i?"":`<button class="ans ${k===it.right?"right":(k===i?"wrong":"")}" disabled><span class="k">${k+1}</span>${esc(o)}</button>`).join("")}</div>
+    ${rulesLegend()}<div class="row" style="margin-top:10px"><button class="btn primary grow" id="nextBtn">Next</button></div>`;
+  $("nextBtn").onclick=nextAfter;
+  if(window.innerWidth<=640) showStretch(it);
+  if(!coarse) setTimeout(()=>{ const b=$("nextBtn"); if(b) b.focus(); }, 30);
+}
+
 function endGame(){
   if(!G) return;
   const s=G.sess; const total=s.c+s.p+s.i;
@@ -2007,7 +2156,7 @@ function endGame(){
   const finishUp=()=>{ closeModal(); if(G){ G.group.remove(); G.overlay.remove(); G.lmGroup.remove(); G=null; } renderHome(); show("homeScreen"); };
   if(!total){ finishUp(); return; }
   const sc=Math.round(100*s.c/total), quick=G.mode==="quick", lvl=G.n;
-  modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick||G.mode==="numbers"||G.mode==="find"?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
+  modal(`<div class="mi">${icon(quick?"zap":"flag")}</div><h3>${quick?`Quick test: ${s.c} out of ${total}`:"Session finished"}</h3><p class="note" style="margin:0 0 16px">${total} answer${total===1?"":"s"} · ${sc}% ${quick||G.mode==="numbers"||G.mode==="find"||G.mode==="rules"?"right":"typed right"} · ${fmtDur(s.end-s.start)}</p>
     <div class="stats3" style="grid-template-columns:repeat(${quick?2:3},1fr)"><div class="stat ok"><b>${s.c}</b><span>Correct</span></div>${quick?"":`<div class="stat warn"><b>${s.p}</b><span>Needs practice</span></div>`}<div class="stat bad"><b>${s.i}</b><span>Incorrect</span></div></div>
     ${s.miss.length?`<p class="subhead">To work on</p><ul class="misslist">${s.miss.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:'<p class="note" style="margin-top:16px">A perfect session. Nice work.</p>'}
     <div class="mrow">${quick?`<button class="btn" id="mDone">Back to home</button><button class="btn primary" id="mAgain">${icon("zap")}Go again</button>`:`<button class="btn primary" id="mDone">Back to home</button>`}</div>`);
@@ -2019,6 +2168,7 @@ function endGame(){
 document.addEventListener("keydown", e=>{
   if(!G || !G.q || $("mapScreen").classList.contains("hidden") || !$("modal").classList.contains("hidden")) return;
   if(G.q.stage==="mc" && /^[1-4]$/.test(e.key)){ pickOption(+e.key-1); e.preventDefault(); }
+  else if(G.q.kind==="r" && !G.q.done && /^[1-4]$/.test(e.key) && G.q.item.opts[+e.key-1]){ finishRule(+e.key-1); e.preventDefault(); }
   else if(G.q.kind==="qk" && !G.q.done && /^[1-4]$/.test(e.key)){ pickQuick(+e.key-1); e.preventDefault(); }
 });
 

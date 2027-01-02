@@ -9,6 +9,7 @@ const FAME=["Hosier Lane","Degraves Street","Centre Place","AC/DC Lane","Hardwar
 CITY.chapters.forEach(([,all],c)=>{ if(c===6) FAME.forEach(n=>add("s:"+n,{n,g:"lane",fame:true,sec:CITY.streets.find(s=>s.n===n).b[0]})); all.filter(k=>!FAME.includes(k)).forEach(k=>{ const lm=k.startsWith("l:"),n=lm?k.slice(2):k, main=!lm&&!!CITY.streets.find(s=>s.n===n).m; add((lm?"l:":"s:")+n,{n,lm,main,g:lm?"lm":main?"main":"lane",sec:lm||main?"":CITY.streets.find(s=>s.n===n).b[0]}); });
   if(c===3) for(const r of RULE_ITEMS.slice().sort((a,b)=>useful(a)-useful(b))) add("r:"+r.key,{n:r.key,rule:r,g:"rule"}); });
 for(const n in NUMBERS) add("n:"+n,{n,num:true,g:"num"});
+for(const r of ODD_ITEMS) add("o:"+r.key,{n:r.key,rule:r,g:"num"});
 const KEY="street-trainer.lights.v1"; const blank=()=>({v:1,items:{},xp:0,streak:0,day:0,off:0,snd:false,trams:true,pool:"main",how:"type",howLane:"tap",lanes:"fame",len:10,best:0,tests:{},quiz:[],lv:0,lx:0,best60:0,best3:0});
 let P=blank(), demo=false, own=null;
 const load=()=>{ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.v===1&&o.items) { P=Object.assign(blank(),o); P.quiz=P.quiz.filter(q=>q.n===QN); } }catch(e){} };
@@ -17,7 +18,7 @@ const save=()=>{ if(!sv) sv=setTimeout(write,200); }, flush=()=>{ clearTimeout(s
 addEventListener("pagehide",flush); document.addEventListener("visibilitychange",()=>document.hidden&&flush());
 /* ---- levels. Each opens a part of the city. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
 const LEVELS=[{n:"Main streets",ic:"grid",play:"The 18 streets of the main grid"},{n:"Tram tracks",ic:"tram",play:"Which streets have them"},{n:"Landmarks",ic:"pin",play:"Stations, parks and buildings"},{n:"Road rules",ic:"rules",play:"One-way streets and dead ends"},{n:"Street numbers",ic:"hash",play:"Where a number falls along a street"},{n:"Well-known laneways",ic:"lane",play:"30 of them, closest tap counts"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
-const levelOf=id=>{ const x=ITEMS[id]; return x.rule?(x.rule.t==="tram"?2:4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
+const levelOf=id=>{ const x=ITEMS[id]; return x.rule?({tram:2,odd:5}[x.rule.t]||4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
 /* points go to the XP bar. Returns the level just reached, or 0 */
 function gain(n){ P.xp+=n; if(!P.lv||P.lv>=TOP) return 0; P.lx+=n; let up=0; while(P.lv<TOP&&P.lx>=need()){ P.lx-=need(); up=++P.lv; } if(P.lv>=TOP) P.lx=0; return up; }
 function levelUp(){ if(P.lv<TOP){ P.lv++; P.lx=0; save(); } return P.lv; }
@@ -84,7 +85,7 @@ function testList(pool,lanes,n){ const w=id=>{ const s=st(id); return (!s?1:s.la
 /* ---- the benchmark quiz: 20 questions across everything, always the same mix, so scores can be compared. Laneways come from the well-known ones ---- */
 const MIX={main:6,lane:4,lm:4,num:3,rule:3}, QN=20;
 const quizList=()=>{ const pick=(a,n)=>shuffle(a.slice()).slice(0,n), little=n=>/^Little|Lane$/.test(n), S=n=>"s:"+n, g=x=>ORDER.filter(id=>ITEMS[id].g===x), kind=k=>pick(g("rule").filter(id=>ITEMS[id].rule.t===k),1);
-  const main=shuffle([...pick(CITY.ew.filter(n=>!little(n)),2),...pick(CITY.ew.filter(little),1),...pick(CITY.ns,3)].map(S)), rest=shuffle([...main.slice(2),...pick(FAME,MIX.lane).map(S),...pick(g("lm"),MIX.lm),...pick(g("num"),MIX.num),...kind("way"),...kind("tram"),...kind("out")]);
+  const main=shuffle([...pick(CITY.ew.filter(n=>!little(n)),2),...pick(CITY.ew.filter(little),1),...pick(CITY.ns,3)].map(S)), rest=shuffle([...main.slice(2),...pick(FAME,MIX.lane).map(S),...pick(g("lm"),MIX.lm),...pick(g("num").filter(id=>ITEMS[id].num),MIX.num),...kind("way"),...kind("tram"),...kind("out")]);
   return [...main.slice(0,2),...rest]; };   // opens with two main streets, then mixes
 const quizDue=()=>P.quiz.length>0&&today()-P.quiz[P.quiz.length-1].d>=7;
 const count=g=>tally(ORDER.filter(id=>!g||ITEMS[id].g===g));

@@ -32,3 +32,7 @@ const RULE_ITEMS=(()=>{
   }
   return out;
 })();
+/* Which side the odd numbers are on. It's the same on all nine streets going each way, so there are two things to know, asked about a different street each time (Jack, 2027-01-02) */
+const ODD_ITEMS=[true,false].map(ew=>{ const S=Object.keys(NUMBERS).filter(n=>isEW(n)===ew), sides=ew?["North","South"]:["West","East"], r={t:"odd",key:`Odd numbers, ${ew?"east to west":"north to south"} streets`,opts:sides.map(s=>s+" side")}; let last="";
+  r.deal=()=>{ const a=S.filter(n=>n!==last), n=last=a[Math.floor(Math.random()*a.length)], side=ew?(NUMBERS[n].oddLeft?"South":"North"):(NUMBERS[n].oddLeft?"West":"East"), same=S.every(k=>NUMBERS[k].oddLeft===NUMBERS[n].oddLeft);
+    Object.assign(r,{n,l:NUMBERS[n].pts,right:sides.indexOf(side),q:`Which side of ${n} are the odd numbers on?`,why:`Odd numbers are on the *${side.toLowerCase()} side* of ${n}.${same?` It's the same on every ${ew?"east to west":"north to south"} street.`:""}`}); return r; }; return r.deal(); });

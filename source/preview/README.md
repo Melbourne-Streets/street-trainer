@@ -20,4 +20,7 @@ A separate try-out of a new design. Nothing here is part of the live page.
 - Levels (`LEVELS`, `NEED`, `gain`, `placeFrom` in learn.js): 7 levels, each opens a topic. The 20 questions set the starting level, XP or a 14/15 level test (11 on the level, 4 from earlier levels) moves up. Locked topics are left off the map, out of tests and out of Learn. Preview tools has "Go up a level".
 - Every round starts with plain streets and no names; colour and names only mark what was answered in that round. Names are pinned to a spot on their street (`labelFrame`).
 - Arrows and barriers always show; the Tram tracks button hides only the tracks. A marking hides while a question is about it.
-- Tests: `PREVIEW=/tmp/preview.html node preview/test.js <m|d> <free|test|find|rules|all|lanes|nums|learn|menus|turn|quiz|quiz2|names|area|lms|cross|stories|route|keys|board|play|flame|levels|levels2>`.
+- Tests: `PREVIEW=/tmp/preview.html node preview/test.js <m|d> <free|test|find|rules|all|lanes|nums|numblock|zone|learn|menus|turn|quiz|quiz2|names|area|lms|cross|stories|route|keys|board|play|flame|levels|levels2>`.
+- Street numbers: a tap in the right block or the one next to it is correct (Jack, 2027-01-02), two blocks away needs practice, further is incorrect. With a hint it's needs practice at best.
+- Street number questions name the streets on the map (Jack, 2027-01-02). `ODD_ITEMS` in roads.js asks which side the odd numbers are on: two items, a different street each time, because every street going the same way has the same side.
+- `ZONE` in ui.js: a landmark that is an area. Chinatown is Little Bourke Street from Swanston to Spring; any tap in it counts.

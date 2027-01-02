@@ -599,7 +599,7 @@ const levelName = lvl => LEVELS[shownLevel(lvl)].name;
 const COL = {c:"#16a34a", p:"#f59e0b", i:"#dc2626", base:"#7d8799", sel:"#2563eb", hover:"#60a5fa"};
 const RES_LABEL = {c:"Correct", p:"Needs practice", i:"Incorrect"};
 const RES_CHIP = {c:"ok", p:"warn", i:"bad"};
-const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", rules:"Road rules practice", quick:"Quick test"};
+const MODE_LABEL = {free:"Free play", practice:"Street practice", landmarks:"Landmark practice", numbers:"Street number practice", find:"Find the street", rules:"Tracks, one-ways and dead ends", quick:"Quick test"};
 const QUICK_N = 10;   // questions in a quick test
 
 /* ---------------- storage ---------------- */
@@ -1261,7 +1261,7 @@ function renderHome(){
       <div class="actions"><button class="btn primary" data-play="${n}" data-mode="free">${icon("play")}Free play</button><button class="btn" data-play="${n}" data-mode="quick">${icon("zap")}Quick test</button>
         <div class="acthead">Practice</div>
         <button class="btn" data-play="${n}" data-mode="practice">${icon("target")}Streets</button><button class="btn" data-play="${n}" data-mode="landmarks">${icon("pin")}Landmarks</button>
-        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button><button class="btn wide" data-play="1" data-mode="rules">${icon("oneway")}One-ways, trams and road blocks</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
+        ${n===1?`<button class="btn wide" data-play="1" data-mode="numbers">${icon("hash")}Street numbers</button><button class="btn wide" data-play="1" data-mode="rules">${icon("oneway")}Tracks, one-ways and dead ends</button>`:`<button class="btn wide" data-play="${n}" data-mode="find">${icon("map")}Find the street</button>`}</div></div>`;
   }).join("");
   $("levelCards").querySelectorAll("[data-play]").forEach(b=>b.onclick=()=>startGame(+b.dataset.play, b.dataset.mode));
   renderInstall();
@@ -1353,7 +1353,7 @@ function renderStats(){
       <div class="stat"><b>${s.none}</b><span>Not tried</span></div></div>
       <p class="note statsintro">Status is your most recent answer for each street or landmark. Streets are shared between levels, so Collins Street counts wherever you answer it.</p></div>
     ${tried.length ? `<div class="card tablecard"><table><thead><tr><th>Name</th><th>Latest</th><th>Tries</th><th class="hide-sm">Typed right</th></tr></thead><tbody>${
-      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':r.kind==="r"?' <span class="note">(road rules)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
+      tried.map(r=>`<tr><td>${esc(r.key)}${r.kind==="l"?' <span class="note">(landmark)</span>':r.kind==="n"?' <span class="note">(street numbers)</span>':r.kind==="f"?' <span class="note">(find the street)</span>':r.kind==="r"?' <span class="note">(tracks and dead ends)</span>':""}</td><td><span class="chip ${RES_CHIP[r.z.last]}">${RES_LABEL[r.z.last]}</span></td><td>${r.z.n}</td><td class="hide-sm">${Math.round(100*r.z.c/r.z.n)}%</td></tr>`).join("")
     }</tbody></table></div>` : '<div class="card"><p class="note" style="margin:0">Nothing answered in this level yet.</p></div>'}`;
 }
 
@@ -1412,7 +1412,7 @@ function ensureMap(){
   RULESL={renderer:L.canvas({pane:"rulesPane", padding:0.5}), group:L.layerGroup().addTo(map)};
   const Rw=L.Control.extend({options:{position:"topright"}, onAdd(){
     const d=L.DomUtil.create("div","viewsw rulesw");
-    d.innerHTML=`<button type="button">${icon("oneway")}Road rules</button>`;
+    d.innerHTML=`<button type="button">${icon("oneway")}Tracks, one-ways and dead ends</button>`;
     L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation(d);
     d.querySelector("button").onclick=()=>{ store.set(rulesKey(), !showRules()); drawRules(); };
     return d; }});
@@ -1441,7 +1441,7 @@ function startGame(n, mode){
      lines:[], lmMarkers:{}, q:null, hover:null, sess:{id:uid(), lvl:n, mode, start:Date.now(), end:Date.now(), c:0,p:0,i:0, miss:[]},
      sessRes:{}, recent:[], st:itemStatus(PD.attempts)};
   $("mapTitle").textContent=`${LEVELS[n].name} · ${LEVELS[n].area}`;
-  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map", rules:"Road rules: one-ways, trams and road blocks",
+  $("mapSub").textContent = {quick:"Quick test: tap the street with that name", numbers:"Street numbers: tap where the address is", find:"Find the street: tap where it is on the map", rules:"Tracks, one-ways and dead ends",
     practice:"Street practice: name the highlighted street", landmarks:"Landmark practice: name the highlighted landmark"}[mode] || "Free play: tap a street or a landmark button";
   updateScore();
   map.setMinZoom(LEVELS[n].minZoom);
@@ -2022,7 +2022,7 @@ function finishFind(ll){
   if(!coarse) setTimeout(()=>{ const x=$("nextBtn"); if(x) x.focus(); }, 30);
 }
 
-/* ---------------- road rules: one-way streets, tram tracks and physical barriers (data: ROADS) ----------------
+/* ---------------- tracks, one-ways and dead ends: one-way streets, tram tracks and physical barriers (data: ROADS) ----------------
    No-entry signs only go where something physical stops a car. Streets closed to general traffic only by signs
    (v "limited", such as Swanston St) are not marked and not asked about. */
 let RULESL=null;
@@ -2050,7 +2050,7 @@ const RULE_ITEMS=(()=>{
     out.push({t:"way", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: direction`, q:`Which way can cars go on the highlighted part of ${r.n}?`, opts, right:vals.indexOf(r.v), why});
   }
   for(const r of ROADS.trams) out.push({t:"tram", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: tram tracks`, q:`Are there tram tracks along the highlighted part of ${r.n}?`, opts:["Yes","No"], right:r.v?0:1,
-    why:r.v?`Tram tracks run along ${r.n}${between(r)}. Signs, yellow lines and raised strips decide where they can be driven on.`:`There are no tram tracks along ${r.n}${between(r)}.`});
+    why:r.v?`Tram tracks run along ${r.n}${between(r)}.`:`There are no tram tracks along ${r.n}${between(r)}.`});
   // Getting to and from Flinders St. William St is left out (turns there are restricted by signs) and so is Swanston St.
   for(const n of ["Queen Street","Elizabeth Street","Russell Street","Exhibition Street"]){
     const r=ROADS.ways.find(x=>x.n===n && x.from==="Flinders Street"); if(!r || r.v==="limited") continue;
@@ -2104,11 +2104,11 @@ function drawRules(){
 function rulesLegend(){
   return `<div class="rulesl"><span><svg viewBox="0 0 24 12"><path d="M7 2l6 4-6 4" fill="none" stroke="${RULE_COL.one}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>One-way</span>
     <span><svg viewBox="0 0 24 12"><path d="M0 6h24M4 2v8M10 2v8M16 2v8M22 2v8" stroke="${RULE_COL.tram}" stroke-width="1.6"/></svg>Tram tracks</span>
-    <span><svg viewBox="0 0 24 12"><circle cx="12" cy="6" r="6" fill="#dc2626"/><path d="M8.5 6h7" stroke="#fff" stroke-width="2"/></svg>Physically blocked</span></div>`;
+    <span><svg viewBox="0 0 24 12"><circle cx="12" cy="6" r="6" fill="#dc2626"/><path d="M8.5 6h7" stroke="#fff" stroke-width="2"/></svg>Dead end</span></div>`;
 }
 function rulesLine(st){
   let c=0,i=0; for(const x of RULE_ITEMS){ const z=st[itemKey("r",x.key)]; if(z){ if(z.last==="c") c++; else i++; } }
-  return `<p class="numline"><b>Road rules:</b> ${c} correct, ${i} wrong, ${RULE_ITEMS.length-c-i} not tried.</p>`;
+  return `<p class="numline"><b>Tracks, one-ways and dead ends:</b> ${c} correct, ${i} wrong, ${RULE_ITEMS.length-c-i} not tried.</p>`;
 }
 function nextRule(){
   const st=G.st, roll=Math.random(), type = roll<.5?"way":roll<.8?"tram":"out";

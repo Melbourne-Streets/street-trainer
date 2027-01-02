@@ -1,4 +1,4 @@
-// Road rules: one-ways, tram tracks and road blocks on the map, and the practice mode.
+// Tracks, one-ways and dead ends on the map, and the practice mode.
 // usage: node roads.js <path of index.html> [mobile]
 const { chromium, devices } = require('playwright');
 const mobile=process.argv[3]==='mobile';
@@ -25,7 +25,8 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   const layers=()=>p.evaluate(()=>RULESL.group.getLayers().length);
   const click=s=>mobile?p.tap(s):p.click(s);
   await click('[data-play="1"][data-mode="free"]'); await p.waitForTimeout(500);
-  ok(await layers()>2,'free play shows the road rules');
+  ok(await layers()>2,'free play shows tracks, one-ways and dead ends');
+  ok((await p.textContent('.rulesw')).trim()==='Tracks, one-ways and dead ends','the switch has the new name');
   await click('.rulesw button'); ok(await layers()===0,'the switch turns them off');
   await p.reload(); await p.waitForTimeout(500); await click('[data-play="1"][data-mode="free"]'); await p.waitForTimeout(400);
   ok(await layers()===0,'and that choice is remembered');
@@ -49,8 +50,9 @@ function ok(c,msg){ console.log((c?'PASS ':'FAIL ')+msg); if(!c) process.exitCod
   ok(await p.textContent('#scC')==='4' && await p.textContent('#scI')==='4','score counts 4 right, 4 wrong');
   await click('#endBtn'); await p.waitForTimeout(200); await click('#mDone');
   await p.reload(); await p.waitForTimeout(500);
-  const line=await p.textContent('.lv1 .numline >> nth=1'); ok(/Road rules: \d+ correct, \d+ wrong/.test(line) && !/ 0 correct, 0 wrong/.test(line),'saved after reload: '+line);
-  await click('#statsBtn'); await p.waitForTimeout(200); ok(/road rules/.test(await p.textContent('#statsBody')),'shown in history');
+  const line=await p.textContent('.lv1 .numline >> nth=1'); ok(/Tracks, one-ways and dead ends: \d+ correct, \d+ wrong/.test(line) && !/ 0 correct, 0 wrong/.test(line),'saved after reload: '+line);
+  await click('#statsBtn'); await p.waitForTimeout(200); ok(/tracks and dead ends/.test(await p.textContent('#statsBody')),'shown in history');
+  ok(await p.evaluate(()=>!/road rules|yellow lines|raised strips/i.test(document.getElementById('homeScreen').textContent+document.getElementById('statsScreen').textContent+JSON.stringify(RULE_ITEMS)+JSON.stringify(MODE_LABEL)+rulesLegend())),'no road rules wording left');
   ok(errs.length===0,'no page errors '+JSON.stringify(errs));
   await b.close();
 })();

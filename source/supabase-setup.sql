@@ -8,7 +8,7 @@ create table if not exists public.attempts (
   cid     text not null check (char_length(cid) between 1 and 64),
   t       bigint not null,                                  -- time answered (ms since 1970)
   lvl     smallint not null check (lvl between 1 and 9),
-  kind    text not null check (kind in ('s','l','n','f','r')), -- street, landmark, street number, find the street, road rules
+  kind    text not null check (kind in ('s','l','n','f','r')), -- street, landmark, street number, find the street, tracks and dead ends
   key     text not null check (char_length(key) <= 200),
   res     text not null check (res in ('c','p','i')),        -- correct, needs practice, incorrect
   typed   text not null default '' check (char_length(typed) <= 200),

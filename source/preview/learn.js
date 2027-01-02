@@ -1,7 +1,7 @@
 /* What there is to know, how each answer went, points, and when Learn mode brings things back. No drawing in here. */
 const Learn=(()=>{
 const GAP=[0,1,3,7,16,35,80];           // Learn mode: days until something comes back, by how many times it has been remembered
-const ITEMS={}, ORDER=[], GROUPS={main:"Main streets",rule:"Tracks, one-ways and dead ends",lm:"Landmarks",lane:"Laneways",num:"Street numbers"};
+const ITEMS={}, ORDER=[], GROUPS={main:"Main streets",rule:"Road rules",lm:"Landmarks",lane:"Laneways",num:"Street numbers"};
 const add=(id,o)=>{ ORDER.push(id); ITEMS[id]=Object.assign({id},o); };
 // one-ways and blocked ends first, then tram tracks, then the ordinary both-way streets
 const useful=r=>r.t==="way"?(r.v==="both"?3:0):r.t==="out"?(r.v?4:0):r.v?1:2;
@@ -15,8 +15,8 @@ const load=()=>{ try{ const o=JSON.parse(localStorage.getItem(KEY)); if(o&&o.v==
 let sv=0; const write=()=>{ sv=0; if(demo) return; try{ localStorage.setItem(KEY,JSON.stringify(P)); }catch(e){} };
 const save=()=>{ if(!sv) sv=setTimeout(write,200); }, flush=()=>{ clearTimeout(sv); write(); };   // never hold up an answer
 addEventListener("pagehide",flush); document.addEventListener("visibilitychange",()=>document.hidden&&flush());
-/* ---- levels. Each opens a part of the city and a way to play. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
-const LEVELS=[{n:"Main streets",ic:"grid",play:"Play, Learn, Test me, Free play"},{n:"Tram tracks",ic:"tram",play:"60-second rush"},{n:"Landmarks",ic:"pin",play:"Three strikes"},{n:"One-ways and dead ends",ic:"rules",play:"Test on everything so far"},{n:"Street numbers",ic:"hash",play:"Closest number"},{n:"Well-known laneways",ic:"lane",play:"Closest tap"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
+/* ---- levels. Each opens a part of the city. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
+const LEVELS=[{n:"Main streets",ic:"grid",play:"The 18 streets of the main grid"},{n:"Tram tracks",ic:"tram",play:"Which streets have them"},{n:"Landmarks",ic:"pin",play:"Stations, parks and buildings"},{n:"Road rules",ic:"rules",play:"One-way streets and dead ends"},{n:"Street numbers",ic:"hash",play:"Where a number falls along a street"},{n:"Well-known laneways",ic:"lane",play:"30 of them, closest tap counts"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
 const levelOf=id=>{ const x=ITEMS[id]; return x.rule?(x.rule.t==="tram"?2:4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
 /* points go to the XP bar. Returns the level just reached, or 0 */
 function gain(n){ P.xp+=n; if(!P.lv||P.lv>=TOP) return 0; P.lx+=n; let up=0; while(P.lv<TOP&&P.lx>=need()){ P.lx-=need(); up=++P.lv; } if(P.lv>=TOP) P.lx=0; return up; }
@@ -53,21 +53,15 @@ const firstKind=(id,i)=>ITEMS[id].rule?"rule":i%2?"find":"pick", GAPQ=2, extras=
 function nextStep(steps,k,seen){ if(k===steps.length-1&&steps[k].last) return {at:k}; const no=seen.slice(-GAPQ), free=s=>!s.last&&!no.includes(ITEMS[s.id].n); for(let i=k;i<steps.length;i++) if(free(steps[i])) return {at:i}; const ids=new Set(steps.map(s=>s.id)), e=extras(ids).find(id=>free({id})); if(e) return {add:{k:reviewKind(e),id:e}};
   const nw=steps.length<20&&fresh().find(id=>!ids.has(id)&&free({id})); if(nw){ steps.push({k:firstKind(nw,0),id:nw,nw:true}); return {add:{k:"teach",id:nw}}; }   // nothing old to ask: show one more new one
   return {end:true}; }   // a long round with only a just-shown one left: stop here, it comes back next round
+/* the Learn button: what's due or was missed, a few new ones, and something they know well to finish on */
 function plan(){
-  const due=dueList(), nNew=due.length>=8?1:due.length>=5?2:4, nw=fresh().slice(0,nNew), rv=due.slice(0,nw.length?6:12);
-  if(!nw.length&&!rv.length) rv.push(...ORDER.filter(id=>taught(id)&&open(id)).sort((a,b)=>st(a).t-st(b).t).slice(0,10));
-  if(nw.length&&rv.length<4) rv.push(...extras(new Set([...nw,...rv])).slice(0,4-rv.length));   // old ones to break up the new ones
-  /* each one is asked until it's right once, then it's finished for this round. New ones come back in the next round, then on later days */
-  return {steps:mix(nw,rv),nw,rv};
-}
-/* the Play button: what's due or was missed, a few new ones, and something they know well to finish on */
-function playPlan(){
   const all=ORDER.filter(open), had=new Set(), take=(a,n)=>{ const o=a.filter(id=>!had.has(id)).slice(0,Math.max(0,n)); o.forEach(id=>had.add(id)); return o; };
   const due=all.filter(late).sort((a,b)=>slipped(b)-slipped(a)||st(a).due-st(b).due), old=all.filter(id=>st(id)&&st(id).b>0&&!late(id)).sort((a,b)=>slipped(b)-slipped(a)||st(a).t-st(b).t);
-  const good=old.concat(due).filter(id=>st(id).last==="c"&&!ITEMS[id].num).sort((a,b)=>(st(b).run||0)-(st(a).run||0)||st(b).b-st(a).b), last=due.length+old.length>4?take(good,1):[];
+  const good=old.concat(due).filter(id=>st(id).last==="c"&&!ITEMS[id].num).sort((a,b)=>(st(b).run||0)-(st(a).run||0)||st(b).b-st(a).b), last0=due.length+old.length>4?take(good,1):[];
   const f=fresh(), nNew=due.length>=8?1:due.length+old.length>=6?2:due.length+old.length?3:4;
   const nw=take(f.filter(slipped),nNew-1); if(nw.length<nNew) nw.push(...take(f.filter(id=>levelOf(id)===P.lv),1)); nw.push(...take(f,nNew-nw.length));   // the newest topic shows up straight away
   const rv=take(due,9); rv.push(...take(all.filter(id=>ITEMS[id].num&&!st(id)),1)); rv.push(...take(old,7-rv.length));   // street numbers need no showing first
+  const names=new Set([...nw,...rv].map(id=>ITEMS[id].n)), last=last0.length&&names.has(ITEMS[last0[0]].n)?take(good.filter(id=>!names.has(ITEMS[id].n)),1):last0;   // not the street whose numbers were just asked
   return {steps:mix(nw,rv).concat(last.map(id=>({k:reviewKind(id),id,last:true}))),nw,rv,last};
 }
 function mix(nw,rv){
@@ -102,5 +96,5 @@ function stage(n){ if(!demo) own=P; flush(); demo=true; P=Object.assign(blank(),
   P.streak=P.best=Math.min(Math.ceil(n/4),23); P.day=t-1; P.xp=n*36; P.lv=n<100?2:n<ORDER.length?4:TOP; P.lx=Math.round(need()*.4); }
 function mine(){ if(demo){P=own;demo=false;} } function ahead(d){ P.off+=d; save(); } function reset(){ if(demo) mine(); P=Object.assign(blank(),{snd:P.snd,trams:P.trams}); flush(); }
 load(); if(!P.lv&&P.quiz.length){ const g=P.quiz[P.quiz.length-1].g||{}; placeBy({main:g.main>=5,tram:g.rule>=2,lm:g.lm>=3,rule:g.rule>=3,num:g.num>=2,lane:g.lane>=3}); }   // people who did the quiz before there were levels
-return {LEVELS,NEED,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,late,slipped,fresh,plan,playPlan,nextStep,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
+return {LEVELS,NEED,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,late,slipped,fresh,plan,nextStep,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
 })();

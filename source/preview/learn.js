@@ -19,8 +19,10 @@ addEventListener("pagehide",flush); document.addEventListener("visibilitychange"
 /* ---- levels. Each opens a part of the city. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
 const LEVELS=[{n:"Main streets",ic:"grid",play:"The 18 streets of the main grid"},{n:"Tram tracks",ic:"tram",play:"Which streets have them"},{n:"Landmarks",ic:"pin",play:"Stations, parks and buildings"},{n:"Road rules",ic:"rules",play:"One-way streets and dead ends"},{n:"Street numbers",ic:"hash",play:"Where a number falls along a street"},{n:"Well-known laneways",ic:"lane",play:"30 of them, closest tap counts"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
 const levelOf=id=>{ const x=ITEMS[id]; return x.rule?({tram:2,odd:5}[x.rule.t]||4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
-/* points go to the XP bar. Returns the level just reached, or 0 */
-function gain(n){ P.xp+=n; if(!P.lv||P.lv>=TOP) return 0; P.lx+=n; let up=0; while(P.lv<TOP&&P.lx>=need()){ P.lx-=need(); up=++P.lv; } if(P.lv>=TOP) P.lx=0; return up; }
+/* Moving up takes the XP and 60% of the level right (Jack, 2027-01-02, "somewhere in the middle" of XP alone and 80%): XP alone got people to the top before most streets had come up. Each level starts its XP from 0 */
+const GATE=.6, goal=()=>{ const a=ORDER.filter(id=>levelOf(id)===P.lv), n=Math.ceil(GATE*a.length); return {need:n,got:Math.min(n,a.filter(known).length)}; };
+/* points go to the XP bar. Call it after the answer is recorded. Returns the level just reached, or 0 */
+function gain(n){ P.xp+=n; if(!P.lv||P.lv>=TOP) return 0; P.lx=Math.min(need(),P.lx+n); const g=goal(); if(P.lx<need()||g.got<g.need) return 0; P.lx=0; return ++P.lv; }
 function levelUp(){ if(P.lv<TOP){ P.lv++; P.lx=0; save(); } return P.lv; }
 /* starting level from the 20 questions: the first topic that isn't solid yet. Later quizzes can lift you, never drop you */
 function placeBy(ok){ let l=1; for(const k of ["main","tram","lm","rule","num","lane"]){ if(!ok[k]) break; l++; } const was=P.lv; if(l>P.lv){ P.lv=l; P.lx=0; } save(); return P.lv>was?P.lv:0; }
@@ -61,7 +63,7 @@ function plan(){
   const good=old.concat(due).filter(id=>st(id).last==="c"&&!ITEMS[id].num).sort((a,b)=>(st(b).run||0)-(st(a).run||0)||st(b).b-st(a).b), last0=due.length+old.length>4?take(good,1):[];
   const f=fresh(), nNew=due.length>=8?1:due.length+old.length>=6?2:due.length+old.length?3:4;
   const nw=take(f.filter(slipped),nNew-1); if(nw.length<nNew) nw.push(...take(f.filter(id=>levelOf(id)===P.lv),1)); nw.push(...take(f,nNew-nw.length));   // the newest topic shows up straight away
-  const rv=take(due,9); rv.push(...take(all.filter(id=>ITEMS[id].num&&!st(id)),1)); rv.push(...take(old,7-rv.length));   // street numbers need no showing first
+  const rv=take(due,9); rv.push(...take(all.filter(id=>ITEMS[id].num&&!st(id)),P.lv===5?2:1)); rv.push(...take(old,7-rv.length));   // street numbers need no showing first
   const names=new Set([...nw,...rv].map(id=>ITEMS[id].n)), last=last0.length&&names.has(ITEMS[last0[0]].n)?take(good.filter(id=>!names.has(ITEMS[id].n)),1):last0;   // not the street whose numbers were just asked
   return {steps:mix(nw,rv).concat(last.map(id=>({k:reviewKind(id),id,last:true}))),nw,rv,last};
 }
@@ -97,5 +99,5 @@ function stage(n){ if(!demo) own=P; flush(); demo=true; P=Object.assign(blank(),
   P.streak=P.best=Math.min(Math.ceil(n/4),23); P.day=t-1; P.xp=n*36; P.lv=n<100?2:n<ORDER.length?4:TOP; P.lx=Math.round(need()*.4); }
 function mine(){ if(demo){P=own;demo=false;} } function ahead(d){ P.off+=d; save(); } function reset(){ if(demo) mine(); P=Object.assign(blank(),{snd:P.snd,trams:P.trams}); flush(); }
 load(); if(!P.lv&&P.quiz.length){ const g=P.quiz[P.quiz.length-1].g||{}; placeBy({main:g.main>=5,tram:g.rule>=2,lm:g.lm>=3,rule:g.rule>=3,num:g.num>=2,lane:g.lane>=3}); }   // people who did the quiz before there were levels
-return {LEVELS,NEED,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,late,slipped,fresh,plan,nextStep,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
+return {LEVELS,NEED,GATE,goal,TOP,LT,LPASS,levelOf,open,need,gain,levelUp,placeFrom,levelList,run,get P(){return P;},get demo(){return demo;},ITEMS,ORDER,GROUPS,GAP,save,flush,today,st,known,taught,isDue,dueList,late,slipped,fresh,plan,nextStep,answered,settle,streakNow,testList,quizList,MIX,QN,quizDue,inPool,count,tally,weak,shuffle,stage,mine,ahead,reset};
 })();

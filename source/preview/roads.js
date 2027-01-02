@@ -1,4 +1,5 @@
-/* Road rules questions. Taken from the current app's own code (PR 12, template.html): keep the two the same until this goes live. */
+/* Road rules questions. Taken from the current app's own code (PR 12, template.html): keep the two the same until this goes live,
+   except the wording Jack changed on 2 Jan 2027: nothing about signs or lines, people here don't have to follow them. */
 const EW_STREETS=CITY.ew;
 const isEW = n => EW_STREETS.includes(n);
 const abbr = n => n.replace(/ Street$/," St").replace(/ Lane$/," Ln");
@@ -21,7 +22,7 @@ const RULE_ITEMS=(()=>{
     out.push({t:"way", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: direction`, q:`Which way can cars go on the highlighted part of ${r.n}?`, opts, right:vals.indexOf(r.v), why});
   }
   for(const r of ROADS.trams) out.push({t:"tram", n:r.n, v:r.v, l:r.l, key:`${r.n}${shortEnds(r)}: tram tracks`, q:`Are there tram tracks along the highlighted part of ${r.n}?`, opts:["Yes","No"], right:r.v?0:1,
-    why:r.v?`Tram tracks run along ${r.n}${between(r)}. Signs, yellow lines and raised strips decide where they can be driven on.`:`There are no tram tracks along ${r.n}${between(r)}.`});
+    why:r.v?`Tram tracks run along ${r.n}${between(r)}.`:`There are no tram tracks along ${r.n}${between(r)}.`});
   // Getting to and from Flinders St. William St is left out (turns there are restricted by signs) and so is Swanston St.
   for(const n of ["Queen Street","Elizabeth Street","Russell Street","Exhibition Street"]){
     const r=ROADS.ways.find(x=>x.n===n && x.from==="Flinders Street"); if(!r || r.v==="limited") continue;

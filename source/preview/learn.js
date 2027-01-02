@@ -1,7 +1,7 @@
 /* What there is to know, how each answer went, points, and when Learn mode brings things back. No drawing in here. */
 const Learn=(()=>{
 const GAP=[0,1,3,7,16,35,80];           // Learn mode: days until something comes back, by how many times it has been remembered
-const ITEMS={}, ORDER=[], GROUPS={main:"Main streets",rule:"Road rules",lm:"Landmarks",lane:"Laneways",num:"Street numbers"};
+const ITEMS={}, ORDER=[], GROUPS={main:"Main streets",rule:"Tracks, one-ways and dead ends",lm:"Landmarks",lane:"Laneways",num:"Street numbers"};
 const add=(id,o)=>{ ORDER.push(id); ITEMS[id]=Object.assign({id},o); };
 // one-ways and blocked ends first, then tram tracks, then the ordinary both-way streets
 const useful=r=>r.t==="way"?(r.v==="both"?3:0):r.t==="out"?(r.v?4:0):r.v?1:2;
@@ -16,7 +16,7 @@ let sv=0; const write=()=>{ sv=0; if(demo) return; try{ localStorage.setItem(KEY
 const save=()=>{ if(!sv) sv=setTimeout(write,200); }, flush=()=>{ clearTimeout(sv); write(); };   // never hold up an answer
 addEventListener("pagehide",flush); document.addEventListener("visibilitychange",()=>document.hidden&&flush());
 /* ---- levels. Each opens a part of the city and a way to play. XP needed to leave a level goes up each time; a very high score on the level test does it too ---- */
-const LEVELS=[{n:"Main streets",ic:"grid",play:"Play, Learn, Test me, Free play"},{n:"Tram tracks",ic:"tram",play:"60-second rush"},{n:"Landmarks",ic:"pin",play:"Three strikes"},{n:"Road rules",ic:"rules",play:"Test on everything so far"},{n:"Street numbers",ic:"hash",play:"Closest number"},{n:"Well-known laneways",ic:"lane",play:"Closest tap"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
+const LEVELS=[{n:"Main streets",ic:"grid",play:"Play, Learn, Test me, Free play"},{n:"Tram tracks",ic:"tram",play:"60-second rush"},{n:"Landmarks",ic:"pin",play:"Three strikes"},{n:"One-ways and dead ends",ic:"rules",play:"Test on everything so far"},{n:"Street numbers",ic:"hash",play:"Closest number"},{n:"Well-known laneways",ic:"lane",play:"Closest tap"},{n:"All 239 laneways",ic:"star",play:"Every laneway, by area"}], NEED=[250,400,600,850,1150,1500], TOP=LEVELS.length;
 const levelOf=id=>{ const x=ITEMS[id]; return x.rule?(x.rule.t==="tram"?2:4):x.num?5:x.lm?3:x.main?1:x.fame?6:7; }, open=id=>levelOf(id)<=Math.max(1,P.lv), need=()=>NEED[P.lv-1]||0;
 /* points go to the XP bar. Returns the level just reached, or 0 */
 function gain(n){ P.xp+=n; if(!P.lv||P.lv>=TOP) return 0; P.lx+=n; let up=0; while(P.lv<TOP&&P.lx>=need()){ P.lx-=need(); up=++P.lv; } if(P.lv>=TOP) P.lx=0; return up; }

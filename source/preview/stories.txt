@@ -2,35 +2,36 @@
 # "~" at the start = the source calls the origin probable, so the app says "Likely named after ...".
 # Sources: [T] The story of Melbourne's lanes (Bate and others, 2024) through tlcmap.org/multilayers/103; [W] Wikipedia, Lanes and arcades of Melbourne;
 # [M] museumoflost.com quirky laneway names; [C] melbournecentral.com.au stories behind Melbourne's streets; [O] onlymelbourne.com.au laneways; [H] Open House Melbourne laneways book 2025; [E] eMelbourne; [CM] City of Melbourne art collection
-Hosier Lane|Melbourne's most famous graffiti lane, covered in street art.|W
+# *stars* go round the one thing that really sets a lane apart, shown in bold. Ordinary names (a hotel or shop that was next door) get none.
+Hosier Lane|Melbourne's *most famous graffiti lane*, covered in street art.|W
 Rutledge Lane|The hidden dogleg off Hosier Lane.|T
-AC/DC Lane|Renamed in 2004 after the rock band, who often played Melbourne.|W M
+AC/DC Lane|Renamed in 2004 *after the rock band*, who often played Melbourne.|W M
 Duckboard Place|Named after Duckboard House at its entrance. Loops around next to AC/DC Lane.|M O
-Degraves Street|Packed with cafes. Named after flour miller William Degraves.|W T
-Centre Place|Tiny cafes and stencil graffiti, just up from Degraves Street.|W
-Block Place|A cafe lane that leads into the Block Arcade.|W
-Campbell Arcade|The 1950s underpass between Degraves Street and Flinders Street Station.|W
-Howey Place|Named after the Howeys, who owned much of the block. Cole's Book Arcade gave it its glass roof.|W T
+Degraves Street|*Packed with cafes*. Named after flour miller William Degraves.|W T
+Centre Place|Tiny cafes and *stencil graffiti*, just up from Degraves Street.|W
+Block Place|A cafe lane that leads into the *Block Arcade*.|W
+Campbell Arcade|The *1950s underpass* between Degraves Street and Flinders Street Station.|W
+Howey Place|Named after the Howeys, who owned much of the block. Cole's Book Arcade gave it its *glass roof*.|W T
 Presgrave Place|~John Presgrave Howey, of the family behind Howey Place next door|T
-Union Lane|Covered in street art since a council project in 2008.|CM
-The Causeway|Shops and cafes, straight through from the Bourke Street Mall.|W
-Dame Edna Place|Named after Dame Edna Everage in 2007. Ten lookalike Dames came to the opening.|W
+Union Lane|*Covered in street art* since a council project in 2008.|CM
+The Causeway|Shops and cafes, *straight through from the Bourke Street Mall*.|W
+Dame Edna Place|Named after *Dame Edna Everage* in 2007. Ten lookalike Dames came to the opening.|W
 Manchester Lane|~the fabric warehouses in the area ("manchester" is sheets and towels)|T
-Chapter House Lane|~the Chapter House of St Paul's Cathedral, right beside it|T
-Regent Place|~the Regent Theatre next door|T
-Sugden Place|~William Sugden, chief of the Melbourne City Police|T
+Chapter House Lane|~the Chapter House of *St Paul's Cathedral*, right beside it|T
+Regent Place|~the *Regent Theatre* next door|T
+Sugden Place|~William Sugden, *chief of the Melbourne City Police*|T
 Carson Place|~the Carson family and their shoe shop|T
 Monaghan Place|~Monaghan's Queens Arms Hotel, from 1845|T
 Lingham Lane|~A. Lingham, one of the first landowners|T
-Drewery Lane|Was Brewery Lane until 1872, when one letter changed.|T C
-Sniders Lane|Named after Sniders and Abrahams, who made cigarettes here.|C
+Drewery Lane|Was *Brewery Lane* until 1872, when one letter changed.|T C
+Sniders Lane|Named after Sniders and Abrahams, who *made cigarettes* here.|C
 Knox Place|Named after the John Knox Church, at Swanston and Little Lonsdale.|C
 Menzies Alley|Once led to the back of the Menzies Family Hotel on La Trobe Street.|C
-Caledonian Lane|Where the St Jerome's Laneway Festival began. Likely named after the Caledonian Hotel.|W T
-Hardware Lane|Restaurants and live jazz. Horses were sold here at Kirk's Horse Bazaar.|W H
+Caledonian Lane|Where the *St Jerome's Laneway Festival* began. Likely named after the Caledonian Hotel.|W T
+Hardware Lane|Restaurants and *live jazz*. Horses were sold here at Kirk's Horse Bazaar.|W H
 Hardware Street|~Hardware House on Little Bourke Street, like Hardware Lane|T
 Kirks Lane|~Kirk's Horse Bazaar, which was next door|T O
-Niagara Lane|~the Niagara Hotel, which was named after the ship its owners arrived on|M O
+Niagara Lane|~the Niagara Hotel, which was named after *the ship its owners arrived on*|M O
 Racing Club Lane|~the Racing Club Hotel, which had racing club offices inside|T
 Rankins Lane|~John Rankin, an early Melbourne builder|T
 Warburton Lane|~the Warburton family, who sold galvanised iron nearby|T
@@ -43,10 +44,10 @@ Equitable Place|Named after the Equitable Life Assurance building at Elizabeth a
 Bligh Place|~Bligh and Harbottle, merchants with a warehouse on Flinders Lane|T
 Flanigan Lane|~architect Leonard Flannagan or his father John|T
 Heape Court|~merchant Benjamin Heape, whose warehouse was here|T
-Zevenboom Lane|Named after Jan Zevenboom, whose brush factory was here.|M
-Guildford Lane|The green lane: old warehouses covered in pot plants.|H
+Zevenboom Lane|Named after Jan Zevenboom, whose *brush factory* was here.|M
+Guildford Lane|The green lane: old warehouses *covered in pot plants*.|H
 St Bishoy Lane|~the St Verena and St Bishoy Coptic church nearby|T
-Bank Place|Home of the Mitre Tavern. Likely named after the banks around it.|W T
+Bank Place|Home of the *Mitre Tavern*. Likely named after the banks around it.|W T
 Mitre Lane|~the Mitre Tavern on Bank Place|T
 Market Street|~the Western Market, which stood beside it|T
 Gurners Lane|~Henry Gurner, a Crown Solicitor|T
@@ -58,7 +59,7 @@ Benjamin Lane|~Benjamin Benjamin, a Melbourne mayor|T
 Kitz Lane|~Louis Kitz, a Swiss-born wine merchant|M
 Harper Lane|~Robert Harper, a merchant who became an MP|T
 Tavistock Place|~Tavistock House in London. Mining companies filled it from the 1860s.|T
-Custom House Lane|~the Customs House, now the Immigration Museum|T
+Custom House Lane|~the Customs House, now the *Immigration Museum*|T
 Highlander Lane|~the Royal Highlander Hotel, on the Flinders Street corner|T
 Geddes Lane|~the Geddes family. John Geddes crushed corn and grain here.|T
 Church Street|~St James Old Cathedral, which stood on Little Collins Street|T
@@ -66,36 +67,36 @@ Gallaghers Place|~Elizabeth Gallagher, who ran the Rose of Australia Hotel|T
 Goldsbrough Lane|~Richard Goldsbrough, whose wool store was on Bourke Street|T
 Henty Lane|~the Henty family of merchants and shippers|T
 McCrackens Lane|~McCracken's Brewery next door|T
-Guests Lane|~the T.B. Guest biscuit factory next door|T O
-Healeys Lane|Melbourne's official Koreatown since 2024.|W
+Guests Lane|~the T.B. Guest *biscuit factory* next door|T O
+Healeys Lane|Melbourne's *official Koreatown* since 2024.|W
 Park Street|~the park across the road, Flagstaff Gardens|T
 Downie Street|~a Downie who worked or owned property here|T
 Godfrey Street|~George Godfrey, a councillor who went into parliament|T
 Tattersalls Lane|Bars and street art. Named after the Tattersalls Hotel and Club.|W T
 Heffernan Lane|~Rolly Heffernan, who ran the Melbourne Hotel next to it|T
-Celestial Avenue|A Chinatown lane. "Celestials" was gold rush slang for Chinese people.|M
+Celestial Avenue|A Chinatown lane. "Celestials" was *gold rush slang for Chinese people*.|M
 Globe Alley|~the Globe Hotel on the Swanston Street corner|T
-Athenaeum Place|~the Athenaeum Theatre on Collins Street|T
+Athenaeum Place|~the *Athenaeum Theatre* on Collins Street|T
 Portland Lane|~the Portland Hotel on the corner|T
 Albert Coates Lane|~Sir Albert Coates, a leading Royal Melbourne Hospital surgeon|T
-Artemis Lane|~Artemis, the Greek goddess, for Melbourne's Greek community|T
-Constance Stone Lane|~Constance Stone, Australia's first registered woman doctor|T
+Artemis Lane|~Artemis, the *Greek goddess*, for Melbourne's Greek community|T
+Constance Stone Lane|~Constance Stone, Australia's *first registered woman doctor*|T
 Jane Bell Lane|~Jane Bell, matron of the Royal Melbourne Hospital|T
 Shilling Lane|~the Queen Victoria Shilling Fund|T
 Croft Alley|A dead end in Chinatown, known for bars and street art.|W
-Cohen Place|Home of the Chinese Museum. Likely named after the Cohen Brothers' furniture factory.|H T
-Coverlid Place|Named after Henry Coverlid, the barber here for about 30 years.|M
-Market Lane|Flower Drum's lane. Likely named after the Eastern Market, once across Bourke Street.|H T
+Cohen Place|Home of the *Chinese Museum*. Likely named after the Cohen Brothers' furniture factory.|H T
+Coverlid Place|Named after Henry Coverlid, *the barber here* for about 30 years.|M
+Market Lane|*Flower Drum's lane*. Likely named after the Eastern Market, once across Bourke Street.|H T
 Exploration Lane|Named after the Exploration Hotel on Little Lonsdale Street.|M
-Bennetts Lane|The Bennetts Lane jazz club was here from 1992.|T
+Bennetts Lane|The Bennetts Lane *jazz club* was here from 1992.|T
 Southern Cross Lane|~the Southern Cross Hotel, which stood here|T
 Alfred Place|~a migrant ship|T
 Beaney Lane|~James Beaney, a surgeon and MP who lived on the corner|T
-Crossley Street|Was Romeo Lane until 1876. Next door, Juliet became Liverpool Street.|T E
-Liverpool Street|Was Juliet Terrace. Next door, Romeo Lane became Crossley Street.|T O
-Meyers Place|Had Melbourne's first laneway bar. Likely named after ice cream maker Samuel Meyers.|H T
-Amphlett Lane|Named after Chrissy Amphlett of the Divinyls. It's behind the Princess Theatre.|W M
+Crossley Street|Was *Romeo Lane* until 1876. Next door, Juliet became Liverpool Street.|T E
+Liverpool Street|Was *Juliet Terrace*. Next door, Romeo Lane became Crossley Street.|T O
+Meyers Place|Had Melbourne's *first laneway bar*. Likely named after ice cream maker Samuel Meyers.|H T
+Amphlett Lane|Named after *Chrissy Amphlett of the Divinyls*. It's behind the Princess Theatre.|W M
 Gordon Place|~Gordon House on Little Bourke Street|T
-Madame Brussels Lane|~Madame Brussels, who ran brothels in the 1800s|T
-Casselden Place|~bootmaker John Casselden. Once part of the notorious "Little Lon".|T
+Madame Brussels Lane|~Madame Brussels, who *ran brothels* in the 1800s|T
+Casselden Place|~bootmaker John Casselden. Once part of the notorious *"Little Lon"*.|T
 Howitt Lane|~Dr Godfrey Howitt, who bought land here in 1840|T

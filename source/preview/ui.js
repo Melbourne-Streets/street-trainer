@@ -14,33 +14,35 @@ const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 
 
 /* ---- facts shown in Learn mode, and when a street you've named is tapped again ---- */
+// *stars* go round the one thing that sets a street apart, shown in bold (Jack). Only where there is one: bold everywhere means nothing
 const FACT={
-"Flinders Street":"The southern edge of the grid, beside the railway and the river. Flinders Street Station sits on it.",
+"Flinders Street":"The southern edge of the grid, beside the railway and the river. *Flinders Street Station* sits on it.",
 "Collins Street":"The second big street up from the river. Going north, the big ones run Flinders, Collins, Bourke, Lonsdale, La Trobe.",
-"Bourke Street":"The middle one of the five big streets. The Mall is on it, and Parliament House faces its eastern end.",
-"Lonsdale Street":"One big street north of Bourke. Emporium and QV are both on it.",
-"La Trobe Street":"The northern edge of the main grid.",
+"Bourke Street":"The middle one of the five big streets. *The Mall* is on it, and Parliament House faces its eastern end.",
+"Lonsdale Street":"One big street north of Bourke. *Emporium and QV* are both on it.",
+"La Trobe Street":"*The northern edge* of the main grid.",
 "Flinders Lane":"Sits just north of Flinders Street. Every little street is just north of the big one it's named after.",
 "Little Collins Street":"Just north of Collins Street, before you reach Bourke.",
-"Little Bourke Street":"Just north of Bourke Street. Chinatown is along it.",
+"Little Bourke Street":"Just north of Bourke Street. *Chinatown* is along it.",
 "Little Lonsdale Street":"Just north of Lonsdale Street, and the last one before La Trobe.",
-"Spencer Street":"The western edge of the grid. Southern Cross Station is on it.",
-"King Street":"One street in from Spencer. Remember the two royal couples from west to east: King William, Queen Elizabeth.",
-"William Street":"The second half of King William. Flagstaff Gardens is at its northern end.",
+"Spencer Street":"The western edge of the grid. *Southern Cross Station* is on it.",
+"King Street":"One street in from Spencer. Remember the two royal couples from west to east: *King William, Queen Elizabeth*.",
+"William Street":"The second half of King William. *Flagstaff Gardens* is at its northern end.",
 "Queen Street":"The first half of Queen Elizabeth, one street east of William.",
 "Elizabeth Street":"The second half of Queen Elizabeth. It starts at Flinders Street Station and heads north.",
-"Swanston Street":"Runs up the middle of the city: Federation Square, the Town Hall and the State Library are all along it.",
+"Swanston Street":"Runs up the middle of the city: *Federation Square, the Town Hall and the State Library* are all along it.",
 "Russell Street":"One street east of Swanston, between Swanston and Exhibition.",
 "Exhibition Street":"The second-last cross street, just before Spring.",
-"Spring Street":"The eastern edge of the grid. Parliament House is on it."};
+"Spring Street":"The eastern edge of the grid. *Parliament House* is on it."};
+const rich=s=>esc(s).replace(/\*([^*]+)\*/g,"<b>$1</b>");
 const sh=s=>s.replace(/ Street$/,"").replace(/ Lane$/," Lane");
 const and=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 function where(it){ if(it.lm) return `Near ${and(CITY.lms.find(l=>l.n===it.n).near)}.`; if(it.main) return FACT[it.n]; return ""; }   // laneways say nothing about where they are: the map shows that (Jack)
 // the one-line story of a laneway, where there is one. blank: hide the name, for when the name is the question
 const story=(it,blank)=>{ let s=!it.lm&&!it.rule&&!it.num&&STORIES[it.n]||""; if(s&&blank) for(const w of it.n.split(" ")) if(!/^(street|lane|place|alley|the|avenue|court|arcade)$/i.test(w)) s=s.replace(new RegExp(w.replace(/s$/,"").replace(/[^a-z]/gi,".")+"('?s)?","gi"),"_____"); return s; };
-const storyHtml=(it,blank)=>{ const s=story(it,blank); return s?`<span class="story">${esc(s)}</span>`:""; };
+const storyHtml=(it,blank)=>{ const s=story(it,blank); return s?`<span class="story">${rich(s)}</span>`:""; };
 /* after a right answer the story floats over the map while the next question is already up. Taps go straight through it */
-function tale(it){ const o=$("tale"); if(o&&o.className) return; if(o) o.remove(); const s=story(it); if(!s||(Z&&Z.quiz)) return; const d=document.createElement("div"); d.id="tale"; d.innerHTML=`<b>${esc(it.n)}</b><br>${esc(s)}`; $("app").append(d); const place=()=>{ if(!d.isConnected) return; const w=wideScreen(); d.style.left=(w?($("app").clientWidth-d.offsetWidth)/2:14)+"px"; d.style.top=City.ins.t+8+"px"; }; place(); setTimeout(place,60); setTimeout(()=>d.remove(),5500); }
+function tale(it){ const o=$("tale"); if(o&&o.className) return; if(o) o.remove(); const s=story(it); if(!s||(Z&&Z.quiz)) return; const d=document.createElement("div"); d.id="tale"; d.innerHTML=`<b>${esc(it.n)}</b><br><span class="story">${rich(s)}</span>`; $("app").append(d); const place=()=>{ if(!d.isConnected) return; const w=wideScreen(); d.style.left=(w?($("app").clientWidth-d.offsetWidth)/2:14)+"px"; d.style.top=City.ins.t+8+"px"; }; place(); setTimeout(place,60); setTimeout(()=>d.remove(),5500); }
 const ONEWAY=new Set(ROADS.one.map(o=>o.n)), BLOCKED=new Set(ROADS.barriers.map(b=>b.n));
 /* the road rules of one street, in words */
 function ruleText(it){ if(it.lm||it.rule) return ""; const o=[]; if(it.main){ for(const r of RULE_ITEMS) if(r.n===it.n&&lv()>=(r.t==="tram"?2:4)&&(r.t==="way"||(r.t==="tram"&&r.v)||(r.t==="out"&&!r.v))) o.push(r.why.split(". ")[0].replace(/\.$/,"")+"."); } else { if(ONEWAY.has(it.n)) o.push("One-way, in the direction of the arrows."); if(BLOCKED.has(it.n)) o.push("Bollards block part of it."); } return o.join(" "); }
@@ -294,8 +296,8 @@ function askNum(it){ Q.k="num"; Q.stage="tap"; const q=Q,N=NM[it.n],k=Math.floor
 function free(){ begin("free"); hud(); City.lms(lv()>=3); idle(); look("free",[GRID18(),6,0],600); City.tap(freeTap); }
 function idle(msg,sub){ rulesOn(); City.tap(freeTap); const open=!coarse&&$("name")&&panel.classList.contains("typing");
   // with a real keyboard the box stays open from street to street. On a phone the letters go away after each answer, so the map is clear
-  if(open){ typeBox(msg||"Tap the next one",""); if(sub) $("fb").innerHTML=`<p style="margin:0">${esc(sub)}</p>`; }
-  else plain(`<b>${esc(msg||(lv()>=3?"Tap a street or a marker to name it":"Tap a street to name it"))}</b><p style="margin:3px 0 8px">${esc(sub||(lv()>=6?"Zoom in for the laneways.":"Streets you get right turn green."))}</p>${coarse&&Z.marks.length+Z.c+Z.p+Z.i?"":LEG()}`,!coarse);
+  if(open){ typeBox(msg||"Tap the next one",""); if(sub) $("fb").innerHTML=`<p style="margin:0">${rich(sub)}</p>`; }
+  else plain(`<b>${esc(msg||(lv()>=3?"Tap a street or a marker to name it":"Tap a street to name it"))}</b><p style="margin:3px 0 8px">${rich(sub||(lv()>=6?"Zoom in for the laneways.":"Streets you get right turn green."))}</p>${coarse&&Z.marks.length+Z.c+Z.p+Z.i?"":LEG()}`,!coarse);
   insets(); }
 function freeTap(g,mpp,xy){ const lm=lv()>=3?nearLm(xy,24):null, r=near2(g,mpp,coarse?30:18,k=>City.S[k].m||mpp<1.9); let n=null; if(lm&&(!r||lm.d<r.d+8)) n="l:"+lm.n; else if(r) n="s:"+r.n; if(!n) return; const it=Learn.ITEMS[n]; if(!Learn.open(n)){ Q=null; City.clear(); idle(`${it.fame?"Well-known laneways unlock":"This laneway unlocks"} at level ${Learn.levelOf(n)}`); return; }
   if(Q&&Q.id===n){ focusBox(); return; } City.clear(); City.setLabels([]);
@@ -332,7 +334,7 @@ const later=id=>Z.steps.slice(Z.k).some(s=>s.id===id);
 function nextLearn(){ if(Z.k>=Z.steps.length) return finish(); let nx=Learn.nextStep(Z.steps,Z.k,Z.seen||(Z.seen=[])); if(nx.end){ const rest=Z.steps.splice(Z.k), z=rest.find(x=>x.last); for(const id of new Set(rest.map(x=>x.id))) if(Z.worst[id]) Learn.settle(id,Z.worst[id]); if(!z) return finish(); Z.steps.push(z); nx={at:Z.k}; } Z.steps.splice(Z.k,0,nx.add||Z.steps.splice(nx.at,1)[0]); const s=Z.steps[Z.k++], it=Learn.ITEMS[s.id]; Z.seen.push(it.n); Q={id:s.id,it,s}; if(!it.rule&&!it.num) City.forget(it.n); City.lms(!!it.lm,!!it.lm); City.stretch(null);
   if(Z.k-1>Z.marks.length) progress(); if(s.k==="teach") teach(it); else if(it.rule) askRule(it); else if(it.num) askNum(it); else if(s.k==="find") it.g==="lane"?askNear(it):askFind(it); else if(s.k==="pick"){ askPick(it); } else { askType(it); } rulesOn(); if(it.lm) City.setLabels(s.k==="teach"?[[it.n,"tag"],...GRID]:GRID); aim(it,s.k==="find"); }
 function teach(it){ Q.stage="teach"; const s=Q.s; if(it.rule){ Q.done=true; plain(`<p style="margin:0">${{tram:"Tram tracks",way:"Which way cars go",out:it.rule.v?"Way through":"Dead end"}[it.rule.t]}</p><h2 style="margin:4px 0 12px">${esc(it.rule.why)}</h2><button class="go" id="got" style="width:100%">Got it</button>`); City.stretch(it.rule.l,"sel"); }
-  else { const rt=ruleText(it); plain(`<div class="sign">${esc(it.n)}</div>${story(it)?`<p style="margin-bottom:6px;font-size:17px">${storyHtml(it)}</p>`:""}${where(it)||rt?`<p>${esc([where(it),rt].filter(Boolean).join(" "))}</p>`:""}<button class="go" id="got" style="width:100%">Got it</button>`); City.mark(it.n,"sel"); City.setLabels([[it.n,"tag"]]); }
+  else { const rt=ruleText(it); plain(`<div class="sign">${esc(it.n)}</div>${story(it)?`<p style="margin-bottom:6px;font-size:17px">${storyHtml(it)}</p>`:""}${where(it)||rt?`<p>${rich([where(it),rt].filter(Boolean).join(" "))}</p>`:""}<button class="go" id="got" style="width:100%">Got it</button>`); City.mark(it.n,"sel"); City.setLabels([[it.n,"tag"]]); }
   on("got",()=>{ City.clear(); City.setLabels([]); Z.marks.push("c"); progress(); nextLearn(); }); if(!coarse) $("got").focus({preventScroll:true}); }
 function learned(id,res,s){ if(res==="c") Z.got.add(id); const W="cpi"; Z.worst[id]=W[Math.max(W.indexOf(res),W.indexOf(Z.worst[id]||"c"))]; const it=Q.it;
   if(res!=="c"&&Z.steps.filter(x=>x.id===id&&x.again).length<3) Z.steps.splice(Math.min(Z.steps.length,Z.k+2),0,{k:it.rule?"rule":it.num?"num":it.lm||it.main?"pick":s.k==="find"?"pick":"find",id,nw:s.nw,again:true});
@@ -378,5 +380,5 @@ addEventListener("resize",refit); if(window.visualViewport) visualViewport.addEv
 addEventListener("scroll",()=>scrollTo(0,0));
 
 requestAnimationFrame(()=>setTimeout(()=>{ try{ City.init($("cv"),$("labs")); City.onFrame(v=>{ const b=$("north"),off=view==="play"&&(Math.abs(Math.sin(v.az/2))>.02||Math.abs(v.p-FLAT)>.06); if(off===b.classList.contains("hide")) b.classList.toggle("hide",!off); if(off){ const y=Math.max(84,City.ins.t+10)+"px"; if(b.style.top!==y) b.style.top=y; } if(off) b.firstChild.style.transform=`rotate(${-v.az}rad)`; }); $("north").onclick=()=>{ City.fly({az:0,p:FLAT},300); if($("name")&&!coarse) $("name").focus(); }; }catch(e){ console.warn(e); $("load").textContent="This device can't show the 3D map. The finished app would show the flat map here instead."; return; } $("load").remove(); reglow(true); home(0); },30));
-window.__preview={celebrate,home,drive,rush,strikes,get Q(){return Q;},get Z(){return Z;},get view(){return view;},get mode(){return mode;},right,findHit,roughArea,blockOf,story};
+window.__preview={celebrate,home,drive,rush,strikes,get Q(){return Q;},get Z(){return Z;},get view(){return view;},get mode(){return mode;},right,findHit,roughArea,blockOf,story,FACT,rich};
 }
